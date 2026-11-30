@@ -4,11 +4,13 @@ import {
   ArrowRight,
   ArrowUpRight,
   Check,
+  Copy,
   FileSpreadsheet,
   Image as ImageIcon,
   ImagePlus,
   Link2,
   Loader2,
+  Lock,
   Plus,
   ShieldCheck,
   Sparkles,
@@ -50,9 +52,87 @@ interface ProductFormState {
   isVisible: boolean;
 }
 
-const CATEGORY_PRESETS = ['Keuangan', 'Stok', 'Penjualan', 'Jasa Website', 'Landing Page', 'Operasional'];
-const BADGE_PRESETS = ['', 'Populer', 'Baru', 'Rekomendasi', 'Layanan Custom', 'Hemat'];
-const FORMAT_PRESETS = ['Excel (.xlsx)', 'Google Sheets', 'Excel & Sheets', 'Website Custom', 'Paket Jasa'];
+const CATEGORY_PRESETS = [
+  'Financial Tracker',
+  'Monthly Personal Budgeting',
+  'Annual Personal Budgeting',
+  'Habit Tracker',
+  'Special Edition',
+  'Layanan Custom',
+];
+const BADGE_PRESETS = ['', 'New Product', 'Populer', '5 Tema', 'Paket Hemat', 'Best Value', 'Custom Order'];
+const FORMAT_PRESETS = ['Spreadsheet', 'Spreadsheet Bundle', 'All Template Bundle', 'Excel (.xlsx)', 'Google Sheets', 'Custom Service'];
+
+const APPS_SCRIPT_LOCK_FORMULAS = `function kunciSemuaSelRumus() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var tag = 'Auto-Lock Rumus Demo';
+  var sheets = ss.getSheets();
+  var totalLockedRanges = 0;
+
+  for (var s = 0; s < sheets.length; s++) {
+    var sheet = sheets[s];
+
+    // Skip tab jika satu tab penuh sudah diproteksi (misal Read Me / Summary)
+    var sheetProts = sheet.getProtections(SpreadsheetApp.ProtectionType.SHEET);
+    if (sheetProts.length > 0) continue;
+
+    // Bersihkan proteksi rumus otomatis lama agar tidak dobel
+    var rangeProts = sheet.getProtections(SpreadsheetApp.ProtectionType.RANGE);
+    for (var p = 0; p < rangeProts.length; p++) {
+      if (rangeProts[p].getDescription() === tag) {
+        rangeProts[p].remove();
+      }
+    }
+
+    var dataRange = sheet.getDataRange();
+    if (dataRange.getNumRows() === 0 || dataRange.getNumColumns() === 0) continue;
+    var formulas = dataRange.getFormulas();
+    var startR = dataRange.getRow();
+    var startC = dataRange.getColumn();
+
+    // Gabungkan sel rumus berurutan menjadi blok persegi agar cepat & rapi
+    var blocks = [];
+    for (var r = 0; r < formulas.length; r++) {
+      var c = 0;
+      while (c < formulas[r].length) {
+        if (formulas[r][c] && formulas[r][c].charAt(0) === '=') {
+          var cStart = c;
+          while (c + 1 < formulas[r].length && formulas[r][c + 1] && formulas[r][c + 1].charAt(0) === '=') {
+            c++;
+          }
+          var merged = false;
+          for (var b = blocks.length - 1; b >= 0; b--) {
+            if (blocks[b].rEnd === r - 1 && blocks[b].cStart === cStart && blocks[b].cEnd === c) {
+              blocks[b].rEnd = r;
+              merged = true;
+              break;
+            }
+          }
+          if (!merged) {
+            blocks.push({ rStart: r, rEnd: r, cStart: cStart, cEnd: c });
+          }
+        }
+        c++;
+      }
+    }
+
+    for (var i = 0; i < blocks.length; i++) {
+      var blk = blocks[i];
+      var rng = sheet.getRange(
+        startR + blk.rStart,
+        startC + blk.cStart,
+        blk.rEnd - blk.rStart + 1,
+        blk.cEnd - blk.cStart + 1
+      );
+      var prot = rng.protect().setDescription(tag);
+      prot.removeEditors(prot.getEditors());
+      if (prot.canDomainEdit()) prot.setDomainEdit(false);
+      totalLockedRanges++;
+    }
+  }
+
+  SpreadsheetApp.getUi().alert('Selesai! ' + totalLockedRanges + ' blok sel berisi rumus berhasil dikunci.');
+}`;
 
 function createInitialForm(product: Product | null, defaultLynkUrl: string): ProductFormState {
   if (product) {
@@ -103,6 +183,8 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
   const [uploadingMain, setUploadingMain] = useState(false);
   const [uploadingGallery, setUploadingGallery] = useState(false);
   const [uploadError, setUploadError] = useState('');
+  const [showLockScript, setShowLockScript] = useState(false);
+  const [copiedLockScript, setCopiedLockScript] = useState(false);
 
   const mainFileRef = useRef<HTMLInputElement | null>(null);
   const galleryFileRef = useRef<HTMLInputElement | null>(null);
@@ -712,10 +794,52 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
                 </div>
 
                 <p className="text-[11px] leading-relaxed text-slate-700">
-                  User bisa langsung coba mengisi spreadsheet di dalam modal tanpa melihat menu{' '}
-                  <strong>Home / File / Share</strong> atau tombol salin link. Gunakan{' '}
-                  <strong>file salinan khusus demo</strong> (izin <em>Anyone with link → Editor</em> di Google Sheets, dan kunci sheet rumus jika perlu).
+                  User bisa langsung klik antar tab sheet &amp; mengisi data input di dalam modal tanpa melihat menu{' '}
+                  <strong>Home / File / Share</strong>. Gunakan <strong>file salinan khusus demo</strong> (Share: <em>Anyone with link → Editor</em>).
                 </p>
+
+                <div className="rounded-xl border border-[#99E2D8] bg-white p-3 space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#0E8A7C]">
+                      <Lock className="h-3.5 w-3.5" />
+                      🔒 Kunci Otomatis Semua Sel Rumus (Anti Diubah Pengunjung)
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setShowLockScript((prev) => !prev)}
+                      className="text-[11px] font-bold text-[#0E8A7C] hover:underline"
+                    >
+                      {showLockScript ? 'Tutup Panduan Script' : 'Lihat Script Auto-Kunci Rumus'}
+                    </button>
+                  </div>
+
+                  {showLockScript ? (
+                    <div className="space-y-2 pt-1">
+                      <p className="text-[11px] leading-relaxed text-slate-600">
+                        Karena embed Google Sheets menjaga keamanan lintas domain, kunci rumus dilakukan langsung di file Google Sheets demo Anda (cukup 1x klik, otomatis mengunci semua sel bertanda <code>=</code> di semua tab sambil membiarkan sel input tetap bebas diisi):
+                      </p>
+                      <ol className="list-decimal pl-4 text-[11px] space-y-0.5 text-slate-700">
+                        <li>Buka file Google Sheets demo Anda → klik menu <strong>Ekstensi (Extensions) → Apps Script</strong>.</li>
+                        <li>Hapus isi editor, paste script di bawah, klik <strong>Simpan (Ctrl+S)</strong> lalu klik <strong>Run</strong> &amp; izinkan akses.</li>
+                      </ol>
+                      <pre className="max-h-40 overflow-auto rounded-lg bg-slate-900 p-2.5 text-[10px] text-emerald-300 font-mono">
+                        {APPS_SCRIPT_LOCK_FORMULAS}
+                      </pre>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          await navigator.clipboard.writeText(APPS_SCRIPT_LOCK_FORMULAS);
+                          setCopiedLockScript(true);
+                          window.setTimeout(() => setCopiedLockScript(false), 2500);
+                        }}
+                        className="inline-flex items-center gap-1.5 rounded-full bg-[#0E8A7C] px-3.5 py-1.5 text-[11px] font-semibold text-white hover:bg-[#0B6E63]"
+                      >
+                        {copiedLockScript ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                        <span>{copiedLockScript ? 'Script Tersalin!' : 'Salin Script Auto-Kunci Rumus'}</span>
+                      </button>
+                    </div>
+                  ) : null}
+                </div>
               </div>
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
