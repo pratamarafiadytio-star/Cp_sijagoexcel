@@ -1,0 +1,87 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import type { PublicSitePayload } from './types/site';
+import {
+  FALLBACK_PAYLOAD,
+  fetchAdminSiteData,
+  fetchSiteData,
+  getStoredAdminToken,
+  type StorageMode,
+} from './services/siteApi';
+import { HomePage } from './pages/HomePage';
+import { AdminPage } from './pages/AdminPage';
+import { applyThemeToDocument } from './utils/theme';
+
+function isAdminPath(pathname: string): boolean {
+  const normalized = pathname.replace(/\/+$/, '');
+  return normalized === '/kelola' || normalized === '/admin';
+}
+
+export const App: React.FC = () => {
+  const [routeIsAdmin, setRouteIsAdmin] = useState<boolean>(() =>
+    isAdminPath(window.location.pathname),
+  );
+  const [siteData, setSiteData] = useState<PublicSitePayload>(FALLBACK_PAYLOAD);
+  const [storageMode, setStorageMode] = useState<StorageMode>('api');
+  const [loading, setLoading] = useState<boolean>(true);
+
+  const loadData = useCallback(async () => {
+    const useAdmin = isAdminPath(window.location.pathname) && Boolean(getStoredAdminToken());
+    const res = useAdmin ? await fetchAdminSiteData() : await fetchSiteData();
+    setSiteData(res.data);
+    setStorageMode(res.mode);
+    setLoading(false);
+  }, []);
+
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
+
+  useEffect(() => {
+    applyThemeToDocument(siteData.settings.theme);
+  }, [siteData.settings.theme]);
+
+  useEffect(() => {
+    const onPopState = () => {
+      setRouteIsAdmin(isAdminPath(window.location.pathname));
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  const navigate = (toAdmin: boolean) => {
+    const nextPath = toAdmin ? '/admin' : '/';
+    if (window.location.pathname !== nextPath) {
+      window.history.pushState({}, '', nextPath);
+    }
+    setRouteIsAdmin(toAdmin);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-[#FFFAF9] excel-grid-bg flex items-center justify-center">
+        <div className="flex flex-col items-center gap-3 rounded-3xl border border-[#F4CADA] bg-white px-8 py-6 soft-plum-shadow">
+          <div className="h-8 w-8 animate-spin rounded-full border-3 border-[#F4CADA] border-t-[#99325A]" />
+          <p className="text-xs font-semibold text-[#99325A]">
+            Menyiapkan lembar kerja Excel Lovers...
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  if (routeIsAdmin) {
+    return (
+      <AdminPage
+        data={siteData}
+        storageMode={storageMode}
+        onRefresh={loadData}
+        onNavigateHome={() => navigate(false)}
+      />
+    );
+  }
+
+  return <HomePage data={siteData} />;
+};
+
+export default App;

@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" fill="none">
+  <circle cx="100" cy="100" r="96" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="4" />
+  <text
+    x="35"
+    y="90"
+    font-family="Plus Jakarta Sans, Inter, Arial, sans-serif"
+    font-weight="800"
+    font-size="45"
+    letter-spacing="-1.5"
+    fill="#58A6F7"
+  >
+    Day
+  </text>
+  <text
+    x="29"
+    y="136"
+    font-family="Plus Jakarta Sans, Inter, Arial, sans-serif"
+    font-weight="800"
+    font-size="45"
+    letter-spacing="-1.5"
+    fill="#0D8A7B"
+  >
+    Sheet.
+  </text>
+</svg>

@@ -1,0 +1,464 @@
+import type {
+  DemoSheetTab,
+  LynkPullResult,
+  PainPoint,
+  Product,
+  ProductDraft,
+  PublicSitePayload,
+  SiteSettings,
+} from '../types/site';
+
+const LOCAL_CACHE_KEY = 'si_jago_excel_site_cache_v1';
+const ADMIN_TOKEN_KEY = 'si_jago_excel_admin_token_v1';
+
+export type StorageMode = 'api' | 'offline-cache';
+
+export function formatRupiah(price: number | null | undefined): string {
+  if (price === null || price === undefined || Number.isNaN(price)) return '';
+  if (price === 0) return 'Gratis';
+  return new Intl.NumberFormat('id-ID', {
+    style: 'currency',
+    currency: 'IDR',
+    maximumFractionDigits: 0,
+  }).format(price);
+}
+
+export function normalizeExternalUrl(raw: string, fallback = 'https://lynk.id/firdasf01'): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return fallback;
+  if (/^(javascript|data|vbscript):/i.test(trimmed)) return fallback;
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  if (trimmed.startsWith('lynk.id/')) return `https://${trimmed}`;
+  if (trimmed.startsWith('www.')) return `https://${trimmed}`;
+  const cleanBase = fallback.replace(/\/+$/, '');
+  return `${cleanBase}/${trimmed.replace(/^\/+/, '')}`;
+}
+
+export function resolveWhatsAppUrl(raw: string | undefined, defaultMessage?: string): string {
+  const trimmed = raw?.trim() || '';
+  if (!trimmed) return '';
+  if (/^(javascript|data|vbscript):/i.test(trimmed)) return '';
+
+  let resolved = '';
+  if (/^https?:\/\//i.test(trimmed)) {
+    resolved = trimmed;
+  } else if (/^(wa\.me|api\.whatsapp\.com|chat\.whatsapp\.com)\//i.test(trimmed)) {
+    resolved = `https://${trimmed}`;
+  } else {
+    const phoneCandidate = trimmed.replace(/[^\d+]/g, '');
+    if (/^\+?\d{7,16}$/.test(phoneCandidate)) {
+      let digits = phoneCandidate.replace(/[^\d]/g, '');
+      if (digits.startsWith('0')) {
+        digits = `62${digits.slice(1)}`;
+      } else if (digits.startsWith('8')) {
+        digits = `62${digits}`;
+      }
+      resolved = `https://wa.me/${digits}`;
+    } else {
+      resolved = normalizeExternalUrl(trimmed, 'https://wa.me/');
+    }
+  }
+
+  if (defaultMessage && resolved.includes('wa.me/') && !/[?&]text=/.test(resolved)) {
+    const sep = resolved.includes('?') ? '&' : '?';
+    return `${resolved}${sep}text=${encodeURIComponent(defaultMessage)}`;
+  }
+
+  return resolved;
+}
+
+export function resolveProductCheckoutUrl(
+  checkoutUrl: string | undefined,
+  lynkUrl: string,
+  fallback = 'https://lynk.id/firdasf01',
+): string {
+  if (checkoutUrl && checkoutUrl.trim()) {
+    return normalizeExternalUrl(checkoutUrl, fallback);
+  }
+  const normalizedProduct = normalizeExternalUrl(lynkUrl, fallback);
+  if (/\/checkout$/i.test(normalizedProduct)) return normalizedProduct;
+  try {
+    const parsed = new URL(normalizedProduct);
+    const segments = parsed.pathname.split('/').filter(Boolean);
+    if (segments.length >= 2) {
+      return `${parsed.origin}/${segments.join('/')}/checkout`;
+    }
+  } catch {
+    // ignore
+  }
+  return normalizedProduct;
+}
+
+export function getStoredAdminToken(): string {
+  try {
+    return sessionStorage.getItem(ADMIN_TOKEN_KEY) || '';
+  } catch {
+    return '';
+  }
+}
+
+export function setStoredAdminToken(token: string | null): void {
+  try {
+    if (token) {
+      sessionStorage.setItem(ADMIN_TOKEN_KEY, token);
+    } else {
+      sessionStorage.removeItem(ADMIN_TOKEN_KEY);
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function saveCache(data: PublicSitePayload): void {
+  try {
+    localStorage.setItem(LOCAL_CACHE_KEY, JSON.stringify(data));
+  } catch {
+    // ignore storage quota issues
+  }
+}
+
+function loadCache(): PublicSitePayload | null {
+  try {
+    const raw = localStorage.getItem(LOCAL_CACHE_KEY);
+    return raw ? (JSON.parse(raw) as PublicSitePayload) : null;
+  } catch {
+    return null;
+  }
+}
+
+export const FALLBACK_PAYLOAD: PublicSitePayload = {
+  version: 1,
+  ownerName: 'Firda',
+  settings: {
+    brandName: 'Excel Lovers',
+    heroBadge: 'Pengolahan Data & Jasa Pembuatan Website',
+    heroTitlePrefix: 'Data rapi,',
+    heroTitleItalic: 'kerja ringan.',
+    heroDescription:
+      'Excel Lovers × Daysheet.id membantu pengolahan data harian melalui template spreadsheet siap pakai serta jasa pembuatan website profil usaha, etalase katalog, hingga sistem admin yang rapi.',
+    heroPrimaryCta: 'Lihat etalase',
+    heroSecondaryCta: 'Diskusi di TikTok',
+    heroMetricLabel: 'Pemasukan Bulanan',
+    heroMetricValue: 'Rp 18.450.000',
+    heroMetricGrowth: '+24,6%',
+    aboutEyebrow: 'Tentang Excel Lovers',
+    aboutTitle: 'Punya kendala spreadsheet atau butuh dibuatkan website usaha?',
+    aboutDescription:
+      'Ceritakan kebutuhan yang sering kamu temui sehari-hari—mulai dari pencatatan kas & stok di Excel sampai pembuatan website katalog produk, company profile, dan panel admin yang mudah dipakai. Percakapan kita lanjutkan santai lewat TikTok.',
+    aboutCtaText: 'Bahas kebutuhan lewat TikTok',
+    showcaseEyebrow: 'Etalase Produk & Jasa',
+    showcaseTitle: 'Template & layanan siap pakai untuk usahamu',
+    showcaseDescription:
+      'Pilih template pengolahan data atau jasa pembuatan website sesuai kebutuhan. Klik beli atau detail untuk melanjutkan lewat Lynk.id.',
+    emptyStateTitle: 'Etalase website sedang disiapkan',
+    emptyStateDescription:
+      'Belum ada produk yang ditampilkan di halaman ini. Kamu tetap bisa membuka toko utama kami di Lynk.id untuk melihat seluruh koleksi digital.',
+    emptyStateCta: 'Buka Toko di Lynk.id',
+    tiktokHandle: '@rings016',
+    tiktokUrl: 'https://www.tiktok.com/@rings016',
+    whatsappLabel: 'WhatsApp Admin',
+    whatsappUrl: 'https://wa.me/6281234567890',
+    instagramHandle: '@sijagoexcel',
+    instagramUrl: 'https://www.instagram.com/',
+    lynkUsername: 'firdasf01',
+    lynkUrl: 'https://lynk.id/firdasf01',
+    footerNote:
+      'Membantu merapikan catatan kas, stok barang, rekap penjualan, serta membangun website yang rapi untuk mendukung usahamu.',
+    projectsCountLabel: '150+',
+    serviceSpreadsheetTitle: 'Pengolahan Data & Spreadsheet',
+    serviceSpreadsheetDesc:
+      'Catatan kas harian, tracker stok otomatis, dan rekap penjualan bulanan berbasis Excel atau Google Sheets yang ringan dipakai.',
+    serviceWebsiteTitle: 'Jasa Pembuatan Website',
+    serviceWebsiteDesc:
+      'Website profil usaha, etalase produk digital/fisik, landing page promosi, lengkap dengan panel admin agar mudah kamu kelola sendiri.',
+    theme: {
+      fontPreset: 'editorial',
+      primaryColor: '#99325A',
+      accentColor: '#BC3469',
+      borderColor: '#F4CADA',
+      backgroundColor: '#FFFAF9',
+      textColor: '#3E2333',
+      showGridLines: true,
+    },
+    updatedAt: new Date().toISOString(),
+  },
+  painPoints: [
+    {
+      id: 'pp-1',
+      title: 'Input berulang yang menyita waktu',
+      description:
+        'Harus menyalin angka yang sama ke banyak sheet? Susun satu lembar input utama agar rekap lain otomatis terisi.',
+      formulaHint: '=XLOOKUP()',
+      isVisible: true,
+      sortOrder: 1,
+    },
+    {
+      id: 'pp-2',
+      title: 'Rumus yang membingungkan',
+      description:
+        'Sering pusing dengan error #REF! atau #N/A saat deadline laporan? Gunakan struktur rumus bersih yang sudah teruji.',
+      formulaHint: '=IFERROR()',
+      isVisible: true,
+      sortOrder: 2,
+    },
+    {
+      id: 'pp-3',
+      title: 'Laporan bulanan sulit dibaca',
+      description:
+        'Data menumpuk tapi susah lihat untung-rugi? Tampilkan ringkasan saldo dan grafik pemasukan bulanan yang langsung jelas.',
+      formulaHint: '=SUMIFS()',
+      isVisible: true,
+      sortOrder: 3,
+    },
+  ],
+  products: [
+    {
+      id: 'prod-kas-harian',
+      name: 'Template Rekap Kas Harian',
+      description:
+        'Catat uang masuk dan keluar setiap hari, lalu lihat saldo akhir bulan dalam satu lembar Excel.',
+      price: 25000,
+      lynkUrl: 'https://lynk.id/firdasf01',
+      category: 'Keuangan',
+      badge: 'Populer',
+      formulaTag: '',
+      fileFormat: 'Excel (.xlsx)',
+      thumbnailUrl: '/covers/kas-harian.jpg',
+      galleryUrls: [],
+      isVisible: true,
+      sortOrder: 1,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    },
+  ],
+};
+
+export class UnauthorizedError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'UnauthorizedError';
+  }
+}
+
+async function apiFetch<T>(url: string, init?: RequestInit): Promise<T> {
+  const token = getStoredAdminToken();
+  const res = await fetch(url, {
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(init?.headers ?? {}),
+    },
+    ...init,
+  });
+  if (!res.ok) {
+    const errBody = await res.json().catch(() => ({}));
+    const msg = errBody.error || errBody.message || `Request failed (${res.status})`;
+    if (res.status === 401) {
+      setStoredAdminToken(null);
+      throw new UnauthorizedError(msg);
+    }
+    throw new Error(msg);
+  }
+  return (await res.json()) as T;
+}
+
+export async function fetchSiteData(): Promise<{ data: PublicSitePayload; mode: StorageMode }> {
+  try {
+    const data = await apiFetch<PublicSitePayload>('/api/site');
+    saveCache(data);
+    return { data, mode: 'api' };
+  } catch {
+    const cached = loadCache() ?? FALLBACK_PAYLOAD;
+    return { data: cached, mode: 'offline-cache' };
+  }
+}
+
+export async function fetchAdminSiteData(): Promise<{ data: PublicSitePayload; mode: StorageMode }> {
+  try {
+    const data = await apiFetch<PublicSitePayload>('/api/admin/site');
+    return { data, mode: 'api' };
+  } catch {
+    return fetchSiteData();
+  }
+}
+
+export async function verifyOwnerPin(
+  pin: string,
+): Promise<{ ok: boolean; ownerName: string; token?: string }> {
+  const res = await fetch('/api/admin/verify', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ pin }),
+  });
+  if (!res.ok) {
+    return { ok: false, ownerName: 'Firda' };
+  }
+  const data = (await res.json()) as { ok: boolean; ownerName: string; token?: string };
+  if (data.ok && data.token) {
+    setStoredAdminToken(data.token);
+  }
+  return data;
+}
+
+export async function updateAdminConfig(input: {
+  ownerName?: string;
+  newPin?: string;
+}): Promise<{ ownerName: string }> {
+  const data = await apiFetch<{ ownerName: string; token?: string }>('/api/admin/config', {
+    method: 'PUT',
+    body: JSON.stringify(input),
+  });
+  if (data.token) {
+    setStoredAdminToken(data.token);
+  }
+  return { ownerName: data.ownerName };
+}
+
+export async function updateSiteSettings(patch: Partial<SiteSettings>): Promise<SiteSettings> {
+  const updated = await apiFetch<SiteSettings>('/api/settings', {
+    method: 'PUT',
+    body: JSON.stringify(patch),
+  });
+  const cached = loadCache();
+  if (cached) saveCache({ ...cached, settings: updated });
+  return updated;
+}
+
+export async function updatePainPoints(painPoints: PainPoint[]): Promise<PainPoint[]> {
+  const res = await apiFetch<{ painPoints: PainPoint[] }>('/api/pain-points', {
+    method: 'PUT',
+    body: JSON.stringify({ painPoints }),
+  });
+  const cached = loadCache();
+  if (cached) saveCache({ ...cached, painPoints: res.painPoints });
+  return res.painPoints;
+}
+
+export async function createProduct(input: ProductDraft): Promise<Product> {
+  return apiFetch<Product>('/api/products', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
+}
+
+function readFileAsDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.onerror = () => reject(new Error(`Gagal membaca file ${file.name}`));
+    reader.readAsDataURL(file);
+  });
+}
+
+export async function uploadProductImages(files: File[]): Promise<string[]> {
+  if (files.length === 0) return [];
+  const encoded = await Promise.all(
+    files.map(async (file) => ({
+      filename: file.name,
+      dataUrl: await readFileAsDataUrl(file),
+    })),
+  );
+  const res = await apiFetch<{ urls: string[] }>('/api/uploads', {
+    method: 'POST',
+    body: JSON.stringify({ files: encoded }),
+  });
+  return res.urls;
+}
+
+export async function bulkImportProducts(
+  items: ProductDraft[],
+  skipDuplicates = true,
+): Promise<{ added: Product[]; skipped: number }> {
+  return apiFetch<{ added: Product[]; skipped: number }>('/api/products/bulk', {
+    method: 'POST',
+    body: JSON.stringify({ items, skipDuplicates }),
+  });
+}
+
+export async function pullLynkProducts(params: {
+  mode: 'remote' | 'paste';
+  url?: string;
+  rawText?: string;
+}): Promise<LynkPullResult> {
+  return apiFetch<LynkPullResult>('/api/lynk/pull', {
+    method: 'POST',
+    body: JSON.stringify(params),
+  });
+}
+
+export async function updateProduct(
+  id: string,
+  patch: Partial<Omit<Product, 'id' | 'createdAt'>>,
+): Promise<Product> {
+  return apiFetch<Product>(`/api/products/${encodeURIComponent(id)}`, {
+    method: 'PUT',
+    body: JSON.stringify(patch),
+  });
+}
+
+export async function deleteProduct(id: string): Promise<void> {
+  await apiFetch<{ ok: boolean }>(`/api/products/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  });
+}
+
+export async function reorderProducts(orderedIds: string[]): Promise<Product[]> {
+  const res = await apiFetch<{ products: Product[] }>('/api/products/reorder', {
+    method: 'PUT',
+    body: JSON.stringify({ orderedIds }),
+  });
+  return res.products;
+}
+
+export async function fetchDemoSheets(productId: string): Promise<DemoSheetTab[]> {
+  try {
+    const res = await fetch(`/api/demo/${encodeURIComponent(productId)}/sheets`, {
+      cache: 'no-store',
+    });
+    if (!res.ok) return [];
+    const data = (await res.json()) as { sheets?: DemoSheetTab[] };
+    return Array.isArray(data.sheets) ? data.sheets : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function exportDatabase(): Promise<PublicSitePayload> {
+  return apiFetch<PublicSitePayload>('/api/db/export');
+}
+
+export async function importDatabase(payload: Partial<PublicSitePayload>): Promise<PublicSitePayload> {
+  return apiFetch<PublicSitePayload>('/api/db/import', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function resetDatabase(): Promise<PublicSitePayload> {
+  return apiFetch<PublicSitePayload>('/api/db/reset', {
+    method: 'POST',
+  });
+}
+
+export interface DatabaseHealthStatus {
+  ok: boolean;
+  driver: string;
+  supabaseConfigured?: boolean;
+  schemaReady: boolean;
+  storage: string;
+  message?: string;
+}
+
+export async function fetchDatabaseHealth(): Promise<DatabaseHealthStatus> {
+  return apiFetch<DatabaseHealthStatus>('/api/health');
+}
+
+export async function fetchSqlSchema(): Promise<{ sql: string }> {
+  return apiFetch<{ sql: string }>('/api/db/schema');
+}
+
+export async function syncLocalToSupabase(): Promise<{ ok: boolean; message: string }> {
+  return apiFetch<{ ok: boolean; message: string }>('/api/db/sync-supabase', {
+    method: 'POST',
+  });
+}

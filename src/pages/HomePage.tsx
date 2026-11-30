@@ -1,0 +1,676 @@
+import React, { useMemo, useState } from 'react';
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Award,
+  CheckCircle2,
+  FileSpreadsheet,
+  Globe,
+  MessageCircle,
+  Search,
+  ShoppingBag,
+  Sparkles,
+} from 'lucide-react';
+import type { Product, PublicSitePayload } from '../types/site';
+import { SpreadsheetIllustration } from '../components/SpreadsheetIllustration';
+import { ProductCard } from '../components/ProductCard';
+import { ProductDetailModal } from '../components/ProductDetailModal';
+import { DemoModal } from '../components/DemoModal';
+import { FloatingWhatsApp } from '../components/FloatingWhatsApp';
+import { ScrollReveal } from '../components/ScrollReveal';
+import { DaySheetLogo } from '../components/DaySheetLogo';
+import { ExcelLoversLogo } from '../components/ExcelLoversLogo';
+import { InstagramIcon, TikTokIcon, WhatsAppIcon } from '../components/SocialIcons';
+import { normalizeExternalUrl, resolveWhatsAppUrl } from '../services/siteApi';
+import { resolveTheme } from '../utils/theme';
+
+interface HomePageProps {
+  data: PublicSitePayload;
+}
+
+type SortOption = 'default' | 'price-asc' | 'price-desc' | 'name';
+
+export const HomePage: React.FC<HomePageProps> = ({ data }) => {
+  const { settings, painPoints, products } = data;
+  const [selectedCategory, setSelectedCategory] = useState<string>('Semua');
+  const [searchQuery, setSearchQuery] = useState<string>('');
+  const [sortBy, setSortBy] = useState<SortOption>('default');
+  const [activeProduct, setActiveProduct] = useState<Product | null>(null);
+  const [demoProduct, setDemoProduct] = useState<Product | null>(null);
+
+  const theme = useMemo(() => resolveTheme(settings.theme), [settings.theme]);
+
+  const visiblePainPoints = useMemo(
+    () => painPoints.filter((item) => item.isVisible !== false),
+    [painPoints],
+  );
+
+  const visibleProducts = useMemo(
+    () => products.filter((item) => item.isVisible !== false),
+    [products],
+  );
+
+  const categoryCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const p of visibleProducts) {
+      const cat = p.category.trim() || 'Umum';
+      counts.set(cat, (counts.get(cat) || 0) + 1);
+    }
+    return counts;
+  }, [visibleProducts]);
+
+  const categories = useMemo(
+    () => ['Semua', ...Array.from(categoryCounts.keys())],
+    [categoryCounts],
+  );
+
+  const filteredProducts = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    const list = visibleProducts.filter((product) => {
+      const matchesCategory =
+        selectedCategory === 'Semua' || (product.category.trim() || 'Umum') === selectedCategory;
+      const matchesSearch =
+        !q ||
+        product.name.toLowerCase().includes(q) ||
+        product.description.toLowerCase().includes(q) ||
+        product.category.toLowerCase().includes(q);
+      return matchesCategory && matchesSearch;
+    });
+
+    if (sortBy === 'price-asc') {
+      return [...list].sort(
+        (a, b) => (a.price ?? Number.MAX_SAFE_INTEGER) - (b.price ?? Number.MAX_SAFE_INTEGER),
+      );
+    }
+    if (sortBy === 'price-desc') {
+      return [...list].sort((a, b) => (b.price ?? -1) - (a.price ?? -1));
+    }
+    if (sortBy === 'name') {
+      return [...list].sort((a, b) => a.name.localeCompare(b.name, 'id'));
+    }
+    return list;
+  }, [visibleProducts, selectedCategory, searchQuery, sortBy]);
+
+  const tiktokHref = normalizeExternalUrl(settings.tiktokUrl, 'https://www.tiktok.com/@rings016');
+  const lynkHref = normalizeExternalUrl(settings.lynkUrl, 'https://lynk.id/firdasf01');
+  const whatsappHref = resolveWhatsAppUrl(
+    settings.whatsappUrl,
+    `Halo ${settings.brandName || 'Excel Lovers'}, saya ingin konsultasi seputar template & layanannya.`,
+  );
+  const instagramHref = settings.instagramUrl?.trim()
+    ? normalizeExternalUrl(settings.instagramUrl, 'https://www.instagram.com/')
+    : '';
+  const projectsLabel = settings.projectsCountLabel?.trim() || '150+';
+  const currentYear = new Date().getFullYear();
+
+  return (
+    <div className="min-h-screen t-bg t-text flex flex-col overflow-x-clip">
+      {/* Sticky Navbar */}
+      <header className="sticky top-0 z-40 border-b t-border bg-white/95 backdrop-blur-md">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
+          <div className="flex items-center gap-2.5 min-w-0">
+            {/* Excel Lovers Logo (tidak ngelink) */}
+            <ExcelLoversLogo className="h-6 sm:h-7" />
+
+            <span className="text-xs font-bold t-accent-text select-none">×</span>
+
+            {/* Hanya logo & tulisan Daysheet. yang ngelink ke daysheet.id */}
+            <a
+              href="https://daysheet.id"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center transition-opacity hover:opacity-80"
+              title="Kunjungi Daysheet.id"
+            >
+              <DaySheetLogo size="sm" />
+            </a>
+          </div>
+
+          <nav className="hidden lg:flex items-center gap-7 text-sm font-semibold t-text">
+            <a href="#layanan" className="hover:opacity-75 transition-opacity">
+              Layanan
+            </a>
+            <a
+              href="#etalase"
+              className="inline-flex items-center gap-1.5 hover:opacity-75 transition-opacity"
+            >
+              <span>Etalase</span>
+              <span className="rounded-full border t-border t-soft px-2 py-0.5 text-[11px] font-bold t-primary-text">
+                {visibleProducts.length}
+              </span>
+            </a>
+            <a href="#tentang" className="hover:opacity-75 transition-opacity">
+              Tentang
+            </a>
+            <a
+              href={lynkHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 text-[#0E8A7C] hover:opacity-80 transition-opacity"
+            >
+              <span>Lynk.id</span>
+              <ArrowUpRight className="h-3.5 w-3.5" />
+            </a>
+          </nav>
+
+          <a
+            href={tiktokHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-full t-primary-bg px-4 py-2 text-xs font-semibold text-white shadow-xs transition-opacity hover:opacity-90"
+          >
+            <TikTokIcon className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">Konsultasi</span>
+            <span>{settings.tiktokHandle}</span>
+          </a>
+        </div>
+      </header>
+
+      <main className="flex-1">
+        {/* 1. Hero Section */}
+        <section
+          className={`relative overflow-hidden t-bg ${theme.showGridLines ? 'excel-grid-bg' : 'excel-grid-off'
+            }`}
+        >
+          <div className="relative mx-auto max-w-6xl px-4 pt-12 pb-16 sm:px-6 sm:pt-16 sm:pb-24">
+            <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-14">
+              <div className="lg:col-span-6">
+                <h1
+                  className="animate-fade-up font-editorial text-4xl font-bold tracking-tight t-text sm:text-5xl lg:text-[3.5rem] lg:leading-[1.1]"
+                  style={{ animationDelay: '60ms' }}
+                >
+                  {settings.heroTitlePrefix}{' '}
+                  <span className="italic font-semibold t-accent-text">
+                    {settings.heroTitleItalic}
+                  </span>
+                </h1>
+
+                <p
+                  className="animate-fade-up mt-5 max-w-xl text-[15px] leading-[1.7] text-[#4C2F3F] sm:text-[17px]"
+                  style={{ animationDelay: '140ms' }}
+                >
+                  {settings.heroDescription}
+                </p>
+
+                <div
+                  className="animate-fade-up mt-7 flex flex-wrap items-center gap-3"
+                  style={{ animationDelay: '220ms' }}
+                >
+                  <a
+                    href="#etalase"
+                    className="inline-flex items-center gap-2 rounded-full t-primary-bg px-6 py-3.5 text-sm font-semibold text-white shadow-md transition-all duration-300 hover:-translate-y-0.5 hover:opacity-95"
+                  >
+                    <ShoppingBag className="h-4 w-4" />
+                    <span>{settings.heroPrimaryCta}</span>
+                    <ArrowRight className="h-4 w-4" />
+                  </a>
+
+                  <a
+                    href={tiktokHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 rounded-full border t-border bg-white px-6 py-3.5 text-sm font-semibold t-primary-text shadow-2xs transition-all duration-300 hover:-translate-y-0.5"
+                  >
+                    <MessageCircle className="h-4 w-4" />
+                    <span>{settings.heroSecondaryCta}</span>
+                    <ArrowUpRight className="h-4 w-4" />
+                  </a>
+                </div>
+
+                {/* Compact 3-Item Executive Highlights */}
+                <div
+                  className="animate-fade-up mt-9 grid grid-cols-3 gap-3 sm:max-w-lg"
+                  style={{ animationDelay: '300ms' }}
+                >
+                  <div className="rounded-2xl border t-border bg-white/95 px-4 py-3 shadow-[0_6px_20px_rgba(62,35,51,0.04)]">
+                    <div className="flex items-center gap-1.5">
+                      <Award className="h-4 w-4 t-accent-text shrink-0" />
+                      <span className="font-editorial text-lg font-bold t-primary-text">
+                        {projectsLabel}
+                      </span>
+                    </div>
+                    <span className="mt-0.5 block text-xs font-medium text-[#5C4150]">
+                      Project Selesai
+                    </span>
+                  </div>
+
+                  <div className="rounded-2xl border t-border bg-white/95 px-4 py-3 shadow-[0_6px_20px_rgba(62,35,51,0.04)]">
+                    <span className="block font-editorial text-base font-bold t-primary-text">
+                      Olah Data
+                    </span>
+                    <span className="mt-0.5 block text-xs font-medium text-[#5C4150]">
+                      Excel &amp; Sheets
+                    </span>
+                  </div>
+
+                  <div className="rounded-2xl border t-border bg-white/95 px-4 py-3 shadow-[0_6px_20px_rgba(62,35,51,0.04)]">
+                    <span className="block font-editorial text-base font-bold text-[#0E8A7C]">
+                      Website
+                    </span>
+                    <span className="mt-0.5 block text-xs font-medium text-[#5C4150]">
+                      Profil &amp; Sistem
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="lg:col-span-6 animate-fade-up" style={{ animationDelay: '160ms' }}>
+                <SpreadsheetIllustration
+                  metricLabel={settings.heroMetricLabel}
+                  metricValue={settings.heroMetricValue}
+                  metricGrowth={settings.heroMetricGrowth}
+                  heroVideoUrl={settings.heroVideoUrl}
+                />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* 2. Layanan Utama — Simple & Crisp 2-Card Row */}
+        <section id="layanan" className="border-y t-border t-soft py-12 sm:py-16">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6">
+            <ScrollReveal>
+              <div className="flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
+                <div>
+                  <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider t-accent-text">
+                    <Sparkles className="h-3.5 w-3.5" />
+                    {projectsLabel} Project Selesai
+                  </span>
+                  <h2 className="mt-1 font-editorial text-2xl font-bold t-text sm:text-3xl">
+                    Pengolahan Data &amp; Jasa Pembuatan Website
+                  </h2>
+                </div>
+              </div>
+            </ScrollReveal>
+
+            <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2">
+              <ScrollReveal delayMs={60}>
+                <div className="flex h-full flex-col justify-between rounded-3xl border t-border bg-white p-6 sm:p-7 shadow-[0_8px_24px_rgba(62,35,51,0.04)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_12px_28px_rgba(62,35,51,0.07)]">
+                  <div>
+                    <div className="flex items-center gap-3.5">
+                      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border t-border t-soft t-primary-text">
+                        <FileSpreadsheet className="h-5 w-5" />
+                      </span>
+                      <h3 className="font-editorial text-xl font-bold t-text">
+                        {settings.serviceSpreadsheetTitle || 'Pengolahan Data & Spreadsheet'}
+                      </h3>
+                    </div>
+                    <p className="mt-3.5 text-[14.5px] leading-[1.7] text-[#553848]">
+                      {settings.serviceSpreadsheetDesc ||
+                        'Catatan kas harian, tracker stok otomatis, dan rekap penjualan bulanan berbasis Excel atau Google Sheets.'}
+                    </p>
+                  </div>
+                  <div className="mt-5 flex items-center justify-between border-t t-border pt-4 text-xs font-semibold">
+                    <span className="inline-flex items-center gap-1.5 text-[#5C4150]">
+                      <CheckCircle2 className="h-3.5 w-3.5 t-accent-text" />
+                      Siap pakai &amp; rapi
+                    </span>
+                    <a
+                      href="#etalase"
+                      onClick={() => setSelectedCategory('Semua')}
+                      className="inline-flex items-center gap-1 t-primary-text hover:opacity-80"
+                    >
+                      <span>Lihat etalase</span>
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </a>
+                  </div>
+                </div>
+              </ScrollReveal>
+
+              <ScrollReveal delayMs={130}>
+                <div className="flex h-full flex-col justify-between rounded-3xl border t-border bg-white p-6 sm:p-7 shadow-[0_8px_24px_rgba(62,35,51,0.04)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_12px_28px_rgba(62,35,51,0.07)]">
+                  <div>
+                    <div className="flex items-center gap-3.5">
+                      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#0E8A7C] to-[#56A8F5] text-white shadow-xs">
+                        <Globe className="h-5 w-5" />
+                      </span>
+                      <h3 className="font-editorial text-xl font-bold t-text">
+                        {settings.serviceWebsiteTitle || 'Jasa Pembuatan Website'}
+                      </h3>
+                    </div>
+                    <p className="mt-3.5 text-[14.5px] leading-[1.7] text-[#553848]">
+                      {settings.serviceWebsiteDesc ||
+                        'Website profil usaha, etalase katalog, landing page, lengkap dengan panel admin agar mudah dikelola sendiri.'}
+                    </p>
+                  </div>
+                  <div className="mt-5 flex items-center justify-between border-t t-border pt-4 text-xs font-semibold">
+                    <span className="inline-flex items-center gap-1.5 text-[#5C4150]">
+                      <CheckCircle2 className="h-3.5 w-3.5 text-[#0E8A7C]" />
+                      Responsif di HP &amp; laptop
+                    </span>
+                    <a
+                      href={tiktokHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-[#0E8A7C] hover:opacity-80"
+                    >
+                      <span>Konsultasi</span>
+                      <ArrowUpRight className="h-3.5 w-3.5" />
+                    </a>
+                  </div>
+                </div>
+              </ScrollReveal>
+            </div>
+          </div>
+        </section>
+
+        {/* 3. Etalase Produk & Jasa */}
+        <section id="etalase" className="bg-white py-14 sm:py-20">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6">
+            <ScrollReveal>
+              <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
+                <div className="max-w-xl">
+                  <span className="inline-block rounded-full border t-border t-soft px-3.5 py-1 text-xs font-bold uppercase tracking-wider t-primary-text">
+                    {settings.showcaseEyebrow}
+                  </span>
+                  <h2 className="mt-2.5 font-editorial text-3xl font-bold tracking-tight t-text sm:text-4xl">
+                    {settings.showcaseTitle}
+                  </h2>
+                  <p className="mt-2.5 max-w-2xl text-[15px] leading-[1.7] text-[#553848] sm:text-base">
+                    {settings.showcaseDescription}
+                  </p>
+                </div>
+
+                <a
+                  href={lynkHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-full border t-border t-soft px-4 py-2 text-xs font-semibold t-primary-text hover:opacity-80 md:self-auto"
+                >
+                  <span>Lynk.id ({settings.lynkUsername})</span>
+                  <ArrowUpRight className="h-3.5 w-3.5" />
+                </a>
+              </div>
+            </ScrollReveal>
+
+            {visibleProducts.length > 0 ? (
+              <>
+                <ScrollReveal delayMs={60}>
+                  <div className="mt-7 flex flex-col gap-3 rounded-2xl border t-border t-bg p-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="flex flex-wrap gap-1.5">
+                      {categories.map((cat) => {
+                        const active = selectedCategory === cat;
+                        const count =
+                          cat === 'Semua' ? visibleProducts.length : categoryCounts.get(cat) || 0;
+                        return (
+                          <button
+                            key={cat}
+                            type="button"
+                            onClick={() => setSelectedCategory(cat)}
+                            className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all ${active
+                              ? 't-primary-bg text-white shadow-xs'
+                              : 'border t-border bg-white t-text hover:opacity-80'
+                              }`}
+                          >
+                            <span>{cat}</span>
+                            <span
+                              className={`rounded-full px-1.5 text-[10px] ${active ? 'bg-white/20 text-white' : 't-soft t-primary-text'
+                                }`}
+                            >
+                              {count}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                      <div className="relative w-full sm:w-52">
+                        <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 opacity-55" />
+                        <input
+                          type="search"
+                          value={searchQuery}
+                          onChange={(e) => setSearchQuery(e.target.value)}
+                          placeholder="Cari produk..."
+                          className="w-full rounded-full border t-border bg-white py-1.5 pl-8 pr-3 text-xs t-text focus:outline-none"
+                        />
+                      </div>
+
+                      <select
+                        value={sortBy}
+                        onChange={(e) => setSortBy(e.target.value as SortOption)}
+                        aria-label="Urutkan produk"
+                        className="rounded-full border t-border bg-white px-3 py-1.5 text-xs font-semibold t-text focus:outline-none"
+                      >
+                        <option value="default">Urutan Rekomendasi</option>
+                        <option value="price-asc">Harga Termurah</option>
+                        <option value="price-desc">Harga Termahal</option>
+                        <option value="name">Nama (A–Z)</option>
+                      </select>
+                    </div>
+                  </div>
+                </ScrollReveal>
+
+                {filteredProducts.length > 0 ? (
+                  <div className="mt-7 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+                    {filteredProducts.map((product, idx) => (
+                      <ScrollReveal key={product.id} delayMs={Math.min(idx * 65, 240)}>
+                        <ProductCard
+                          product={product}
+                          defaultLynkUrl={lynkHref}
+                          onInspect={setActiveProduct}
+                          onOpenDemo={setDemoProduct}
+                        />
+                      </ScrollReveal>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="mt-8 rounded-3xl border border-dashed t-border t-soft p-8 text-center">
+                    <p className="font-editorial text-lg font-bold t-text">
+                      Produk yang dicari tidak ditemukan
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedCategory('Semua');
+                        setSearchQuery('');
+                        setSortBy('default');
+                      }}
+                      className="mt-3 rounded-full t-primary-bg px-5 py-2 text-xs font-semibold text-white"
+                    >
+                      Tampilkan Semua
+                    </button>
+                  </div>
+                )}
+              </>
+            ) : (
+              <div className="mt-8 rounded-3xl border t-border t-soft p-8 text-center sm:p-10">
+                <h3 className="font-editorial text-xl font-bold t-text">
+                  {settings.emptyStateTitle}
+                </h3>
+                <p className="mx-auto mt-2 max-w-md text-sm opacity-80">
+                  {settings.emptyStateDescription}
+                </p>
+                <a
+                  href={lynkHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-5 inline-flex items-center gap-2 rounded-full t-primary-bg px-5 py-2.5 text-xs font-semibold text-white"
+                >
+                  <span>{settings.emptyStateCta}</span>
+                  <ArrowUpRight className="h-3.5 w-3.5" />
+                </a>
+              </div>
+            )}
+          </div>
+        </section>
+
+        {/* 4. Tentang & Solusi — Simple High-Contrast Layout */}
+        <section id="tentang" className="border-t t-border t-soft py-14 sm:py-20">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6">
+            <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start">
+              <div className="lg:col-span-5">
+                <ScrollReveal>
+                  <span className="inline-block rounded-full border t-border bg-white px-3.5 py-1 text-xs font-bold uppercase tracking-wider t-primary-text">
+                    {settings.aboutEyebrow}
+                  </span>
+                  <h2 className="mt-3 font-editorial text-3xl font-bold leading-snug tracking-tight t-text">
+                    {settings.aboutTitle}
+                  </h2>
+                  <p className="mt-3.5 text-[15px] leading-[1.7] text-[#4C2F3F] sm:text-base">
+                    {settings.aboutDescription}
+                  </p>
+
+                  <div className="mt-6 rounded-2xl border t-border bg-white p-5 shadow-[0_6px_20px_rgba(62,35,51,0.04)]">
+                    <p className="text-xs font-bold uppercase tracking-wider t-accent-text">
+                      Diskusi Kebutuhan Custom
+                    </p>
+                    <p className="mt-1.5 text-sm leading-relaxed text-[#553848]">
+                      Ceritakan kebutuhanmu langsung lewat TikTok{' '}
+                      <span className="font-bold t-primary-text">{settings.tiktokHandle}</span>.
+                    </p>
+                    <div className="mt-4 flex flex-wrap gap-2">
+                      <a
+                        href={tiktokHref}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 rounded-full t-primary-bg px-4 py-2 text-xs font-semibold text-white hover:opacity-90"
+                      >
+                        <TikTokIcon className="h-3.5 w-3.5" />
+                        <span>{settings.aboutCtaText}</span>
+                      </a>
+                      {whatsappHref ? (
+                        <a
+                          href={whatsappHref}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 rounded-full border border-[#A7F3D0] bg-[#ECFDF5] px-4 py-2 text-xs font-semibold text-[#047857]"
+                        >
+                          <WhatsAppIcon className="h-3.5 w-3.5" />
+                          <span>{settings.whatsappLabel || 'WhatsApp'}</span>
+                        </a>
+                      ) : null}
+                    </div>
+                  </div>
+                </ScrollReveal>
+              </div>
+
+              <div className="lg:col-span-7 grid grid-cols-1 gap-3.5">
+                {visiblePainPoints.map((point, index) => (
+                  <ScrollReveal key={point.id} delayMs={index * 70}>
+                    <div className="rounded-2xl border t-border bg-white p-5">
+                      <div className="flex items-center gap-2.5">
+                        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md t-accent-bg font-formula text-[11px] font-bold text-white">
+                          0{index + 1}
+                        </span>
+                        <h3 className="font-editorial text-lg font-bold t-text">{point.title}</h3>
+                      </div>
+                      <p className="mt-2 text-sm leading-relaxed opacity-80">{point.description}</p>
+                    </div>
+                  </ScrollReveal>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      {/* 5. Footer — Ultra Clean & Uncrowded (No Redundant Stacking) */}
+      <footer className="border-t t-border bg-white">
+        <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+          <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-3">
+              <a
+                href="https://daysheet.id"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex shrink-0 transition-opacity hover:opacity-80"
+                title="Kunjungi Daysheet.id"
+              >
+                <DaySheetLogo size="md" />
+              </a>
+              <div>
+                <p className="text-xs font-bold t-text">
+                  Copyright &copy; {currentYear} by{' '}
+                  <a
+                    href="https://daysheet.id"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-[#0E8A7C] hover:underline"
+                  >
+                    Daysheet.id
+                  </a>
+                </p>
+                <p className="mt-0.5 max-w-md text-[11px] opacity-75">{settings.footerNote}</p>
+              </div>
+            </div>
+
+            {/* Social Media Buttons (WA, TikTok, IG, Lynk.id) */}
+            <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
+              {whatsappHref ? (
+                <a
+                  href={whatsappHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#A7F3D0] bg-[#ECFDF5] px-3.5 py-1.5 text-[#047857] hover:bg-[#D1FAE5]"
+                  title="WhatsApp"
+                >
+                  <WhatsAppIcon className="h-3.5 w-3.5" />
+                  <span>{settings.whatsappLabel || 'WhatsApp'}</span>
+                </a>
+              ) : null}
+
+              <a
+                href={tiktokHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-full border t-border t-soft px-3.5 py-1.5 t-primary-text hover:opacity-85"
+                title="TikTok"
+              >
+                <TikTokIcon className="h-3.5 w-3.5" />
+                <span>{settings.tiktokHandle || 'TikTok'}</span>
+              </a>
+
+              {instagramHref ? (
+                <a
+                  href={instagramHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#FBCFE8] bg-[#FDF2F8] px-3.5 py-1.5 text-[#BE185D] hover:bg-[#FCE7F3]"
+                  title="Instagram"
+                >
+                  <InstagramIcon className="h-3.5 w-3.5" />
+                  <span>{settings.instagramHandle || 'Instagram'}</span>
+                </a>
+              ) : null}
+
+              <a
+                href={lynkHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#99E2D8] bg-[#F0FDFA] px-3.5 py-1.5 text-[#0E8A7C] hover:opacity-85"
+                title="Lynk.id"
+              >
+                <ShoppingBag className="h-3.5 w-3.5" />
+                <span>Lynk.id</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </footer>
+
+      {/* Product Detail & Photo Gallery Modal */}
+      <ProductDetailModal
+        product={activeProduct}
+        defaultLynkUrl={lynkHref}
+        onClose={() => setActiveProduct(null)}
+        onOpenDemo={setDemoProduct}
+      />
+
+      {/* Interactive Protected Spreadsheet Demo Modal */}
+      <DemoModal
+        product={demoProduct}
+        defaultLynkUrl={lynkHref}
+        onClose={() => setDemoProduct(null)}
+      />
+
+      {/* Floating WhatsApp Chat Button */}
+      <FloatingWhatsApp
+        whatsappUrl={settings.whatsappUrl}
+        label={settings.whatsappLabel}
+        brandName={settings.brandName}
+        hidden={Boolean(activeProduct || demoProduct)}
+      />
+    </div>
+  );
+};
