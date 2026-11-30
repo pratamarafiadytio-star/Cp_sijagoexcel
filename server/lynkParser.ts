@@ -19,8 +19,8 @@ export function deriveCheckoutUrl(rawProductUrl: string): string {
   try {
     const parsed = new URL(cleaned.startsWith('http') ? cleaned : `https://${cleaned}`);
     const segments = parsed.pathname.split('/').filter(Boolean);
-    // Only auto-append /checkout when URL has both username and product slug (e.g. /daysheet/pyrexx1d1e4d)
-    if (segments.length >= 2) {
+    // Only auto-append /checkout on Lynk.id product URLs with username/route + slug
+    if (/(^|\.)lynk\.id$/i.test(parsed.hostname) && segments.length >= 2) {
       return `${parsed.origin}/${segments.join('/')}/checkout`;
     }
   } catch {

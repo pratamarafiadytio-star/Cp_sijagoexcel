@@ -319,6 +319,22 @@ export const LYNK_CATALOG_SEED: LynkCatalogSeedItem[] = [
   },
 ];
 
+function deriveSeedCheckoutUrl(rawUrl: string): string {
+  const cleaned = rawUrl.trim().replace(/\/+$/, '');
+  if (!cleaned) return cleaned;
+  if (/\/checkout$/i.test(cleaned)) return cleaned;
+  try {
+    const parsed = new URL(cleaned);
+    const segments = parsed.pathname.split('/').filter(Boolean);
+    if (/(^|\.)lynk\.id$/i.test(parsed.hostname) && segments.length >= 2) {
+      return `${parsed.origin}/${segments.join('/')}/checkout`;
+    }
+  } catch {
+    // keep rawUrl for non-standard URLs
+  }
+  return rawUrl;
+}
+
 export function createDefaultProducts(timestamp: string): Product[] {
   return LYNK_CATALOG_SEED.map((item, index) => ({
     id: item.id,
@@ -326,7 +342,7 @@ export function createDefaultProducts(timestamp: string): Product[] {
     description: item.description,
     price: item.price,
     lynkUrl: item.lynkUrl,
-    checkoutUrl: item.lynkUrl,
+    checkoutUrl: deriveSeedCheckoutUrl(item.lynkUrl),
     category: item.category,
     badge: item.badge,
     formulaTag: '',

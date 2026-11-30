@@ -95,6 +95,7 @@ class JsonDatabaseRepository {
         .sort((a, b) => a.sortOrder - b.sortOrder)
         .map(({ demoUrl, ...pub }) => ({
           ...pub,
+          checkoutUrl: deriveCheckoutUrl(pub.checkoutUrl || pub.lynkUrl),
           hasDemo: Boolean(demoUrl && demoUrl.trim()),
         })),
       painPoints: [...rest.painPoints].sort((a, b) => a.sortOrder - b.sortOrder),
@@ -111,6 +112,7 @@ class JsonDatabaseRepository {
         .sort((a, b) => a.sortOrder - b.sortOrder)
         .map((prod) => ({
           ...prod,
+          checkoutUrl: deriveCheckoutUrl(prod.checkoutUrl || prod.lynkUrl),
           hasDemo: Boolean(prod.demoUrl && prod.demoUrl.trim()),
         })),
       painPoints: [...rest.painPoints].sort((a, b) => a.sortOrder - b.sortOrder),
@@ -217,7 +219,7 @@ class JsonDatabaseRepository {
       const maxOrder = db.products.reduce((acc, p) => Math.max(acc, p.sortOrder), 0);
       const safeLynkUrl = sanitizeHttpUrl(input.lynkUrl, db.settings.lynkUrl);
       const safeCheckoutUrl = input.checkoutUrl?.trim()
-        ? sanitizeHttpUrl(input.checkoutUrl, safeLynkUrl)
+        ? deriveCheckoutUrl(sanitizeHttpUrl(input.checkoutUrl, safeLynkUrl))
         : deriveCheckoutUrl(safeLynkUrl);
       const safeDemoUrl = input.demoUrl?.trim() ? sanitizeHttpUrl(input.demoUrl, '') : '';
       const product: Product = {
@@ -270,7 +272,7 @@ class JsonDatabaseRepository {
         maxOrder += 1;
         const safeLynkUrl = sanitizeHttpUrl(item.lynkUrl || db.settings.lynkUrl, db.settings.lynkUrl);
         const safeCheckoutUrl = item.checkoutUrl?.trim()
-          ? sanitizeHttpUrl(item.checkoutUrl, safeLynkUrl)
+          ? deriveCheckoutUrl(sanitizeHttpUrl(item.checkoutUrl, safeLynkUrl))
           : deriveCheckoutUrl(safeLynkUrl);
         const safeDemoUrl = item.demoUrl?.trim() ? sanitizeHttpUrl(item.demoUrl, '') : '';
         const product: Product = {
@@ -318,9 +320,9 @@ class JsonDatabaseRepository {
       const nextCheckoutUrl =
         patch.checkoutUrl !== undefined
           ? patch.checkoutUrl.trim()
-            ? sanitizeHttpUrl(patch.checkoutUrl, nextLynkUrl)
+            ? deriveCheckoutUrl(sanitizeHttpUrl(patch.checkoutUrl, nextLynkUrl))
             : deriveCheckoutUrl(nextLynkUrl)
-          : current.checkoutUrl || deriveCheckoutUrl(nextLynkUrl);
+          : deriveCheckoutUrl(current.checkoutUrl || nextLynkUrl);
       const nextDemoUrl =
         patch.demoUrl !== undefined
           ? patch.demoUrl.trim()

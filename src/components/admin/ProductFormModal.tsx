@@ -23,6 +23,7 @@ import {
 import type { Product, ProductDraft } from '../../types/site';
 import { ProductCard } from '../ProductCard';
 import {
+  ensureCheckoutSuffix,
   formatRupiah,
   normalizeExternalUrl,
   resolveProductCheckoutUrl,
@@ -141,9 +142,11 @@ function createInitialForm(product: Product | null, defaultLynkUrl: string): Pro
       description: product.description,
       priceInput: product.price !== null && product.price !== undefined ? String(product.price) : '',
       lynkUrl: product.lynkUrl,
-      checkoutUrl:
-        product.checkoutUrl ||
-        resolveProductCheckoutUrl(undefined, product.lynkUrl, defaultLynkUrl),
+      checkoutUrl: resolveProductCheckoutUrl(
+        product.checkoutUrl,
+        product.lynkUrl,
+        defaultLynkUrl,
+      ),
       demoUrl: product.demoUrl || '',
       category: product.category || 'Keuangan',
       badge: product.badge || '',
@@ -336,7 +339,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
     try {
       const safeLynkUrl = normalizeExternalUrl(form.lynkUrl, defaultLynkUrl);
       const safeCheckoutUrl = form.checkoutUrl.trim()
-        ? normalizeExternalUrl(form.checkoutUrl, safeLynkUrl)
+        ? resolveProductCheckoutUrl(form.checkoutUrl, safeLynkUrl, defaultLynkUrl)
         : resolveProductCheckoutUrl(undefined, safeLynkUrl, defaultLynkUrl);
       const rawDemo = form.demoUrl.trim();
       const safeDemoUrl =
@@ -729,9 +732,8 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
                       onClick={() =>
                         setForm((prev) => ({
                           ...prev,
-                          checkoutUrl: resolveProductCheckoutUrl(
-                            undefined,
-                            prev.lynkUrl,
+                          checkoutUrl: ensureCheckoutSuffix(
+                            prev.checkoutUrl.trim() || prev.lynkUrl,
                             defaultLynkUrl,
                           ),
                         }))

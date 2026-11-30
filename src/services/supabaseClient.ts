@@ -105,15 +105,34 @@ export function mapPainPointRow(row: Record<string, unknown>, idx: number): Pain
   };
 }
 
+function resolveSupabaseCheckoutUrl(rawCheckout: unknown, rawLynk: string): string {
+  const checkout = typeof rawCheckout === 'string' ? rawCheckout.trim().replace(/\/+$/, '') : '';
+  const lynk = rawLynk.trim().replace(/\/+$/, '');
+  const candidate = checkout || lynk;
+  if (!candidate) return '';
+  if (/\/checkout$/i.test(candidate)) return candidate;
+  try {
+    const parsed = new URL(/^https?:\/\//i.test(candidate) ? candidate : `https://${candidate}`);
+    const segments = parsed.pathname.split('/').filter(Boolean);
+    if (/(^|\.)lynk\.id$/i.test(parsed.hostname) && segments.length >= 2) {
+      return `${parsed.origin}/${segments.join('/')}/checkout`;
+    }
+  } catch {
+    // keep candidate
+  }
+  return candidate;
+}
+
 export function mapProductRow(row: Record<string, unknown>, idx: number): Product {
   const demoUrl = row.demo_url ? String(row.demo_url) : '';
+  const lynkUrl = String(row.lynk_url ?? 'https://lynk.id');
   return {
     id: String(row.id ?? `prod-${idx + 1}`),
     name: String(row.name ?? ''),
     description: String(row.description ?? ''),
     price: row.price === null || row.price === undefined ? null : Number(row.price),
-    lynkUrl: String(row.lynk_url ?? 'https://lynk.id'),
-    checkoutUrl: row.checkout_url ? String(row.checkout_url) : String(row.lynk_url ?? ''),
+    lynkUrl,
+    checkoutUrl: resolveSupabaseCheckoutUrl(row.checkout_url, lynkUrl),
     demoUrl: demoUrl || undefined,
     hasDemo: Boolean(row.has_demo ?? demoUrl.trim()),
     category: String(row.category ?? 'Umum'),

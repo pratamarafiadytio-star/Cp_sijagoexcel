@@ -119,24 +119,50 @@ export function resolveWhatsAppUrl(raw: string | undefined, defaultMessage?: str
   return resolved;
 }
 
+function isLynkProductUrl(rawUrl: string): boolean {
+  try {
+    const parsed = new URL(rawUrl);
+    const segments = parsed.pathname.split('/').filter(Boolean);
+    return /(^|\.)lynk\.id$/i.test(parsed.hostname) && segments.length >= 2;
+  } catch {
+    return false;
+  }
+}
+
+export function ensureCheckoutSuffix(rawUrl: string, fallback = 'https://lynk.id'): string {
+  const normalized = normalizeExternalUrl(rawUrl, fallback).replace(/\/+$/, '');
+  if (!normalized) return fallback;
+  if (/\/checkout$/i.test(normalized)) return normalized;
+  try {
+    const parsed = new URL(normalized);
+    const segments = parsed.pathname.split('/').filter(Boolean);
+    if (segments.length >= 1) {
+      return `${parsed.origin}/${segments.join('/')}/checkout`;
+    }
+  } catch {
+    // ignore
+  }
+  return `${normalized}/checkout`;
+}
+
 export function resolveProductCheckoutUrl(
   checkoutUrl: string | undefined,
   lynkUrl: string,
   fallback = 'https://lynk.id',
 ): string {
-  if (checkoutUrl && checkoutUrl.trim()) {
-    return normalizeExternalUrl(checkoutUrl, fallback);
-  }
   const normalizedProduct = normalizeExternalUrl(lynkUrl, fallback);
-  if (/\/checkout$/i.test(normalizedProduct)) return normalizedProduct;
-  try {
-    const parsed = new URL(normalizedProduct);
-    const segments = parsed.pathname.split('/').filter(Boolean);
-    if (segments.length >= 2) {
-      return `${parsed.origin}/${segments.join('/')}/checkout`;
+  const hasExplicitCheckout = Boolean(checkoutUrl && checkoutUrl.trim());
+  if (hasExplicitCheckout) {
+    const normalizedCheckout = normalizeExternalUrl(checkoutUrl!, normalizedProduct);
+    if (/\/checkout$/i.test(normalizedCheckout)) return normalizedCheckout;
+    if (isLynkProductUrl(normalizedCheckout)) {
+      return ensureCheckoutSuffix(normalizedCheckout, normalizedProduct);
     }
-  } catch {
-    // ignore
+    return normalizedCheckout;
+  }
+
+  if (isLynkProductUrl(normalizedProduct)) {
+    return ensureCheckoutSuffix(normalizedProduct, fallback);
   }
   return normalizedProduct;
 }

@@ -16,15 +16,18 @@ import {
   Play,
   Search,
   ShoppingBag,
+  ShoppingCart,
   Trash2,
 } from 'lucide-react';
 import type { Product, ProductDraft } from '../../types/site';
 import {
   createProduct,
   deleteProduct,
+  ensureCheckoutSuffix,
   formatRupiah,
   normalizeExternalUrl,
   reorderProducts,
+  resolveProductCheckoutUrl,
   UnauthorizedError,
   updateProduct,
 } from '../../services/siteApi';
@@ -65,6 +68,8 @@ export const ProductManager: React.FC<ProductManagerProps> = ({
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [pullModalOpen, setPullModalOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<Product | null>(null);
+  const [checkoutDrafts, setCheckoutDrafts] = useState<Record<string, string>>({});
+  const [savingCheckoutId, setSavingCheckoutId] = useState<string | null>(null);
   const [demoDrafts, setDemoDrafts] = useState<Record<string, string>>({});
   const [savingDemoId, setSavingDemoId] = useState<string | null>(null);
 
@@ -261,6 +266,35 @@ export const ProductManager: React.FC<ProductManagerProps> = ({
     }
   };
 
+  const handleSaveInlineCheckout = async (product: Product) => {
+    const raw = (
+      checkoutDrafts[product.id] ??
+      resolveProductCheckoutUrl(product.checkoutUrl, product.lynkUrl, defaultLynkUrl)
+    ).trim();
+    const targetUrl = raw
+      ? resolveProductCheckoutUrl(raw, product.lynkUrl, defaultLynkUrl)
+      : resolveProductCheckoutUrl(undefined, product.lynkUrl, defaultLynkUrl);
+    const previous = products;
+    setSavingCheckoutId(product.id);
+    onProductsChange(
+      products.map((p) => (p.id === product.id ? { ...p, checkoutUrl: targetUrl } : p)),
+    );
+    try {
+      await updateProduct(product.id, { checkoutUrl: targetUrl });
+      setCheckoutDrafts((prev) => {
+        const next = { ...prev };
+        delete next[product.id];
+        return next;
+      });
+      onNotify(`Link Buy Now "${product.name}" disimpan: ${targetUrl}`);
+    } catch (err) {
+      onProductsChange(previous);
+      handleError(err, 'Gagal menyimpan link Buy Now');
+    } finally {
+      setSavingCheckoutId(null);
+    }
+  };
+
   return (
     <div className="space-y-6">
       {/* Compact Stats + Primary Actions + Helpful Guidance */}
@@ -330,8 +364,9 @@ export const ProductManager: React.FC<ProductManagerProps> = ({
           <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 t-primary-text" />
           <span>
             <strong>Panduan singkat:</strong> Gunakan panah <strong>↑ / ↓</strong> di kiri produk
-            untuk mengatur urutan etalase, klik <strong>Tampil / Sembunyi</strong> untuk mengatur
-            visibilitas, atau tempel <strong>Link Demo Google Sheets</strong> langsung di setiap baris.
+            untuk mengatur urutan etalase, ubah <strong>Link Buy Now (CO)</strong> secara manual per
+            produk (otomatis <strong className="font-formula">.../checkout</strong> untuk Lynk.id),
+            atau tempel <strong>Link Demo Google Sheets</strong> langsung di setiap baris.
           </span>
         </p>
       </div>
@@ -501,6 +536,85 @@ export const ProductManager: React.FC<ProductManagerProps> = ({
                         <span className="truncate">{product.lynkUrl}</span>
                         <ArrowUpRight className="h-3 w-3 shrink-0" />
                       </a>
+                    </div>
+
+                    {/* Inline Manual Link Buy Now / Checkout Per Produk */}
+                    <div className="mt-3 flex flex-col gap-2 rounded-2xl border t-border t-soft/60 p-2.5 sm:flex-row sm:items-center">
+                      <div className="flex items-center gap-1.5 text-[11px] font-bold t-primary-text shrink-0">
+                        <ShoppingCart className="h-3.5 w-3.5 t-accent-text" />
+                        <span>Buy Now (CO):</span>
+                      </div>
+                      <input
+                        type="text"
+                        value={
+                          checkoutDrafts[product.id] ??
+                          resolveProductCheckoutUrl(
+                            product.checkoutUrl,
+                            product.lynkUrl,
+                            defaultLynkUrl,
+                          )
+                        }
+                        onChange={(e) =>
+                          setCheckoutDrafts((prev) => ({
+                            ...prev,
+                            [product.id]: e.target.value,
+                          }))
+                        }
+                        placeholder="https://lynk.id/.../checkout"
+                        className="min-w-0 flex-1 rounded-xl border t-border bg-white px-3 py-1.5 font-formula text-[11px] t-text placeholder:text-slate-400 focus:border-[var(--theme-accent)] focus:outline-none"
+                      />
+                      <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setCheckoutDrafts((prev) => ({
+                              ...prev,
+                              [product.id]: ensureCheckoutSuffix(
+                                prev[product.id] ??
+                                  resolveProductCheckoutUrl(
+                                    product.checkoutUrl,
+                                    product.lynkUrl,
+                                    defaultLynkUrl,
+                                  ),
+                                defaultLynkUrl,
+                              ),
+                            }))
+                          }
+                          className="rounded-xl border t-border bg-white px-2.5 py-1.5 text-[11px] font-semibold t-primary-text hover:t-soft"
+                          title="Tambahkan /checkout di akhir link"
+                        >
+                          + /checkout
+                        </button>
+                        <a
+                          href={normalizeExternalUrl(
+                            checkoutDrafts[product.id] ??
+                              resolveProductCheckoutUrl(
+                                product.checkoutUrl,
+                                product.lynkUrl,
+                                defaultLynkUrl,
+                              ),
+                            defaultLynkUrl,
+                          )}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 rounded-xl border t-border bg-white px-2.5 py-1.5 text-[11px] font-semibold t-accent-text hover:t-soft"
+                          title="Buka halaman checkout"
+                        >
+                          <span>Tes</span>
+                          <ArrowUpRight className="h-3 w-3" />
+                        </a>
+                        <button
+                          type="button"
+                          disabled={savingCheckoutId === product.id}
+                          onClick={() => handleSaveInlineCheckout(product)}
+                          className="inline-flex items-center justify-center gap-1 rounded-xl t-primary-bg px-3 py-1.5 text-[11px] font-semibold text-white hover:opacity-90 disabled:opacity-60"
+                        >
+                          <Check className="h-3.5 w-3.5" />
+                          <span>
+                            {savingCheckoutId === product.id ? 'Menyimpan...' : 'Simpan CO'}
+                          </span>
+                        </button>
+                      </div>
                     </div>
 
                     {/* Inline Link Demo Per Template */}

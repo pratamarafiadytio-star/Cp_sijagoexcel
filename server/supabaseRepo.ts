@@ -146,13 +146,15 @@ function mapPainPointFromRow(row: Record<string, unknown>): PainPoint {
 
 function mapProductFromRow(row: Record<string, unknown>): Product {
   const demoUrl = row.demo_url ? String(row.demo_url) : '';
+  const lynkUrl = String(row.lynk_url ?? '');
+  const rawCheckout = row.checkout_url ? String(row.checkout_url) : '';
   return {
     id: String(row.id),
     name: String(row.name ?? ''),
     description: String(row.description ?? ''),
     price: row.price === null || row.price === undefined ? null : Number(row.price),
-    lynkUrl: String(row.lynk_url ?? ''),
-    checkoutUrl: row.checkout_url ? String(row.checkout_url) : '',
+    lynkUrl,
+    checkoutUrl: deriveCheckoutUrl(rawCheckout || lynkUrl),
     demoUrl,
     hasDemo: Boolean(demoUrl.trim()),
     category: String(row.category ?? 'Umum'),
@@ -376,7 +378,7 @@ export class SupabaseRestRepository {
 
     const safeLynk = sanitizeHttpUrl(input.lynkUrl, fallbackLynk);
     const safeCheckout = input.checkoutUrl?.trim()
-      ? sanitizeHttpUrl(input.checkoutUrl, safeLynk)
+      ? deriveCheckoutUrl(sanitizeHttpUrl(input.checkoutUrl, safeLynk))
       : deriveCheckoutUrl(safeLynk);
     const safeDemo = input.demoUrl?.trim() ? sanitizeHttpUrl(input.demoUrl, '') : '';
     const now = nowIso();
@@ -433,7 +435,7 @@ export class SupabaseRestRepository {
       maxOrder += 1;
       const safeLynk = sanitizeHttpUrl(item.lynkUrl || fallbackLynk, fallbackLynk);
       const safeCheckout = item.checkoutUrl?.trim()
-        ? sanitizeHttpUrl(item.checkoutUrl, safeLynk)
+        ? deriveCheckoutUrl(sanitizeHttpUrl(item.checkoutUrl, safeLynk))
         : deriveCheckoutUrl(safeLynk);
       const safeDemo = item.demoUrl?.trim() ? sanitizeHttpUrl(item.demoUrl, '') : '';
 
@@ -482,9 +484,9 @@ export class SupabaseRestRepository {
     const nextCheckout =
       patch.checkoutUrl !== undefined
         ? patch.checkoutUrl.trim()
-          ? sanitizeHttpUrl(patch.checkoutUrl, nextLynk)
+          ? deriveCheckoutUrl(sanitizeHttpUrl(patch.checkoutUrl, nextLynk))
           : deriveCheckoutUrl(nextLynk)
-        : current.checkoutUrl || deriveCheckoutUrl(nextLynk);
+        : deriveCheckoutUrl(current.checkoutUrl || nextLynk);
     const nextDemo =
       patch.demoUrl !== undefined
         ? patch.demoUrl.trim()
