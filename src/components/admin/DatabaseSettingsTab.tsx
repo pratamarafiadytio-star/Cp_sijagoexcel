@@ -69,14 +69,14 @@ export const DatabaseSettingsTab: React.FC<DatabaseSettingsTabProps> = ({
 
   return (
     <div className="mx-auto max-w-2xl">
-      <div className="rounded-3xl border t-border t-surface p-6 sm:p-8 soft-plum-shadow">
+      <div className="cute-card p-6 sm:p-8">
         <div className="flex items-start gap-3.5">
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border t-border t-soft t-primary-text">
             <ShieldCheck className="h-5 w-5" />
           </span>
           <div>
             <h3 className="font-editorial text-xl font-bold t-text">
-              Pengaturan Akun &amp; Password Baru
+              🔐 Pengaturan Akun &amp; Password Baru ✨
             </h3>
             <p className="mt-1 text-xs leading-relaxed opacity-75">
               Ubah nama pemilik atau atur password / PIN baru untuk masuk ke Panel Admin.
@@ -89,7 +89,7 @@ export const DatabaseSettingsTab: React.FC<DatabaseSettingsTabProps> = ({
           <div>
             <label className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide t-primary-text">
               <User className="h-3.5 w-3.5" />
-              <span>Nama Pemilik</span>
+              <span>👤 Nama Pemilik</span>
             </label>
             <input
               type="text"
@@ -103,7 +103,7 @@ export const DatabaseSettingsTab: React.FC<DatabaseSettingsTabProps> = ({
           <div className="rounded-2xl border t-border t-bg p-4 sm:p-5 space-y-4">
             <div className="flex items-center gap-2 text-xs font-bold t-primary-text">
               <KeyRound className="h-4 w-4" />
-              <span>Ganti Password / PIN Masuk</span>
+              <span>🔑 Ganti Password / PIN Masuk</span>
             </div>
 
             <div>

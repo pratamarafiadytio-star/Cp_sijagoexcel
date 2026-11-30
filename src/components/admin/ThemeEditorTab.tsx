@@ -69,14 +69,15 @@ export const ThemeEditorTab: React.FC<ThemeEditorTabProps> = ({
   return (
     <div className="space-y-6">
       {/* Top Bar */}
-      <div className="flex flex-col gap-3 rounded-3xl border t-border t-soft p-5 sm:flex-row sm:items-center sm:justify-between">
+      <div className="cute-card flex flex-col gap-3 t-soft p-5 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider t-accent-text">
             <Sparkles className="h-3.5 w-3.5" />
-            Kustomisasi Tampilan Website &amp; Panel Admin
+            🎨 Kustomisasi Tampilan Website &amp; Panel Admin ✨
           </span>
           <p className="mt-1 text-xs sm:text-sm t-text opacity-85">
-            Ganti gaya font, warna garis/border, warna tombol, dan palet warna — langsung diterapkan ke halaman publik &amp; panel admin.
+            Pilih gaya font, palet warna, atau garis grid — langsung terlihat di halaman publik
+            maupun panel admin. Klik <strong>Simpan Tampilan</strong> agar permanen.
           </p>
         </div>
 
@@ -84,17 +85,17 @@ export const ThemeEditorTab: React.FC<ThemeEditorTabProps> = ({
           <button
             type="button"
             onClick={handleReset}
-            className="inline-flex items-center gap-1.5 rounded-full border t-border t-surface px-4 py-2.5 text-xs font-semibold t-text hover:t-soft"
+            className="cute-pill inline-flex items-center gap-1.5 rounded-full border t-border t-surface px-4 py-2.5 text-xs font-semibold t-text hover:t-soft"
           >
             <RotateCcw className="h-3.5 w-3.5" />
-            <span>Reset Bawaan</span>
+            <span>🔄 Reset Bawaan</span>
           </button>
 
           <button
             type="button"
             disabled={saving}
             onClick={handleSave}
-            className="inline-flex items-center gap-2 rounded-full t-primary-bg px-6 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-md transition-opacity hover:opacity-90 disabled:opacity-60"
+            className="cute-pill inline-flex items-center gap-2 rounded-full t-gradient-btn px-6 py-2.5 text-xs sm:text-sm font-semibold shadow-md hover:opacity-95 disabled:opacity-60"
           >
             <Check className="h-4 w-4" />
             <span>{saving ? 'Menyimpan...' : 'Simpan Tampilan'}</span>
@@ -106,14 +107,14 @@ export const ThemeEditorTab: React.FC<ThemeEditorTabProps> = ({
         {/* Left Controls */}
         <div className="lg:col-span-7 space-y-6">
           {/* 1. Font Selector */}
-          <section className="rounded-3xl border t-border t-surface p-6 soft-plum-shadow">
+          <section className="cute-card p-6">
             <div className="flex items-center gap-2.5">
               <span className="flex h-9 w-9 items-center justify-center rounded-xl t-soft t-primary-text border t-border">
                 <Type className="h-4 w-4" />
               </span>
               <div>
                 <h3 className="font-editorial text-lg font-bold t-text">
-                  1. Pilihan Gaya Font Website &amp; Admin
+                  🔤 1. Pilihan Gaya Font Website &amp; Admin
                 </h3>
                 <p className="text-xs opacity-65">
                   Berlaku untuk seluruh judul dan isi teks di halaman publik maupun panel admin.
@@ -161,14 +162,14 @@ export const ThemeEditorTab: React.FC<ThemeEditorTabProps> = ({
           </section>
 
           {/* 2. Color Palettes + Custom Line/Border Color Pickers */}
-          <section className="rounded-3xl border t-border t-surface p-6 soft-plum-shadow">
+          <section className="cute-card p-6">
             <div className="flex items-center gap-2.5">
               <span className="flex h-9 w-9 items-center justify-center rounded-xl t-soft t-primary-text border t-border">
                 <Palette className="h-4 w-4" />
               </span>
               <div>
                 <h3 className="font-editorial text-lg font-bold t-text">
-                  2. Palet Warna &amp; Warna Garis (Border / Grid)
+                  🖌️ 2. Palet Warna &amp; Warna Garis (Border / Grid)
                 </h3>
                 <p className="text-xs opacity-65">
                   Pilih palet cepat atau sesuaikan warna garis, tombol, aksen, dan latar sesukamu.

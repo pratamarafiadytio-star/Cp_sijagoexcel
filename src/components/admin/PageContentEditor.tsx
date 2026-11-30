@@ -103,31 +103,32 @@ export const PageContentEditor: React.FC<PageContentEditorProps> = ({
     'mt-1.5 w-full rounded-2xl border t-input px-4 py-2.5 text-sm';
 
   const sections: Array<{ id: ContentSection; label: string; icon: React.ReactNode }> = [
-    { id: 'hero', label: 'Pembuka (Hero)', icon: <Layout className="h-3.5 w-3.5" /> },
-    { id: 'showcase', label: 'Etalase & Katalog', icon: <ShoppingBag className="h-3.5 w-3.5" /> },
-    { id: 'about', label: 'Tentang & Kendala', icon: <MessageSquareHeart className="h-3.5 w-3.5" /> },
-    { id: 'contact', label: 'Kontak & CP (WA, TikTok, IG)', icon: <MessageCircle className="h-3.5 w-3.5" /> },
-    { id: 'brand', label: 'Identitas Brand & Default', icon: <LinkIcon className="h-3.5 w-3.5" /> },
+    { id: 'hero', label: '✨ Pembuka (Hero)', icon: <Layout className="h-3.5 w-3.5" /> },
+    { id: 'showcase', label: '🛍️ Etalase & Katalog', icon: <ShoppingBag className="h-3.5 w-3.5" /> },
+    { id: 'about', label: '💡 Tentang & Kendala', icon: <MessageSquareHeart className="h-3.5 w-3.5" /> },
+    { id: 'contact', label: '💬 Kontak & CP (WA, TikTok, IG)', icon: <MessageCircle className="h-3.5 w-3.5" /> },
+    { id: 'brand', label: '🏷️ Identitas Brand & Default', icon: <LinkIcon className="h-3.5 w-3.5" /> },
   ];
 
   return (
     <form onSubmit={handleSaveAll} className="space-y-6">
       {/* Sticky Top Action Bar */}
-      <div className="flex flex-col gap-3 rounded-3xl border t-border t-soft p-5 sm:flex-row sm:items-center sm:justify-between">
+      <div className="cute-card flex flex-col gap-3 t-soft p-5 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider t-accent-text">
             <Sparkles className="h-3.5 w-3.5" />
-            Editor Konten &amp; Kontak Halaman Publik
+            ✍️ Editor Konten &amp; Kontak Halaman Publik
           </span>
           <p className="mt-1 text-xs sm:text-sm t-text opacity-85">
-            Pilih bagian halaman atau kontak CP (WhatsApp, TikTok, Instagram) di bawah, lalu klik Simpan.
+            Atur seluruh teks landing page, daftar kendala, nomor WhatsApp mengambang, TikTok, dan
+            Instagram — lalu klik <strong>Simpan Perubahan</strong>.
           </p>
         </div>
 
         <button
           type="submit"
           disabled={saving}
-          className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full t-primary-bg px-6 py-3 text-xs sm:text-sm font-semibold text-white shadow-md transition-opacity hover:opacity-90 disabled:opacity-60"
+          className="cute-pill inline-flex shrink-0 items-center justify-center gap-2 rounded-full t-gradient-btn px-6 py-3 text-xs sm:text-sm font-semibold shadow-md hover:opacity-95 disabled:opacity-60"
         >
           <Save className="h-4 w-4" />
           <span>{saving ? 'Menyimpan...' : 'Simpan Perubahan'}</span>

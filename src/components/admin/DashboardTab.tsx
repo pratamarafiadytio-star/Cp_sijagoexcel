@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
   BarChart3,
+  CheckCircle2,
   Eye,
   FileText,
   Globe,
@@ -14,19 +15,23 @@ import {
   Sparkles,
   TrendingUp,
 } from 'lucide-react';
-import type { AnalyticsSummary, Product } from '../../types/site';
+import type { AnalyticsSummary, Product, SiteSettings } from '../../types/site';
 import {
   fetchAdminAnalytics,
   formatRupiah,
+  type StorageMode,
   UnauthorizedError,
 } from '../../services/siteApi';
 import { PaginationControls, paginateItems } from '../PaginationControls';
+import { FONT_PRESETS, resolveTheme } from '../../utils/theme';
 
 export type AdminDashboardTargetTab = 'products' | 'content' | 'theme' | 'database';
 const DASHBOARD_PAGE_SIZE = 8;
 
 interface DashboardTabProps {
   products: Product[];
+  settings: SiteSettings;
+  storageMode: StorageMode;
   onNavigateTab: (tab: AdminDashboardTargetTab) => void;
   onNotify: (message: string, type?: 'success' | 'error') => void;
   onAuthExpired: () => void;
@@ -42,10 +47,12 @@ const EMPTY_SUMMARY: AnalyticsSummary = {
 
 /**
  * Main overview tab inside the Admin Panel displaying unique-IP web traffic,
- * per-template unique views/clicks, and quick shortcuts ordered by importance.
+ * top performing templates, storefront readiness checklist, and per-template metrics.
  */
 export const DashboardTab: React.FC<DashboardTabProps> = ({
   products,
+  settings,
+  storageMode,
   onNavigateTab,
   onNotify,
   onAuthExpired,
@@ -74,14 +81,14 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
         }
         onNotify(
           err instanceof Error ? err.message : 'Gagal memuat statistik pengunjung.',
-          'error'
+          'error',
         );
       } finally {
         setLoading(false);
         setRefreshing(false);
       }
     },
-    [onAuthExpired, onNotify]
+    [onAuthExpired, onNotify],
   );
 
   useEffect(() => {
@@ -123,28 +130,40 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
         (a, b) =>
           b.uniqueClicks - a.uniqueClicks ||
           b.uniqueViews - a.uniqueViews ||
-          a.orderIndex - b.orderIndex
+          a.orderIndex - b.orderIndex,
       );
     } else if (sortBy === 'views') {
       list.sort(
         (a, b) =>
           b.uniqueViews - a.uniqueViews ||
           b.uniqueClicks - a.uniqueClicks ||
-          a.orderIndex - b.orderIndex
+          a.orderIndex - b.orderIndex,
       );
     }
 
     return list;
   }, [products, productMetricsMap, sortBy]);
 
+  const topTemplates = useMemo(() => {
+    return [...rows]
+      .sort(
+        (a, b) =>
+          b.uniqueClicks - a.uniqueClicks ||
+          b.uniqueViews - a.uniqueViews ||
+          a.orderIndex - b.orderIndex,
+      )
+      .slice(0, 3);
+  }, [rows]);
+
   useEffect(() => {
     setCurrentPage(1);
   }, [sortBy]);
 
-  const { safePage, pageItems: paginatedRows } = useMemo(
-    () => paginateItems(rows, currentPage, DASHBOARD_PAGE_SIZE),
-    [rows, currentPage],
-  );
+  const {
+    safePage,
+    startIndex,
+    pageItems: paginatedRows,
+  } = useMemo(() => paginateItems(rows, currentPage, DASHBOARD_PAGE_SIZE), [rows, currentPage]);
 
   const maxMetric = useMemo(() => {
     let highest = 1;
@@ -157,7 +176,12 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
 
   const visibleCount = useMemo(
     () => products.filter((item) => item.isVisible).length,
-    [products]
+    [products],
+  );
+  const hiddenCount = products.length - visibleCount;
+  const demoCount = useMemo(
+    () => products.filter((item) => item.hasDemo || Boolean(item.demoUrl?.trim())).length,
+    [products],
   );
 
   const overallCtr = useMemo(() => {
@@ -176,28 +200,84 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
     });
   }, [summary.updatedAt]);
 
+  const activeTheme = resolveTheme(settings.theme);
+  const activeFontLabel =
+    FONT_PRESETS.find((f) => f.id === activeTheme.fontPreset)?.label || 'Editorial Klasik';
+
+  const checklist = [
+    {
+      label: '🛍️ Katalog Template Publik',
+      detail: `${visibleCount} tampil di web (${hiddenCount} disembunyikan)`,
+      ready: visibleCount > 0,
+      tab: 'products' as AdminDashboardTargetTab,
+    },
+    {
+      label: '💬 WhatsApp Mengambang & CP',
+      detail: settings.whatsappUrl?.trim()
+        ? `Aktif (${settings.whatsappUrl.trim()})`
+        : 'Nomor WA belum diisi — klik untuk pasang',
+      ready: Boolean(settings.whatsappUrl?.trim()),
+      tab: 'content' as AdminDashboardTargetTab,
+    },
+    {
+      label: '📱 Kontak TikTok & Instagram',
+      detail:
+        settings.tiktokUrl?.trim() || settings.instagramUrl?.trim()
+          ? `TikTok: ${settings.tiktokHandle || '-'} • IG: ${settings.instagramHandle || '-'}`
+          : 'Belum ada tautan sosmed aktif',
+      ready: Boolean(settings.tiktokUrl?.trim() || settings.instagramUrl?.trim()),
+      tab: 'content' as AdminDashboardTargetTab,
+    },
+    {
+      label: '🧪 Demo Spreadsheet Interaktif',
+      detail:
+        demoCount > 0
+          ? `${demoCount} template sudah punya link demo`
+          : 'Opsional — tempel link Google Sheets demo di Kelola Produk',
+      ready: demoCount > 0,
+      tab: 'products' as AdminDashboardTargetTab,
+    },
+    {
+      label: '🎨 Tema, Font & Garis Grid',
+      detail: `${activeFontLabel} • Grid ${activeTheme.showGridLines ? 'Aktif' : 'Nonaktif'}`,
+      ready: true,
+      tab: 'theme' as AdminDashboardTargetTab,
+    },
+  ];
+
+  const rankEmojis = ['🥇', '🥈', '🥉'];
+
   return (
     <div className="space-y-6">
-      {/* Header Banner */}
+      {/* Welcome & Analytics Info Banner */}
       <div className="cute-card flex flex-col justify-between gap-4 p-5 sm:flex-row sm:items-center sm:p-6">
         <div className="flex items-start gap-3.5">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl t-soft t-primary-text border t-border shadow-2xs">
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl t-soft t-primary-text border t-border shadow-2xs">
             <BarChart3 className="h-5 w-5" />
           </div>
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="font-editorial text-xl font-bold t-primary-text">
-                Dashboard & Laporan Pengunjung
+                📊 Dashboard &amp; Laporan Toko ✨
               </h2>
               <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 ring-1 ring-emerald-200">
                 <Sparkles className="h-3 w-3" />
-                Hitung IP Unik
+                IP Unik Aktif
+              </span>
+              <span
+                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                  storageMode === 'api'
+                    ? 'bg-sky-50 text-sky-700 ring-1 ring-sky-200'
+                    : 'bg-amber-50 text-amber-700 ring-1 ring-amber-200'
+                }`}
+              >
+                {storageMode === 'api' ? '☁️ Cloud Sinkron' : '💾 Mode Lokal'}
               </span>
             </div>
             <p className="mt-1 text-xs leading-relaxed opacity-75">
-              Menghitung pengunjung unik berdasarkan alamat IP (1 IP = 1 hit per web atau per
-              template), sehingga refresh berulang tidak menggandakan statistik. Diperbarui:{' '}
-              <span className="font-semibold t-text">{formattedUpdated}</span>
+              Semua views &amp; klik dihitung berdasarkan alamat <strong>IP unik</strong> (1 IP = 1
+              hitungan per web atau per template) supaya refresh berulang tidak menggandakan angka.
+              Pembaruan terakhir: <span className="font-semibold t-text">{formattedUpdated}</span>
             </p>
           </div>
         </div>
@@ -209,16 +289,16 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
           className="cute-pill inline-flex shrink-0 items-center justify-center gap-2 rounded-full border t-border t-soft px-4 py-2 text-xs font-bold t-primary-text hover:opacity-85 disabled:opacity-60"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`} />
-          {refreshing ? 'Memuat...' : 'Segarkan Data'}
+          {refreshing ? 'Memuat...' : '🔄 Segarkan Data'}
         </button>
       </div>
 
-      {/* KPI Summary Cards */}
+      {/* 4 Main KPI Summary Cards */}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <div className="cute-card p-5">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider opacity-65">
-              Total Views Web
+            <span className="text-[11px] font-bold uppercase tracking-wider opacity-70">
+              🌐 Total Views Web
             </span>
             <span className="flex h-8 w-8 items-center justify-center rounded-xl t-soft t-primary-text">
               <Globe className="h-4 w-4" />
@@ -227,13 +307,13 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
           <p className="mt-3 font-editorial text-3xl font-bold t-text">
             {loading ? '...' : summary.totalUniqueWebViews.toLocaleString('id-ID')}
           </p>
-          <p className="mt-1 text-[11px] opacity-70">Pengunjung unik (per IP)</p>
+          <p className="mt-1 text-[11px] opacity-70">Pengunjung unik membuka website</p>
         </div>
 
         <div className="cute-card p-5">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider opacity-65">
-              Views Template
+            <span className="text-[11px] font-bold uppercase tracking-wider opacity-70">
+              👀 Views Template
             </span>
             <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-sky-50 text-sky-700">
               <Eye className="h-4 w-4" />
@@ -242,13 +322,13 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
           <p className="mt-3 font-editorial text-3xl font-bold t-text">
             {loading ? '...' : summary.totalUniqueProductViews.toLocaleString('id-ID')}
           </p>
-          <p className="mt-1 text-[11px] opacity-70">Total template dilihat (IP unik)</p>
+          <p className="mt-1 text-[11px] opacity-70">Detail / demo template dibuka (IP unik)</p>
         </div>
 
         <div className="cute-card p-5">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider opacity-65">
-              Klik Beli / Detail
+            <span className="text-[11px] font-bold uppercase tracking-wider opacity-70">
+              🖱️ Klik Beli / Link
             </span>
             <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
               <MousePointerClick className="h-4 w-4" />
@@ -258,14 +338,14 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
             {loading ? '...' : summary.totalUniqueProductClicks.toLocaleString('id-ID')}
           </p>
           <p className="mt-1 text-[11px] opacity-70">
-            Rasio klik web: <span className="font-bold text-emerald-700">{overallCtr}</span>
+            Rasio klik dari web: <span className="font-bold text-emerald-700">{overallCtr}</span>
           </p>
         </div>
 
         <div className="cute-card p-5">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider opacity-65">
-              Status Katalog
+            <span className="text-[11px] font-bold uppercase tracking-wider opacity-70">
+              🛍️ Etalase &amp; Demo
             </span>
             <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-50 text-amber-700">
               <PackageCheck className="h-4 w-4" />
@@ -275,20 +355,119 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
             {visibleCount}
             <span className="text-base font-normal opacity-60"> / {products.length}</span>
           </p>
-          <p className="mt-1 text-[11px] opacity-70">Template aktif di halaman depan</p>
+          <p className="mt-1 text-[11px] opacity-70">
+            {demoCount} punya demo • {hiddenCount} sembunyi
+          </p>
         </div>
       </div>
 
-      {/* Per-Template Performance Report */}
+      {/* Top 3 Leaderboard + Store Readiness Checklist */}
+      <div className="grid gap-5 lg:grid-cols-12">
+        {/* Top 3 Templates */}
+        <div className="cute-card p-5 sm:p-6 lg:col-span-6">
+          <div className="flex items-center justify-between border-b t-border pb-3">
+            <div>
+              <h3 className="font-editorial text-lg font-bold t-primary-text">
+                🏆 Peringkat Template Teratas
+              </h3>
+              <p className="text-xs opacity-70">
+                3 template dengan minat klik &amp; views IP unik tertinggi
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => onNavigateTab('products')}
+              className="text-xs font-bold t-accent-text hover:underline"
+            >
+              Atur Produk →
+            </button>
+          </div>
+
+          <div className="mt-4 space-y-2.5">
+            {topTemplates.length === 0 ? (
+              <p className="py-6 text-center text-xs opacity-65">Belum ada data template.</p>
+            ) : (
+              topTemplates.map((item, idx) => (
+                <div
+                  key={item.product.id}
+                  className="flex items-center justify-between gap-3 rounded-2xl border t-border t-bg px-3.5 py-2.5"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span className="text-lg shrink-0" aria-hidden="true">
+                      {rankEmojis[idx] || '⭐'}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="truncate text-xs font-bold t-text">{item.product.name}</p>
+                      <p className="truncate text-[11px] opacity-70">
+                        {item.product.category} • {formatRupiah(item.product.price) || 'Custom'}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2 shrink-0 text-[11px]">
+                    <span className="rounded-full t-soft px-2.5 py-0.5 font-semibold t-primary-text">
+                      👀 {item.uniqueViews}
+                    </span>
+                    <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 font-bold text-emerald-700">
+                      🖱️ {item.uniqueClicks}
+                    </span>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+
+        {/* Storefront Readiness Checklist */}
+        <div className="cute-card p-5 sm:p-6 lg:col-span-6">
+          <div className="border-b t-border pb-3">
+            <h3 className="font-editorial text-lg font-bold t-primary-text">
+              ✅ Checklist Kelengkapan Website
+            </h3>
+            <p className="text-xs opacity-70">
+              Pantau cepat bagian website yang sudah aktif atau masih perlu dilengkapi
+            </p>
+          </div>
+
+          <div className="mt-4 space-y-2">
+            {checklist.map((item) => (
+              <button
+                key={item.label}
+                type="button"
+                onClick={() => onNavigateTab(item.tab)}
+                className="flex w-full items-center justify-between gap-3 rounded-2xl border t-border t-bg px-3.5 py-2.5 text-left transition hover:t-soft"
+              >
+                <div className="min-w-0">
+                  <p className="text-xs font-bold t-text">{item.label}</p>
+                  <p className="truncate text-[11px] opacity-70">{item.detail}</p>
+                </div>
+                <span
+                  className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
+                    item.ready
+                      ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200'
+                      : 'bg-amber-50 text-amber-700 ring-1 ring-amber-200'
+                  }`}
+                >
+                  <CheckCircle2 className="h-3 w-3" />
+                  {item.ready ? 'Siap' : 'Lengkapi'}
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Per-Template Performance Report Table */}
       <div className="cute-card p-5 sm:p-6">
         <div className="flex flex-col justify-between gap-3 border-b t-border pb-4 sm:flex-row sm:items-center">
           <div>
             <h3 className="flex items-center gap-2 font-editorial text-lg font-bold t-primary-text">
               <TrendingUp className="h-4 w-4" />
-              Laporan Per Template (IP Unik)
+              📈 Laporan Lengkap Per Template (IP Unik)
             </h3>
             <p className="mt-0.5 text-xs opacity-70">
-              Rincian jumlah dilihat (detail/demo) dan klik tombol beli atau lihat per template.
+              Memantau berapa kali setiap template dilihat detailnya, diklik tombol beli/lihat,
+              serta rasio ketertarikannya.
             </p>
           </div>
 
@@ -296,16 +475,16 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
             <span className="mr-1 text-[11px] font-semibold opacity-65">Urutkan:</span>
             {(
               [
-                { id: 'clicks', label: 'Klik Terbanyak' },
-                { id: 'views', label: 'Views Terbanyak' },
-                { id: 'order', label: 'Urutan Katalog' },
+                { id: 'clicks', label: '🖱️ Klik Terbanyak' },
+                { id: 'views', label: '👀 Views Terbanyak' },
+                { id: 'order', label: '📋 Urutan Katalog' },
               ] as const
             ).map((option) => (
               <button
                 key={option.id}
                 type="button"
                 onClick={() => setSortBy(option.id)}
-                className={`rounded-full px-3 py-1 text-[11px] font-bold transition ${
+                className={`cute-pill rounded-full px-3 py-1 text-[11px] font-bold ${
                   sortBy === option.id
                     ? 't-primary-bg text-white shadow-sm'
                     : 't-soft t-text hover:opacity-85'
@@ -331,89 +510,100 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
         ) : (
           <>
             <div className="mt-4 overflow-x-auto">
-              <table className="w-full min-w-[640px] text-left">
+              <table className="w-full min-w-[680px] text-left">
                 <thead>
                   <tr className="border-b t-border text-[11px] font-bold uppercase tracking-wider opacity-65">
+                    <th className="py-2.5 pr-2 w-8">#</th>
                     <th className="py-2.5 pr-4">Template</th>
-                    <th className="px-3 py-2.5 text-right">Views (IP Unik)</th>
-                    <th className="px-3 py-2.5 text-right">Klik (IP Unik)</th>
-                    <th className="px-3 py-2.5 text-right">Rasio Klik</th>
+                    <th className="px-3 py-2.5 text-right">👀 Views</th>
+                    <th className="px-3 py-2.5 text-right">🖱️ Klik</th>
+                    <th className="px-3 py-2.5 text-right">🎯 Rasio</th>
                     <th className="pl-4 py-2.5">Perbandingan Trafik</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--theme-border)]/45 text-sm">
-                  {paginatedRows.map((row) => {
-                  const viewPercent = Math.round((row.uniqueViews / maxMetric) * 100);
-                  const clickPercent = Math.round((row.uniqueClicks / maxMetric) * 100);
-                  return (
-                    <tr
-                      key={row.product.id}
-                      className="transition hover:t-bg"
-                    >
-                      <td className="py-3.5 pr-4">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-bold t-text">{row.product.name}</span>
-                          <span
-                            className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                              row.product.isVisible
-                                ? 'bg-emerald-50 text-emerald-700'
-                                : 'bg-stone-100 text-stone-500'
-                            }`}
-                          >
-                            {row.product.isVisible ? 'Tampil' : 'Tersembunyi'}
-                          </span>
-                        </div>
-                        <div className="mt-0.5 flex items-center gap-2 text-[11px] opacity-70">
-                          <span>{row.product.category || 'Template Excel'}</span>
-                          <span>•</span>
-                          <span className="font-semibold t-primary-text">
-                            {formatRupiah(row.product.price)}
-                          </span>
-                        </div>
-                      </td>
-
-                      <td className="px-3 py-3.5 text-right font-semibold t-text">
-                        {row.uniqueViews.toLocaleString('id-ID')}
-                      </td>
-
-                      <td className="px-3 py-3.5 text-right font-bold text-emerald-700">
-                        {row.uniqueClicks.toLocaleString('id-ID')}
-                      </td>
-
-                      <td className="px-3 py-3.5 text-right">
-                        <span className="inline-flex rounded-full t-soft px-2.5 py-0.5 text-xs font-bold t-primary-text">
-                          {row.ctr}%
-                        </span>
-                      </td>
-
-                      <td className="pl-4 py-3.5">
-                        <div className="space-y-1.5">
-                          <div className="flex items-center gap-2">
-                            <span className="w-10 text-[10px] font-semibold opacity-65">
-                              Views
+                  {paginatedRows.map((row, localIdx) => {
+                    const rowNumber = startIndex + localIdx + 1;
+                    const viewPercent = Math.round((row.uniqueViews / maxMetric) * 100);
+                    const clickPercent = Math.round((row.uniqueClicks / maxMetric) * 100);
+                    return (
+                      <tr key={row.product.id} className="transition hover:t-bg">
+                        <td className="py-3.5 pr-2 text-xs font-bold opacity-55">
+                          {rowNumber}
+                        </td>
+                        <td className="py-3.5 pr-4">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="font-bold t-text">{row.product.name}</span>
+                            <span
+                              className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                                row.product.isVisible
+                                  ? 'bg-emerald-50 text-emerald-700'
+                                  : 'bg-stone-100 text-stone-500'
+                              }`}
+                            >
+                              {row.product.isVisible ? 'Tampil' : 'Tersembunyi'}
                             </span>
-                            <div className="h-2 flex-1 overflow-hidden rounded-full t-soft">
-                              <div
-                                className="h-full rounded-full bg-sky-500 transition-all"
-                                style={{ width: `${Math.max(viewPercent, row.uniqueViews > 0 ? 4 : 0)}%` }}
-                              />
+                            {row.product.hasDemo || row.product.demoUrl ? (
+                              <span className="rounded-full bg-sky-50 px-2 py-0.5 text-[10px] font-bold text-sky-700">
+                                🧪 Demo
+                              </span>
+                            ) : null}
+                          </div>
+                          <div className="mt-0.5 flex items-center gap-2 text-[11px] opacity-70">
+                            <span>{row.product.category || 'Template Excel'}</span>
+                            <span>•</span>
+                            <span className="font-semibold t-primary-text">
+                              {formatRupiah(row.product.price) || 'Konsultasi / Custom'}
+                            </span>
+                          </div>
+                        </td>
+
+                        <td className="px-3 py-3.5 text-right font-semibold t-text">
+                          {row.uniqueViews.toLocaleString('id-ID')}
+                        </td>
+
+                        <td className="px-3 py-3.5 text-right font-bold text-emerald-700">
+                          {row.uniqueClicks.toLocaleString('id-ID')}
+                        </td>
+
+                        <td className="px-3 py-3.5 text-right">
+                          <span className="inline-flex rounded-full t-soft px-2.5 py-0.5 text-xs font-bold t-primary-text">
+                            {row.ctr}%
+                          </span>
+                        </td>
+
+                        <td className="pl-4 py-3.5">
+                          <div className="space-y-1.5">
+                            <div className="flex items-center gap-2">
+                              <span className="w-10 text-[10px] font-semibold opacity-65">
+                                Views
+                              </span>
+                              <div className="h-2 flex-1 overflow-hidden rounded-full t-soft">
+                                <div
+                                  className="h-full rounded-full bg-sky-500 transition-all"
+                                  style={{
+                                    width: `${Math.max(viewPercent, row.uniqueViews > 0 ? 4 : 0)}%`,
+                                  }}
+                                />
+                              </div>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <span className="w-10 text-[10px] font-semibold opacity-65">
+                                Klik
+                              </span>
+                              <div className="h-2 flex-1 overflow-hidden rounded-full t-soft">
+                                <div
+                                  className="h-full rounded-full t-primary-bg transition-all"
+                                  style={{
+                                    width: `${Math.max(clickPercent, row.uniqueClicks > 0 ? 4 : 0)}%`,
+                                  }}
+                                />
+                              </div>
                             </div>
                           </div>
-                          <div className="flex items-center gap-2">
-                            <span className="w-10 text-[10px] font-semibold opacity-65">
-                              Klik
-                            </span>
-                            <div className="h-2 flex-1 overflow-hidden rounded-full t-soft">
-                              <div
-                                className="h-full rounded-full t-primary-bg transition-all"
-                                style={{ width: `${Math.max(clickPercent, row.uniqueClicks > 0 ? 4 : 0)}%` }}
-                              />
-                            </div>
-                          </div>
-                        </div>
-                      </td>
-                    </tr>
-                  );
+                        </td>
+                      </tr>
+                    );
                   })}
                 </tbody>
               </table>
@@ -431,23 +621,23 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
       </div>
 
       {/* Quick Shortcuts ordered from most important to least important */}
-      <div className="rounded-3xl border t-border t-surface p-5 shadow-sm sm:p-6">
+      <div className="cute-card p-5 sm:p-6">
         <p className="text-[11px] font-bold uppercase tracking-wider opacity-65">
-          Akses Cepat Pengelolaan (Urutan Prioritas)
+          ⚡ Akses Cepat Pengelolaan (Urutan Prioritas)
         </p>
         <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <button
             type="button"
             onClick={() => onNavigateTab('products')}
-            className="group flex items-center justify-between rounded-2xl border t-border t-bg p-3.5 text-left transition hover:t-soft"
+            className="cute-pill group flex items-center justify-between rounded-2xl border t-border t-bg p-3.5 text-left transition hover:t-soft"
           >
             <div className="flex items-center gap-3">
               <span className="flex h-9 w-9 items-center justify-center rounded-xl t-surface t-primary-text shadow-sm">
                 <ShoppingBag className="h-4 w-4" />
               </span>
               <div>
-                <p className="text-xs font-bold t-text">Kelola Produk</p>
-                <p className="text-[11px] opacity-65">Tambah & atur etalase</p>
+                <p className="text-xs font-bold t-text">🛍️ Kelola Produk</p>
+                <p className="text-[11px] opacity-65">Tambah, harga &amp; demo</p>
               </div>
             </div>
             <ArrowRight className="h-4 w-4 t-primary-text opacity-60 transition group-hover:translate-x-0.5" />
@@ -456,15 +646,15 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
           <button
             type="button"
             onClick={() => onNavigateTab('content')}
-            className="group flex items-center justify-between rounded-2xl border t-border t-bg p-3.5 text-left transition hover:t-soft"
+            className="cute-pill group flex items-center justify-between rounded-2xl border t-border t-bg p-3.5 text-left transition hover:t-soft"
           >
             <div className="flex items-center gap-3">
               <span className="flex h-9 w-9 items-center justify-center rounded-xl t-surface t-primary-text shadow-sm">
                 <FileText className="h-4 w-4" />
               </span>
               <div>
-                <p className="text-xs font-bold t-text">Isi Halaman & CP</p>
-                <p className="text-[11px] opacity-65">Teks, WA, TikTok & IG</p>
+                <p className="text-xs font-bold t-text">💬 Isi Halaman &amp; CP</p>
+                <p className="text-[11px] opacity-65">Teks, WA, TikTok &amp; IG</p>
               </div>
             </div>
             <ArrowRight className="h-4 w-4 t-primary-text opacity-60 transition group-hover:translate-x-0.5" />
@@ -473,15 +663,15 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
           <button
             type="button"
             onClick={() => onNavigateTab('theme')}
-            className="group flex items-center justify-between rounded-2xl border t-border t-bg p-3.5 text-left transition hover:t-soft"
+            className="cute-pill group flex items-center justify-between rounded-2xl border t-border t-bg p-3.5 text-left transition hover:t-soft"
           >
             <div className="flex items-center gap-3">
               <span className="flex h-9 w-9 items-center justify-center rounded-xl t-surface t-primary-text shadow-sm">
                 <Palette className="h-4 w-4" />
               </span>
               <div>
-                <p className="text-xs font-bold t-text">Tampilan & Font</p>
-                <p className="text-[11px] opacity-65">Tema web & admin</p>
+                <p className="text-xs font-bold t-text">🎨 Tema &amp; Font</p>
+                <p className="text-[11px] opacity-65">Atur warna web &amp; admin</p>
               </div>
             </div>
             <ArrowRight className="h-4 w-4 t-primary-text opacity-60 transition group-hover:translate-x-0.5" />
@@ -490,15 +680,15 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
           <button
             type="button"
             onClick={() => onNavigateTab('database')}
-            className="group flex items-center justify-between rounded-2xl border t-border t-bg p-3.5 text-left transition hover:t-soft"
+            className="cute-pill group flex items-center justify-between rounded-2xl border t-border t-bg p-3.5 text-left transition hover:t-soft"
           >
             <div className="flex items-center gap-3">
               <span className="flex h-9 w-9 items-center justify-center rounded-xl t-surface t-primary-text shadow-sm">
                 <KeyRound className="h-4 w-4" />
               </span>
               <div>
-                <p className="text-xs font-bold t-text">Akun & Password</p>
-                <p className="text-[11px] opacity-65">Ubah nama & password</p>
+                <p className="text-xs font-bold t-text">🔐 Akun &amp; Password</p>
+                <p className="text-[11px] opacity-65">Ganti password masuk</p>
               </div>
             </div>
             <ArrowRight className="h-4 w-4 t-primary-text opacity-60 transition group-hover:translate-x-0.5" />

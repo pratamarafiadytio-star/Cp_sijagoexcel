@@ -63,6 +63,7 @@ export const ProductManager: React.FC<ProductManagerProps> = ({
 
   const visibleCount = products.filter((p) => p.isVisible).length;
   const hiddenCount = products.length - visibleCount;
+  const demoCount = products.filter((p) => p.hasDemo || Boolean(p.demoUrl?.trim())).length;
 
   const categories = useMemo(() => {
     const unique = Array.from(new Set(products.map((p) => p.category.trim()).filter(Boolean)));
@@ -245,54 +246,70 @@ export const ProductManager: React.FC<ProductManagerProps> = ({
 
   return (
     <div className="space-y-6">
-      {/* Compact Stats + Primary Actions */}
-      <div className="cute-card flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="rounded-2xl border t-border t-soft px-4 py-2.5">
-            <span className="block text-[10px] font-bold uppercase tracking-wider t-primary-text">
-              Total Produk
-            </span>
-            <span className="font-editorial text-2xl font-bold t-text">
-              {products.length}
-            </span>
+      {/* Compact Stats + Primary Actions + Helpful Guidance */}
+      <div className="cute-card space-y-4 p-5 sm:p-6">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="rounded-2xl border t-border t-soft px-3.5 py-2.5">
+              <span className="block text-[10px] font-bold uppercase tracking-wider t-primary-text">
+                🛍️ Total Produk
+              </span>
+              <span className="font-editorial text-2xl font-bold t-text">
+                {products.length}
+              </span>
+            </div>
+            <div className="rounded-2xl border t-border t-bg px-3.5 py-2.5">
+              <span className="block text-[10px] font-bold uppercase tracking-wider t-accent-text">
+                ✨ Tampil Publik
+              </span>
+              <span className="font-editorial text-2xl font-bold t-accent-text">
+                {visibleCount}
+              </span>
+            </div>
+            <div className="rounded-2xl border t-border t-bg px-3.5 py-2.5">
+              <span className="block text-[10px] font-bold uppercase tracking-wider opacity-60">
+                🙈 Sembunyi
+              </span>
+              <span className="font-editorial text-2xl font-bold opacity-75">
+                {hiddenCount}
+              </span>
+            </div>
+            <div className="rounded-2xl border border-[#99E2D8] bg-[#F2FBF9] px-3.5 py-2.5 text-[#0E8A7C]">
+              <span className="block text-[10px] font-bold uppercase tracking-wider">
+                🧪 Demo Aktif
+              </span>
+              <span className="font-editorial text-2xl font-bold">
+                {demoCount}
+              </span>
+            </div>
           </div>
-          <div className="rounded-2xl border t-border t-bg px-4 py-2.5">
-            <span className="block text-[10px] font-bold uppercase tracking-wider t-accent-text">
-              Tampil di Publik
-            </span>
-            <span className="font-editorial text-2xl font-bold t-accent-text">
-              {visibleCount}
-            </span>
-          </div>
-          <div className="rounded-2xl border t-border t-bg px-4 py-2.5">
-            <span className="block text-[10px] font-bold uppercase tracking-wider opacity-60">
-              Tersembunyi
-            </span>
-            <span className="font-editorial text-2xl font-bold opacity-75">
-              {hiddenCount}
-            </span>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => setPullModalOpen(true)}
+              className="cute-pill inline-flex items-center gap-2 rounded-full border t-border t-soft px-4 py-2.5 text-xs font-semibold t-primary-text hover:opacity-85"
+            >
+              <DownloadCloud className="h-4 w-4" />
+              <span>📥 Impor Produk</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleOpenCreate}
+              className="cute-pill inline-flex items-center gap-2 rounded-full t-gradient-btn px-5 py-2.5 text-xs font-semibold shadow-md hover:opacity-95"
+            >
+              <Plus className="h-4 w-4" />
+              <span>Tambah Produk</span>
+            </button>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <button
-            type="button"
-            onClick={() => setPullModalOpen(true)}
-            className="inline-flex items-center gap-2 rounded-full border t-border t-soft px-4 py-2.5 text-xs font-semibold t-primary-text transition-opacity hover:opacity-85"
-          >
-            <DownloadCloud className="h-4 w-4" />
-            <span>Impor Produk / Lynk</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={handleOpenCreate}
-            className="inline-flex items-center gap-2 rounded-full t-primary-bg px-5 py-2.5 text-xs font-semibold text-white shadow-md transition-opacity hover:opacity-90"
-          >
-            <Plus className="h-4 w-4" />
-            <span>Tambah Produk</span>
-          </button>
-        </div>
+        <p className="rounded-2xl border t-border t-bg px-3.5 py-2 text-[11px] leading-relaxed opacity-75">
+          💡 <strong>Panduan cepat:</strong> Klik tombol <strong>↑ / ↓</strong> di kiri produk
+          untuk mengubah urutan etalase, klik <strong>Tampil / Sembunyi</strong> untuk menyembunyikan
+          sementara, atau tempel <strong>Link Demo Google Sheets</strong> langsung di setiap produk.
+        </p>
       </div>
 
       {/* Product List & Filters */}
