@@ -318,6 +318,12 @@
 .reveal-base.reveal-visible {
   opacity: 1;
   transform: translateY(0) scale(1);
+  will-change: auto;
+}
+
+.cv-auto {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 560px;
 }
 
 @media (prefers-reduced-motion: reduce) {

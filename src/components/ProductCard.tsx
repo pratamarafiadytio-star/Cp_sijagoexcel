@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { memo, useCallback, useMemo, useState } from 'react';
 import {
   ArrowUpRight,
   ExternalLink,
@@ -18,7 +18,7 @@ import {
   resolveProductCheckoutUrl,
   trackAnalyticsEvent,
 } from '../services/siteApi';
-import { collectProductPhotos } from './ProductDetailModal';
+import { collectProductPhotos } from '../utils/productPhotos';
 
 interface ProductCardProps {
   product: Product;
@@ -28,31 +28,37 @@ interface ProductCardProps {
   onOpenDemo?: (product: Product) => void;
 }
 
-export const ProductCard: React.FC<ProductCardProps> = ({
+export const ProductCard: React.FC<ProductCardProps> = memo(({
   product,
   defaultLynkUrl = 'https://lynk.id',
   isPreview = false,
   onInspect,
   onOpenDemo,
 }) => {
-  const formattedPrice = formatRupiah(product.price);
-  const productHref = normalizeExternalUrl(product.lynkUrl, defaultLynkUrl);
-  const checkoutHref = resolveProductCheckoutUrl(
-    product.checkoutUrl,
-    product.lynkUrl,
-    defaultLynkUrl,
+  const formattedPrice = useMemo(() => formatRupiah(product.price), [product.price]);
+  const productHref = useMemo(
+    () => normalizeExternalUrl(product.lynkUrl, defaultLynkUrl),
+    [product.lynkUrl, defaultLynkUrl],
+  );
+  const checkoutHref = useMemo(
+    () => resolveProductCheckoutUrl(product.checkoutUrl, product.lynkUrl, defaultLynkUrl),
+    [product.checkoutUrl, product.lynkUrl, defaultLynkUrl],
   );
   const fileFormat = product.fileFormat || 'Excel (.xlsx)';
   const isWebsiteService =
     /website|web|landing/i.test(fileFormat) || /website|web|landing/i.test(product.category || '');
   const FormatIcon = isWebsiteService ? Globe : FileSpreadsheet;
   const [failedUrls, setFailedUrls] = useState<string[]>([]);
-  const photos = collectProductPhotos(product).filter((url) => !failedUrls.includes(url));
+  const allPhotos = useMemo(() => collectProductPhotos(product), [product]);
+  const photos = useMemo(
+    () => (failedUrls.length === 0 ? allPhotos : allPhotos.filter((url) => !failedUrls.includes(url))),
+    [allPhotos, failedUrls],
+  );
   const [activePhotoIdx, setActivePhotoIdx] = useState(0);
 
-  const handleImageError = (brokenUrl: string) => {
+  const handleImageError = useCallback((brokenUrl: string) => {
     setFailedUrls((prev) => (prev.includes(brokenUrl) ? prev : [...prev, brokenUrl]));
-  };
+  }, []);
 
   const safeIdx = Math.min(activePhotoIdx, Math.max(0, photos.length - 1));
   const activePhoto = photos[safeIdx];
@@ -112,6 +118,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                 alt={product.name}
                 className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-[1.03]"
                 loading="lazy"
+                decoding="async"
                 onError={() => handleImageError(activePhoto)}
               />
 
@@ -143,6 +150,8 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                     <img
                       src={url}
                       alt={`${product.name} preview ${idx + 1}`}
+                      loading="lazy"
+                      decoding="async"
                       className="h-full w-full object-contain"
                       onError={() => handleImageError(url)}
                     />
@@ -283,4 +292,4 @@ export const ProductCard: React.FC<ProductCardProps> = ({
       </div>
     </article>
   );
-};
+});

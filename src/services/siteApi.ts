@@ -161,7 +161,10 @@ export function setStoredAdminToken(token: string | null): void {
   }
 }
 
+let memoryCachedSite: PublicSitePayload | null | undefined;
+
 function saveCache(data: PublicSitePayload): void {
+  memoryCachedSite = data;
   try {
     localStorage.setItem(LOCAL_CACHE_KEY, JSON.stringify(data));
   } catch {
@@ -170,10 +173,15 @@ function saveCache(data: PublicSitePayload): void {
 }
 
 function loadCache(): PublicSitePayload | null {
+  if (memoryCachedSite !== undefined) {
+    return memoryCachedSite;
+  }
   try {
     const raw = localStorage.getItem(LOCAL_CACHE_KEY);
-    return raw ? (JSON.parse(raw) as PublicSitePayload) : null;
+    memoryCachedSite = raw ? (JSON.parse(raw) as PublicSitePayload) : null;
+    return memoryCachedSite;
   } catch {
+    memoryCachedSite = null;
     return null;
   }
 }

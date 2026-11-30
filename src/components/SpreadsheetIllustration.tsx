@@ -18,23 +18,57 @@ export const SpreadsheetIllustration: React.FC<SpreadsheetIllustrationProps> = (
   metricGrowth,
   heroVideoUrl,
 }) => {
+  const containerRef = useRef<HTMLDivElement | null>(null);
   const scrollTrackRef = useRef<HTMLDivElement | null>(null);
   const scanLineRef = useRef<HTMLDivElement | null>(null);
   const hasCustomVideo = Boolean(heroVideoUrl?.trim());
 
-  // True 60fps GPU-translated native DOM motion (zero canvas text blur, zero stutter)
+  // True 60fps GPU-translated native DOM motion with zero layout thrashing; pauses offscreen or in background tabs
   useEffect(() => {
     if (hasCustomVideo) return;
+    if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      return;
+    }
+
     let rafId = 0;
+    let isInViewport = true;
+    let maxTravel = 0;
+    let scanWidth = 280;
     const start = performance.now();
 
-    const tick = (now: number) => {
-      const t = (now - start) / 1000;
-
+    const measure = () => {
       if (scrollTrackRef.current) {
         const viewportH = scrollTrackRef.current.parentElement?.clientHeight || 235;
         const contentH = scrollTrackRef.current.scrollHeight || 420;
-        const maxTravel = Math.max(0, contentH - viewportH);
+        maxTravel = Math.max(0, contentH - viewportH);
+      }
+      if (scanLineRef.current?.parentElement) {
+        scanWidth = scanLineRef.current.parentElement.clientWidth || 280;
+      }
+    };
+
+    measure();
+
+    const resizeObserver =
+      typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
+    if (resizeObserver) {
+      if (scrollTrackRef.current?.parentElement) {
+        resizeObserver.observe(scrollTrackRef.current.parentElement);
+      }
+      if (scanLineRef.current?.parentElement) {
+        resizeObserver.observe(scanLineRef.current.parentElement);
+      }
+    }
+
+    const tick = (now: number) => {
+      if (!isInViewport || document.hidden) {
+        rafId = 0;
+        return;
+      }
+
+      const t = (now - start) / 1000;
+
+      if (scrollTrackRef.current && maxTravel > 0) {
         const cycle = (t % 14) / 14;
         const phase = cycle < 0.5 ? easeInOutSine(cycle * 2) : easeInOutSine((1 - cycle) * 2);
         const y = -(phase * maxTravel);
@@ -42,19 +76,61 @@ export const SpreadsheetIllustration: React.FC<SpreadsheetIllustrationProps> = (
       }
 
       if (scanLineRef.current) {
-        const leftPct = 10 + ((Math.sin(t * 0.9) + 1) / 2) * 80;
-        scanLineRef.current.style.left = `${leftPct.toFixed(2)}%`;
+        const ratio = 0.1 + ((Math.sin(t * 0.9) + 1) / 2) * 0.8;
+        const xPx = ratio * scanWidth;
+        scanLineRef.current.style.transform = `translate3d(${xPx.toFixed(1)}px, 0, 0)`;
       }
 
       rafId = requestAnimationFrame(tick);
     };
 
-    rafId = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(rafId);
+    const startLoop = () => {
+      if (!rafId && isInViewport && !document.hidden) {
+        rafId = requestAnimationFrame(tick);
+      }
+    };
+
+    const stopLoop = () => {
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    };
+
+    const intersectionObserver =
+      typeof IntersectionObserver !== 'undefined' && containerRef.current
+        ? new IntersectionObserver(
+            (entries) => {
+              const visibleNow = entries[0]?.isIntersecting ?? true;
+              isInViewport = visibleNow;
+              if (visibleNow) startLoop();
+              else stopLoop();
+            },
+            { threshold: 0.01 },
+          )
+        : null;
+
+    if (intersectionObserver && containerRef.current) {
+      intersectionObserver.observe(containerRef.current);
+    }
+
+    const handleVisibility = () => {
+      if (document.hidden) stopLoop();
+      else startLoop();
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
+
+    startLoop();
+    return () => {
+      stopLoop();
+      resizeObserver?.disconnect();
+      intersectionObserver?.disconnect();
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
   }, [hasCustomVideo]);
 
   return (
-    <div className="relative py-2 sm:py-4 select-none">
+    <div ref={containerRef} className="relative py-2 sm:py-4 select-none">
       {/* Subtle floor shadow */}
       <div className="pointer-events-none absolute inset-x-10 bottom-2 h-14 rounded-full bg-[#3E2333]/15 blur-xl" />
 
@@ -120,8 +196,8 @@ export const SpreadsheetIllustration: React.FC<SpreadsheetIllustrationProps> = (
                           {/* Live scanning guideline */}
                           <div
                             ref={scanLineRef}
-                            className="pointer-events-none absolute top-0 bottom-2 w-[1.5px] bg-[#BC3469]/40"
-                            style={{ left: '50%' }}
+                            className="pointer-events-none absolute top-0 bottom-2 left-0 w-[1.5px] bg-[#BC3469]/40 will-change-transform"
+                            style={{ transform: 'translate3d(140px, 0, 0)' }}
                           />
                           <svg
                             viewBox="0 0 320 80"

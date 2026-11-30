@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { Suspense, lazy, useState } from 'react';
 import {
   AlertCircle,
   ArrowLeft,
@@ -24,13 +24,28 @@ import {
   type StorageMode,
   verifyOwnerPin,
 } from '../services/siteApi';
-import { DashboardTab } from '../components/admin/DashboardTab';
-import { ProductManager } from '../components/admin/ProductManager';
-import { PageContentEditor } from '../components/admin/PageContentEditor';
-import { DatabaseSettingsTab } from '../components/admin/DatabaseSettingsTab';
-import { ThemeEditorTab } from '../components/admin/ThemeEditorTab';
 import { ExcelLoversLogo } from '../components/ExcelLoversLogo';
 import { DaySheetLogo } from '../components/DaySheetLogo';
+
+const DashboardTab = lazy(() =>
+  import('../components/admin/DashboardTab').then((mod) => ({ default: mod.DashboardTab })),
+);
+const ProductManager = lazy(() =>
+  import('../components/admin/ProductManager').then((mod) => ({ default: mod.ProductManager })),
+);
+const PageContentEditor = lazy(() =>
+  import('../components/admin/PageContentEditor').then((mod) => ({
+    default: mod.PageContentEditor,
+  })),
+);
+const DatabaseSettingsTab = lazy(() =>
+  import('../components/admin/DatabaseSettingsTab').then((mod) => ({
+    default: mod.DatabaseSettingsTab,
+  })),
+);
+const ThemeEditorTab = lazy(() =>
+  import('../components/admin/ThemeEditorTab').then((mod) => ({ default: mod.ThemeEditorTab })),
+);
 
 interface AdminPageProps {
   data: PublicSitePayload;
@@ -271,7 +286,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
 
       {/* Sticky Left Sidebar (tabs ONLY on the left; pinned to 100vh so footer & logout never sink off-screen) */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex h-screen flex-col border-r t-border t-surface-glass backdrop-blur-md transition-all duration-200 lg:sticky lg:top-0 lg:shrink-0 ${
+        className={`fixed inset-y-0 left-0 z-50 flex h-screen flex-col border-r t-border t-surface transition-all duration-200 lg:sticky lg:top-0 lg:shrink-0 ${
           mobileMenuOpen ? 'translate-x-0 w-72 shadow-2xl' : '-translate-x-full w-72 lg:translate-x-0'
         } ${
           sidebarOpen
@@ -397,7 +412,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
       {/* Main Content Area */}
       <div className="flex flex-1 flex-col min-w-0">
         {/* Clean Single-Row Top Header (No duplicate horizontal tabs!) */}
-        <header className="sticky top-0 z-30 border-b t-border t-surface-glass backdrop-blur-md">
+        <header className="sticky top-0 z-30 border-b t-border t-surface-glass backdrop-blur-sm">
           <div className="flex h-16 items-center justify-between gap-3 px-4 sm:px-6">
             <div className="flex items-center gap-3 min-w-0">
               <button
@@ -466,55 +481,66 @@ export const AdminPage: React.FC<AdminPageProps> = ({
 
         {/* Main Workspace Container */}
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6">
-          {activeTab === 'dashboard' ? (
-            <DashboardTab
-              products={data.products}
-              settings={data.settings}
-              storageMode={storageMode}
-              onNavigateTab={(tab) => handleSelectTab(tab)}
-              onNotify={showToast}
-              onAuthExpired={handleAuthExpired}
-            />
-          ) : null}
+          <Suspense
+            fallback={
+              <div className="cute-card flex items-center justify-center gap-3 px-6 py-12">
+                <div className="h-5 w-5 animate-spin rounded-full border-2 t-border border-t-[var(--theme-primary)]" />
+                <span className="text-xs font-semibold t-primary-text">
+                  Memuat workspace panel admin...
+                </span>
+              </div>
+            }
+          >
+            {activeTab === 'dashboard' ? (
+              <DashboardTab
+                products={data.products}
+                settings={data.settings}
+                storageMode={storageMode}
+                onNavigateTab={(tab) => handleSelectTab(tab)}
+                onNotify={showToast}
+                onAuthExpired={handleAuthExpired}
+              />
+            ) : null}
 
-          {activeTab === 'products' ? (
-            <ProductManager
-              products={data.products}
-              defaultLynkUrl={data.settings.lynkUrl}
-              onRefresh={onRefresh}
-              onProductsChange={onProductsChange}
-              onNotify={showToast}
-              onAuthExpired={handleAuthExpired}
-            />
-          ) : null}
+            {activeTab === 'products' ? (
+              <ProductManager
+                products={data.products}
+                defaultLynkUrl={data.settings.lynkUrl}
+                onRefresh={onRefresh}
+                onProductsChange={onProductsChange}
+                onNotify={showToast}
+                onAuthExpired={handleAuthExpired}
+              />
+            ) : null}
 
-          {activeTab === 'content' ? (
-            <PageContentEditor
-              settings={data.settings}
-              painPoints={data.painPoints}
-              onRefresh={onRefresh}
-              onNotify={showToast}
-              onAuthExpired={handleAuthExpired}
-            />
-          ) : null}
+            {activeTab === 'content' ? (
+              <PageContentEditor
+                settings={data.settings}
+                painPoints={data.painPoints}
+                onRefresh={onRefresh}
+                onNotify={showToast}
+                onAuthExpired={handleAuthExpired}
+              />
+            ) : null}
 
-          {activeTab === 'theme' ? (
-            <ThemeEditorTab
-              settings={data.settings}
-              onRefresh={onRefresh}
-              onNotify={showToast}
-              onAuthExpired={handleAuthExpired}
-            />
-          ) : null}
+            {activeTab === 'theme' ? (
+              <ThemeEditorTab
+                settings={data.settings}
+                onRefresh={onRefresh}
+                onNotify={showToast}
+                onAuthExpired={handleAuthExpired}
+              />
+            ) : null}
 
-          {activeTab === 'database' ? (
-            <DatabaseSettingsTab
-              ownerName={data.ownerName}
-              onRefresh={onRefresh}
-              onNotify={showToast}
-              onAuthExpired={handleAuthExpired}
-            />
-          ) : null}
+            {activeTab === 'database' ? (
+              <DatabaseSettingsTab
+                ownerName={data.ownerName}
+                onRefresh={onRefresh}
+                onNotify={showToast}
+                onAuthExpired={handleAuthExpired}
+              />
+            ) : null}
+          </Suspense>
         </main>
       </div>
 

@@ -53,6 +53,8 @@ const EMPTY_SUMMARY: AnalyticsSummary = {
   updatedAt: '',
 };
 
+let cachedAnalyticsSummary: AnalyticsSummary | null = null;
+
 /**
  * Main overview tab inside the Admin Panel displaying unique-IP web traffic,
  * top performing templates, storefront readiness checklist, and per-template metrics.
@@ -65,8 +67,10 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
   onNotify,
   onAuthExpired,
 }) => {
-  const [summary, setSummary] = useState<AnalyticsSummary>(EMPTY_SUMMARY);
-  const [loading, setLoading] = useState(true);
+  const [summary, setSummary] = useState<AnalyticsSummary>(
+    () => cachedAnalyticsSummary ?? EMPTY_SUMMARY,
+  );
+  const [loading, setLoading] = useState(() => cachedAnalyticsSummary === null);
   const [refreshing, setRefreshing] = useState(false);
   const [sortBy, setSortBy] = useState<'clicks' | 'views' | 'order'>('clicks');
   const [currentPage, setCurrentPage] = useState(1);
@@ -75,15 +79,17 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
     async (isManual = false) => {
       if (isManual) {
         setRefreshing(true);
-      } else {
+      } else if (cachedAnalyticsSummary === null) {
         setLoading(true);
       }
 
       try {
         const result = await fetchAdminAnalytics();
+        cachedAnalyticsSummary = result;
         setSummary(result);
       } catch (err) {
         if (err instanceof UnauthorizedError) {
+          cachedAnalyticsSummary = null;
           onAuthExpired();
           return;
         }
@@ -414,11 +420,10 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <span
-                      className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[11px] font-bold ${
-                        idx === 0
+                      className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[11px] font-bold ${idx === 0
                           ? 't-gradient-btn shadow-2xs'
                           : 'border t-border t-soft t-primary-text'
-                      }`}
+                        }`}
                     >
                       0{idx + 1}
                     </span>
@@ -480,11 +485,10 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                   </div>
                 </div>
                 <span
-                  className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
-                    item.ready
+                  className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold ${item.ready
                       ? 'border t-border t-soft t-primary-text'
                       : 'border border-amber-300 bg-amber-50 text-amber-800'
-                  }`}
+                    }`}
                 >
                   <CheckCircle2 className="h-3 w-3" />
                   {item.ready ? 'Siap' : 'Lengkapi'}
@@ -534,11 +538,10 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                 key={option.id}
                 type="button"
                 onClick={() => setSortBy(option.id)}
-                className={`cute-pill inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold ${
-                  sortBy === option.id
+                className={`cute-pill inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold ${sortBy === option.id
                     ? 't-primary-bg text-white shadow-sm'
                     : 'border t-border t-soft t-text hover:opacity-85'
-                }`}
+                  }`}
               >
                 {option.icon}
                 <span>{option.label}</span>
@@ -586,11 +589,10 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                           <div className="flex flex-wrap items-center gap-2">
                             <span className="font-bold t-text">{row.product.name}</span>
                             <span
-                              className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                                row.product.isVisible
+                              className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${row.product.isVisible
                                   ? 'border t-border t-soft t-primary-text'
                                   : 'bg-stone-100 text-stone-500'
-                              }`}
+                                }`}
                             >
                               {row.product.isVisible ? 'Tampil' : 'Tersembunyi'}
                             </span>

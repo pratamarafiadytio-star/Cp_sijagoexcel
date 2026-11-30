@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import {
   ArrowDown,
   ArrowUp,
@@ -28,9 +28,14 @@ import {
   UnauthorizedError,
   updateProduct,
 } from '../../services/siteApi';
-import { ProductFormModal } from './ProductFormModal';
-import { LynkPullModal } from './LynkPullModal';
 import { PaginationControls, paginateItems } from '../PaginationControls';
+
+const ProductFormModal = lazy(() =>
+  import('./ProductFormModal').then((mod) => ({ default: mod.ProductFormModal })),
+);
+const LynkPullModal = lazy(() =>
+  import('./LynkPullModal').then((mod) => ({ default: mod.LynkPullModal })),
+);
 
 interface ProductManagerProps {
   products: Product[];
@@ -63,9 +68,19 @@ export const ProductManager: React.FC<ProductManagerProps> = ({
   const [demoDrafts, setDemoDrafts] = useState<Record<string, string>>({});
   const [savingDemoId, setSavingDemoId] = useState<string | null>(null);
 
-  const visibleCount = products.filter((p) => p.isVisible).length;
-  const hiddenCount = products.length - visibleCount;
-  const demoCount = products.filter((p) => p.hasDemo || Boolean(p.demoUrl?.trim())).length;
+  const { visibleCount, hiddenCount, demoCount } = useMemo(() => {
+    let visible = 0;
+    let demo = 0;
+    for (const p of products) {
+      if (p.isVisible) visible += 1;
+      if (p.hasDemo || Boolean(p.demoUrl?.trim())) demo += 1;
+    }
+    return {
+      visibleCount: visible,
+      hiddenCount: products.length - visible,
+      demoCount: demo,
+    };
+  }, [products]);
 
   const categories = useMemo(() => {
     const unique = Array.from(new Set(products.map((p) => p.category.trim()).filter(Boolean)));
@@ -427,6 +442,8 @@ export const ProductManager: React.FC<ProductManagerProps> = ({
                       <img
                         src={product.thumbnailUrl || product.galleryUrls?.[0]}
                         alt={product.name}
+                        loading="lazy"
+                        decoding="async"
                         className="h-full w-full object-contain"
                       />
                       {(product.galleryUrls?.length || 0) > 0 ? (
@@ -582,26 +599,34 @@ export const ProductManager: React.FC<ProductManagerProps> = ({
         )}
       </div>
 
-      {/* Add / Edit Modal with Live Card Preview */}
-      <ProductFormModal
-        open={modalOpen}
-        editingProduct={editingProduct}
-        defaultLynkUrl={defaultLynkUrl}
-        onClose={() => {
-          setModalOpen(false);
-          setEditingProduct(null);
-        }}
-        onSubmit={handleSaveModal}
-      />
+      {/* Add / Edit Modal with Live Card Preview (lazy loaded on open) */}
+      {modalOpen ? (
+        <Suspense fallback={null}>
+          <ProductFormModal
+            open={modalOpen}
+            editingProduct={editingProduct}
+            defaultLynkUrl={defaultLynkUrl}
+            onClose={() => {
+              setModalOpen(false);
+              setEditingProduct(null);
+            }}
+            onSubmit={handleSaveModal}
+          />
+        </Suspense>
+      ) : null}
 
-      {/* Lynk.id Pull & Bulk Import Modal */}
-      <LynkPullModal
-        open={pullModalOpen}
-        defaultLynkUrl={defaultLynkUrl}
-        onClose={() => setPullModalOpen(false)}
-        onImported={onRefresh}
-        onNotify={onNotify}
-      />
+      {/* Lynk.id Pull & Bulk Import Modal (lazy loaded on open) */}
+      {pullModalOpen ? (
+        <Suspense fallback={null}>
+          <LynkPullModal
+            open={pullModalOpen}
+            defaultLynkUrl={defaultLynkUrl}
+            onClose={() => setPullModalOpen(false)}
+            onImported={onRefresh}
+            onNotify={onNotify}
+          />
+        </Suspense>
+      ) : null}
 
       {/* Delete Confirmation Modal */}
       {deleteTarget ? (

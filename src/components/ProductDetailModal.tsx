@@ -17,31 +17,18 @@ import type { Product } from '../types/site';
 import {
   formatRupiah,
   normalizeExternalUrl,
-  publicAssetUrl,
   resolveProductCheckoutUrl,
   trackAnalyticsEvent,
 } from '../services/siteApi';
+import { collectProductPhotos } from '../utils/productPhotos';
+
+export { collectProductPhotos };
 
 interface ProductDetailModalProps {
   product: Product | null;
   defaultLynkUrl: string;
   onClose: () => void;
   onOpenDemo?: (product: Product) => void;
-}
-
-export function collectProductPhotos(product: Product): string[] {
-  const raw = [product.thumbnailUrl, ...(product.galleryUrls ?? [])];
-  const unique: string[] = [];
-  const seen = new Set<string>();
-  for (const item of raw) {
-    const trimmed = typeof item === 'string' ? item.trim() : '';
-    if (!trimmed) continue;
-    const resolved = publicAssetUrl(trimmed);
-    if (!resolved || seen.has(resolved)) continue;
-    seen.add(resolved);
-    unique.push(resolved);
-  }
-  return unique;
 }
 
 export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
@@ -161,11 +148,10 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                         key={`${photoUrl}-${idx}`}
                         type="button"
                         onClick={() => setActiveIndex(idx)}
-                        className={`relative h-16 w-24 shrink-0 overflow-hidden rounded-xl border-2 transition-all ${
-                          active
-                            ? 'border-[#BC3469] ring-2 ring-[#F4CADA]'
-                            : 'border-[#F4CADA] opacity-75 hover:opacity-100'
-                        }`}
+                        className={`relative h-16 w-24 shrink-0 overflow-hidden rounded-xl border-2 transition-all ${active
+                          ? 'border-[#BC3469] ring-2 ring-[#F4CADA]'
+                          : 'border-[#F4CADA] opacity-75 hover:opacity-100'
+                          }`}
                       >
                         <img
                           src={photoUrl}
@@ -193,7 +179,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
           <div className="grid grid-cols-1 gap-2.5 rounded-2xl border t-border t-surface p-4 text-xs sm:grid-cols-2">
             <div className="flex items-center gap-2">
               {/website|web|landing/i.test(product.fileFormat || '') ||
-              /website|web|landing/i.test(product.category || '') ? (
+                /website|web|landing/i.test(product.category || '') ? (
                 <Globe className="h-4 w-4 t-accent-text" />
               ) : (
                 <FileSpreadsheet className="h-4 w-4 t-accent-text" />
@@ -204,7 +190,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
               <CheckCircle2 className="h-4 w-4 t-accent-text" />
               <span>
                 {/website|web|landing/i.test(product.fileFormat || '') ||
-                /website|web|landing/i.test(product.category || '')
+                  /website|web|landing/i.test(product.category || '')
                   ? 'Konsultasi & pemesanan langsung'
                   : 'Pengiriman file instan & siap pakai'}
               </span>

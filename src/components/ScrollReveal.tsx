@@ -6,58 +6,83 @@ interface ScrollRevealProps {
   delayMs?: number;
 }
 
+const revealCallbacks = new WeakMap<Element, () => void>();
+let sharedObserver: IntersectionObserver | null = null;
+
+function getSharedRevealObserver(): IntersectionObserver | null {
+  if (typeof window === 'undefined' || !('IntersectionObserver' in window)) {
+    return null;
+  }
+  if (!sharedObserver) {
+    sharedObserver = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting || entry.boundingClientRect.top < window.innerHeight) {
+            const cb = revealCallbacks.get(entry.target);
+            if (cb) {
+              revealCallbacks.delete(entry.target);
+              sharedObserver?.unobserve(entry.target);
+              cb();
+            }
+          }
+        }
+      },
+      { threshold: 0.05, rootMargin: '0px 0px -20px 0px' },
+    );
+  }
+  return sharedObserver;
+}
+
+/**
+ * Lightweight scroll-triggered entrance wrapper backed by a single shared IntersectionObserver.
+ */
 export const ScrollReveal: React.FC<ScrollRevealProps> = ({
   children,
   className = '',
   delayMs = 0,
 }) => {
   const ref = useRef<HTMLDivElement | null>(null);
-  const [visible, setVisible] = useState(false);
+  const [visible, setVisible] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return true;
+    return !('IntersectionObserver' in window);
+  });
 
   useEffect(() => {
     const el = ref.current;
-    if (!el) return;
-
-    const revealNow = () => setVisible(true);
+    if (!el || visible) return;
 
     const rect = el.getBoundingClientRect();
-    if (rect.top <= window.innerHeight + 60) {
-      revealNow();
+    if (rect.top < window.innerHeight + 60) {
+      setVisible(true);
       return;
     }
 
-    if (typeof IntersectionObserver === 'undefined') {
-      revealNow();
+    const observer = getSharedRevealObserver();
+    if (!observer) {
+      setVisible(true);
       return;
     }
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting || entry.boundingClientRect.top <= window.innerHeight) {
-            revealNow();
-            observer.unobserve(entry.target);
-          }
-        }
-      },
-      { threshold: 0.01, rootMargin: '80px 0px 80px 0px' },
-    );
-
+    revealCallbacks.set(el, () => setVisible(true));
     observer.observe(el);
 
-    // Safety fallback so scrolled content never remains invisible
-    const timer = window.setTimeout(revealNow, 1100);
+    const safetyTimer = window.setTimeout(() => {
+      revealCallbacks.delete(el);
+      observer.unobserve(el);
+      setVisible(true);
+    }, 1100 + delayMs);
 
     return () => {
-      observer.disconnect();
-      window.clearTimeout(timer);
+      revealCallbacks.delete(el);
+      observer.unobserve(el);
+      window.clearTimeout(safetyTimer);
     };
-  }, []);
+  }, [delayMs, visible]);
 
   return (
     <div
       ref={ref}
-      style={delayMs > 0 ? { transitionDelay: `${delayMs}ms` } : undefined}
+      style={delayMs ? { transitionDelay: `${delayMs}ms` } : undefined}
       className={`reveal-base ${visible ? 'reveal-visible' : ''} ${className}`}
     >
       {children}

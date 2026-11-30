@@ -8,8 +8,11 @@ import {
   hasCachedSitePayload,
   type StorageMode,
 } from './services/siteApi';
-import { HomePage } from './pages/HomePage';
 import { applyThemeToDocument } from './utils/theme';
+
+const HomePage = lazy(() =>
+  import('./pages/HomePage').then((mod) => ({ default: mod.HomePage })),
+);
 
 const AdminPage = lazy(() =>
   import('./pages/AdminPage').then((mod) => ({ default: mod.AdminPage })),
@@ -113,7 +116,17 @@ export const App: React.FC = () => {
     );
   }
 
-  return <HomePage data={siteData} />;
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen t-bg excel-grid-bg flex items-center justify-center">
+          <div className="h-8 w-8 animate-spin rounded-full border-3 t-border border-t-[var(--theme-primary)]" />
+        </div>
+      }
+    >
+      <HomePage data={siteData} />
+    </Suspense>
+  );
 };
 
 export default App;

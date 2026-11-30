@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
   ArrowUpRight,
@@ -17,8 +17,6 @@ import {
 import type { Product, PublicSitePayload } from '../types/site';
 import { SpreadsheetIllustration } from '../components/SpreadsheetIllustration';
 import { ProductCard } from '../components/ProductCard';
-import { ProductDetailModal } from '../components/ProductDetailModal';
-import { DemoModal } from '../components/DemoModal';
 import { FloatingWhatsApp } from '../components/FloatingWhatsApp';
 import { ScrollReveal } from '../components/ScrollReveal';
 import { DaySheetLogo } from '../components/DaySheetLogo';
@@ -30,6 +28,13 @@ import {
   resolveWhatsAppUrl,
   trackAnalyticsEvent,
 } from '../services/siteApi';
+
+const ProductDetailModal = lazy(() =>
+  import('../components/ProductDetailModal').then((mod) => ({ default: mod.ProductDetailModal })),
+);
+const DemoModal = lazy(() =>
+  import('../components/DemoModal').then((mod) => ({ default: mod.DemoModal })),
+);
 
 interface HomePageProps {
   data: PublicSitePayload;
@@ -52,7 +57,20 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
   const [demoProduct, setDemoProduct] = useState<Product | null>(null);
 
   useEffect(() => {
-    void trackAnalyticsEvent('web_view');
+    const win = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (typeof win.requestIdleCallback === 'function') {
+      const idleId = win.requestIdleCallback(() => {
+        void trackAnalyticsEvent('web_view');
+      }, { timeout: 1500 });
+      return () => win.cancelIdleCallback?.(idleId);
+    }
+    const timer = window.setTimeout(() => {
+      void trackAnalyticsEvent('web_view');
+    }, 800);
+    return () => window.clearTimeout(timer);
   }, []);
 
   useEffect(() => {
@@ -76,16 +94,19 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
     };
   }, [categoryMenuOpen]);
 
-  const handleInspectProduct = (product: Product) => {
+  const handleInspectProduct = useCallback((product: Product) => {
     void trackAnalyticsEvent('product_view', product.id);
     setActiveProduct(product);
-  };
+  }, []);
 
-  const handleOpenDemo = (product: Product) => {
+  const handleOpenDemo = useCallback((product: Product) => {
     void trackAnalyticsEvent('product_view', product.id);
     void trackAnalyticsEvent('product_click', product.id);
     setDemoProduct(product);
-  };
+  }, []);
+
+  const handleCloseDetail = useCallback(() => setActiveProduct(null), []);
+  const handleCloseDemo = useCallback(() => setDemoProduct(null), []);
 
   const visiblePainPoints = useMemo(
     () => painPoints.filter((item) => item.isVisible !== false),
@@ -169,7 +190,7 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
   return (
     <div className="min-h-screen t-bg t-text flex flex-col overflow-x-clip">
       {/* Sticky Navbar */}
-      <header className="sticky top-0 z-40 border-b t-border t-surface-glass backdrop-blur-md">
+      <header className="sticky top-0 z-40 border-b t-border t-surface-glass backdrop-blur-sm">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-2.5 min-w-0">
             {/* Excel Lovers Logo (tidak ngelink) */}
@@ -367,7 +388,7 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
         </section>
 
         {/* 2. Layanan Utama — Simple & Crisp 2-Card Row */}
-        <section id="layanan" className="border-y t-border t-soft py-12 sm:py-16">
+        <section id="layanan" className="cv-auto border-y t-border t-soft py-12 sm:py-16">
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
             <ScrollReveal>
               <div className="flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
@@ -455,7 +476,7 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
         </section>
 
         {/* 3. Etalase Produk & Jasa */}
-        <section id="etalase" ref={etalaseSectionRef} className="t-surface py-14 sm:py-20">
+        <section id="etalase" ref={etalaseSectionRef} className="cv-auto t-surface py-14 sm:py-20">
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
             <ScrollReveal>
               <div className="max-w-xl">
@@ -658,7 +679,7 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
         </section>
 
         {/* 4. Tentang & Solusi — Simple High-Contrast Layout */}
-        <section id="tentang" className="border-t t-border t-soft py-14 sm:py-20">
+        <section id="tentang" className="cv-auto border-t t-border t-soft py-14 sm:py-20">
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
             <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start">
               <div className="lg:col-span-5">
@@ -747,7 +768,7 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
       </main>
 
       {/* 5. Footer — Ultra Clean & Uncrowded (No Redundant Stacking) */}
-      <footer className="border-t t-border t-surface">
+      <footer className="cv-auto border-t t-border t-surface">
         <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-3">
@@ -820,20 +841,28 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
         </div>
       </footer>
 
-      {/* Product Detail & Photo Gallery Modal */}
-      <ProductDetailModal
-        product={activeProduct}
-        defaultLynkUrl={lynkHref}
-        onClose={() => setActiveProduct(null)}
-        onOpenDemo={setDemoProduct}
-      />
+      {/* Product Detail & Photo Gallery Modal (lazy loaded when opened) */}
+      {activeProduct ? (
+        <Suspense fallback={null}>
+          <ProductDetailModal
+            product={activeProduct}
+            defaultLynkUrl={lynkHref}
+            onClose={handleCloseDetail}
+            onOpenDemo={handleOpenDemo}
+          />
+        </Suspense>
+      ) : null}
 
-      {/* Interactive Protected Spreadsheet Demo Modal */}
-      <DemoModal
-        product={demoProduct}
-        defaultLynkUrl={lynkHref}
-        onClose={() => setDemoProduct(null)}
-      />
+      {/* Interactive Protected Spreadsheet Demo Modal (lazy loaded when opened) */}
+      {demoProduct ? (
+        <Suspense fallback={null}>
+          <DemoModal
+            product={demoProduct}
+            defaultLynkUrl={lynkHref}
+            onClose={handleCloseDemo}
+          />
+        </Suspense>
+      ) : null}
 
       {/* Floating WhatsApp Chat Widget */}
       <FloatingWhatsApp
