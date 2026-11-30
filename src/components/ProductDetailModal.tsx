@@ -83,7 +83,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top bar */}
-        <div className="flex items-center justify-between border-b t-border bg-white px-5 py-3.5 sm:px-6">
+        <div className="flex items-center justify-between border-b t-border t-surface px-5 py-3.5 sm:px-6">
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-full border t-border t-soft px-3 py-1 text-xs font-semibold t-primary-text">
               <Tag className="h-3 w-3" />
@@ -182,26 +182,26 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
 
           {/* Product Details */}
           <div>
-            <h3 className="font-editorial text-2xl font-bold text-[#3E2333] sm:text-3xl">
+            <h3 className="font-editorial text-2xl font-bold t-text sm:text-3xl">
               {product.name}
             </h3>
-            <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-[#3E2333]/85">
+            <p className="mt-3 whitespace-pre-line text-sm leading-relaxed t-text opacity-85">
               {product.description}
             </p>
           </div>
 
-          <div className="grid grid-cols-1 gap-2.5 rounded-2xl border border-[#F4CADA] bg-white p-4 text-xs sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-2.5 rounded-2xl border t-border t-surface p-4 text-xs sm:grid-cols-2">
             <div className="flex items-center gap-2">
               {/website|web|landing/i.test(product.fileFormat || '') ||
               /website|web|landing/i.test(product.category || '') ? (
-                <Globe className="h-4 w-4 text-[#BC3469]" />
+                <Globe className="h-4 w-4 t-accent-text" />
               ) : (
-                <FileSpreadsheet className="h-4 w-4 text-[#BC3469]" />
+                <FileSpreadsheet className="h-4 w-4 t-accent-text" />
               )}
               <span>Format / Layanan: {product.fileFormat || 'Excel (.xlsx)'}</span>
             </div>
             <div className="flex items-center gap-2">
-              <CheckCircle2 className="h-4 w-4 text-[#BC3469]" />
+              <CheckCircle2 className="h-4 w-4 t-accent-text" />
               <span>
                 {/website|web|landing/i.test(product.fileFormat || '') ||
                 /website|web|landing/i.test(product.category || '')
@@ -213,7 +213,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
         </div>
 
         {/* Sticky Purchase Footer */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t t-border bg-white px-5 py-4 sm:px-6">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t t-border t-surface px-5 py-4 sm:px-6">
           <div>
             <span className="block text-[10px] font-semibold uppercase tracking-wider opacity-55">
               Harga Template

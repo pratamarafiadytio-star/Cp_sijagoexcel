@@ -107,7 +107,35 @@ export const COLOR_PALETTES: Array<{
       textColor: '#18181B',
     },
   },
+  {
+    id: 'midnight-rose',
+    name: 'Gelap Elegan',
+    theme: {
+      primaryColor: '#E11D48',
+      accentColor: '#FB7185',
+      borderColor: '#334155',
+      backgroundColor: '#0F172A',
+      textColor: '#F8FAFC',
+    },
+  },
 ];
+
+function isDarkHexColor(hex: string): boolean {
+  const cleaned = hex.replace('#', '').trim();
+  const full =
+    cleaned.length === 3
+      ? cleaned
+          .split('')
+          .map((c) => c + c)
+          .join('')
+      : cleaned;
+  if (!/^[0-9a-fA-F]{6}$/.test(full)) return false;
+  const r = parseInt(full.slice(0, 2), 16) / 255;
+  const g = parseInt(full.slice(2, 4), 16) / 255;
+  const b = parseInt(full.slice(4, 6), 16) / 255;
+  const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return lum < 0.35;
+}
 
 export function resolveTheme(theme?: Partial<ThemeSettings>): ThemeSettings {
   return {
@@ -120,6 +148,7 @@ export function applyThemeToDocument(themeInput?: Partial<ThemeSettings>): void 
   const theme = resolveTheme(themeInput);
   const font = FONT_PRESETS.find((f) => f.id === theme.fontPreset) || FONT_PRESETS[0];
   const root = document.documentElement.style;
+  const dark = isDarkHexColor(theme.backgroundColor);
 
   root.setProperty('--font-heading', font.headingFont);
   root.setProperty('--font-body', font.bodyFont);
@@ -129,7 +158,33 @@ export function applyThemeToDocument(themeInput?: Partial<ThemeSettings>): void 
   root.setProperty('--theme-accent', theme.accentColor);
   root.setProperty('--theme-text', theme.textColor);
   root.setProperty(
+    '--theme-surface',
+    dark
+      ? `color-mix(in srgb, ${theme.backgroundColor} 88%, #ffffff)`
+      : `color-mix(in srgb, ${theme.backgroundColor} 35%, #ffffff)`,
+  );
+  root.setProperty(
+    '--theme-surface-glass',
+    dark
+      ? `color-mix(in srgb, ${theme.backgroundColor} 84%, #ffffff)`
+      : `color-mix(in srgb, ${theme.backgroundColor} 35%, rgba(255, 255, 255, 0.94))`,
+  );
+  root.setProperty(
+    '--theme-input-bg',
+    dark
+      ? `color-mix(in srgb, ${theme.backgroundColor} 92%, #000000)`
+      : theme.backgroundColor,
+  );
+  root.setProperty(
     '--theme-soft',
-    `color-mix(in srgb, ${theme.borderColor} 24%, ${theme.backgroundColor})`,
+    dark
+      ? `color-mix(in srgb, ${theme.primaryColor} 22%, ${theme.backgroundColor})`
+      : `color-mix(in srgb, ${theme.borderColor} 28%, ${theme.backgroundColor})`,
+  );
+  root.setProperty(
+    '--theme-grid-bg',
+    theme.showGridLines
+      ? `linear-gradient(to right, color-mix(in srgb, ${theme.borderColor} 55%, transparent) 1px, transparent 1px), linear-gradient(to bottom, color-mix(in srgb, ${theme.borderColor} 55%, transparent) 1px, transparent 1px)`
+      : 'none',
   );
 }

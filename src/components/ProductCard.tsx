@@ -60,7 +60,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   const extraCount = photos.length - visibleThumbs.length;
 
   return (
-    <article className="group relative flex h-full flex-col justify-between overflow-hidden rounded-3xl border t-border bg-white transition-all duration-300 hover:-translate-y-1 soft-plum-shadow">
+    <article className="group relative flex h-full flex-col justify-between overflow-hidden rounded-3xl border t-border t-surface transition-all duration-300 hover:-translate-y-1 soft-plum-shadow">
       {/* Photo Stage + Sub-Photo Strip */}
       {photos.length > 0 ? (
         <div className="border-b t-border t-soft">
@@ -111,7 +111,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           </div>
 
           {photos.length > 1 ? (
-            <div className="flex items-center gap-1.5 border-t t-border bg-white px-3 py-2">
+            <div className="flex items-center gap-1.5 border-t t-border t-surface px-3 py-2">
               {visibleThumbs.map((url, idx) => {
                 const isActive = idx === safeIdx;
                 return (
@@ -121,7 +121,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                     onClick={() => setActivePhotoIdx(idx)}
                     className={`relative h-10 flex-1 overflow-hidden rounded-lg border transition-all ${
                       isActive
-                        ? 'border-[#BC3469] ring-1 ring-[#BC3469]'
+                        ? 'border-[var(--theme-accent)] ring-1 ring-[var(--theme-accent)]'
                         : 't-border opacity-80 hover:opacity-100'
                     }`}
                     title={`Lihat foto ${idx + 1}`}

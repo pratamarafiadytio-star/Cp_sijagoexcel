@@ -167,7 +167,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
   return (
     <div className="space-y-6">
       {/* Header Banner */}
-      <div className="flex flex-col justify-between gap-4 rounded-3xl border t-border bg-white/95 p-5 shadow-sm sm:flex-row sm:items-center sm:p-6">
+      <div className="flex flex-col justify-between gap-4 rounded-3xl border t-border t-surface p-5 shadow-sm sm:flex-row sm:items-center sm:p-6">
         <div className="flex items-start gap-3.5">
           <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl t-soft t-primary-text border t-border">
             <BarChart3 className="h-5 w-5" />
@@ -203,7 +203,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
 
       {/* KPI Summary Cards */}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="rounded-3xl border t-border bg-white/95 p-5 shadow-sm">
+        <div className="rounded-3xl border t-border t-surface p-5 shadow-sm">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-bold uppercase tracking-wider opacity-65">
               Total Views Web
@@ -218,7 +218,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
           <p className="mt-1 text-[11px] opacity-70">Pengunjung unik (per IP)</p>
         </div>
 
-        <div className="rounded-3xl border t-border bg-white/95 p-5 shadow-sm">
+        <div className="rounded-3xl border t-border t-surface p-5 shadow-sm">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-bold uppercase tracking-wider opacity-65">
               Views Template
@@ -233,7 +233,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
           <p className="mt-1 text-[11px] opacity-70">Total template dilihat (IP unik)</p>
         </div>
 
-        <div className="rounded-3xl border t-border bg-white/95 p-5 shadow-sm">
+        <div className="rounded-3xl border t-border t-surface p-5 shadow-sm">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-bold uppercase tracking-wider opacity-65">
               Klik Beli / Detail
@@ -250,7 +250,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
           </p>
         </div>
 
-        <div className="rounded-3xl border t-border bg-white/95 p-5 shadow-sm">
+        <div className="rounded-3xl border t-border t-surface p-5 shadow-sm">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-bold uppercase tracking-wider opacity-65">
               Status Katalog
@@ -268,7 +268,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
       </div>
 
       {/* Per-Template Performance Report */}
-      <div className="rounded-3xl border t-border bg-white/95 p-5 shadow-sm sm:p-6">
+      <div className="rounded-3xl border t-border t-surface p-5 shadow-sm sm:p-6">
         <div className="flex flex-col justify-between gap-3 border-b t-border pb-4 sm:flex-row sm:items-center">
           <div>
             <h3 className="flex items-center gap-2 font-editorial text-lg font-bold t-primary-text">
@@ -409,7 +409,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
       </div>
 
       {/* Quick Shortcuts ordered from most important to least important */}
-      <div className="rounded-3xl border t-border bg-white/95 p-5 shadow-sm sm:p-6">
+      <div className="rounded-3xl border t-border t-surface p-5 shadow-sm sm:p-6">
         <p className="text-[11px] font-bold uppercase tracking-wider opacity-65">
           Akses Cepat Pengelolaan (Urutan Prioritas)
         </p>
@@ -420,7 +420,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
             className="group flex items-center justify-between rounded-2xl border t-border t-bg p-3.5 text-left transition hover:t-soft"
           >
             <div className="flex items-center gap-3">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white t-primary-text shadow-sm">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl t-surface t-primary-text shadow-sm">
                 <ShoppingBag className="h-4 w-4" />
               </span>
               <div>
@@ -437,7 +437,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
             className="group flex items-center justify-between rounded-2xl border t-border t-bg p-3.5 text-left transition hover:t-soft"
           >
             <div className="flex items-center gap-3">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white t-primary-text shadow-sm">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl t-surface t-primary-text shadow-sm">
                 <FileText className="h-4 w-4" />
               </span>
               <div>
@@ -454,7 +454,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
             className="group flex items-center justify-between rounded-2xl border t-border t-bg p-3.5 text-left transition hover:t-soft"
           >
             <div className="flex items-center gap-3">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white t-primary-text shadow-sm">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl t-surface t-primary-text shadow-sm">
                 <Palette className="h-4 w-4" />
               </span>
               <div>
@@ -471,7 +471,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
             className="group flex items-center justify-between rounded-2xl border t-border t-bg p-3.5 text-left transition hover:t-soft"
           >
             <div className="flex items-center gap-3">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white t-primary-text shadow-sm">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl t-surface t-primary-text shadow-sm">
                 <KeyRound className="h-4 w-4" />
               </span>
               <div>

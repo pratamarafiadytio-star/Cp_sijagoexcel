@@ -84,7 +84,7 @@ export const ThemeEditorTab: React.FC<ThemeEditorTabProps> = ({
           <button
             type="button"
             onClick={handleReset}
-            className="inline-flex items-center gap-1.5 rounded-full border t-border bg-white px-4 py-2.5 text-xs font-semibold t-text hover:t-soft"
+            className="inline-flex items-center gap-1.5 rounded-full border t-border t-surface px-4 py-2.5 text-xs font-semibold t-text hover:t-soft"
           >
             <RotateCcw className="h-3.5 w-3.5" />
             <span>Reset Bawaan</span>
@@ -106,7 +106,7 @@ export const ThemeEditorTab: React.FC<ThemeEditorTabProps> = ({
         {/* Left Controls */}
         <div className="lg:col-span-7 space-y-6">
           {/* 1. Font Selector */}
-          <section className="rounded-3xl border t-border bg-white p-6 soft-plum-shadow">
+          <section className="rounded-3xl border t-border t-surface p-6 soft-plum-shadow">
             <div className="flex items-center gap-2.5">
               <span className="flex h-9 w-9 items-center justify-center rounded-xl t-soft t-primary-text border t-border">
                 <Type className="h-4 w-4" />
@@ -161,7 +161,7 @@ export const ThemeEditorTab: React.FC<ThemeEditorTabProps> = ({
           </section>
 
           {/* 2. Color Palettes + Custom Line/Border Color Pickers */}
-          <section className="rounded-3xl border t-border bg-white p-6 soft-plum-shadow">
+          <section className="rounded-3xl border t-border t-surface p-6 soft-plum-shadow">
             <div className="flex items-center gap-2.5">
               <span className="flex h-9 w-9 items-center justify-center rounded-xl t-soft t-primary-text border t-border">
                 <Palette className="h-4 w-4" />

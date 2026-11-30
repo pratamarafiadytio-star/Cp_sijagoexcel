@@ -69,7 +69,7 @@ export const DatabaseSettingsTab: React.FC<DatabaseSettingsTabProps> = ({
 
   return (
     <div className="mx-auto max-w-2xl">
-      <div className="rounded-3xl border t-border bg-white p-6 sm:p-8 soft-plum-shadow">
+      <div className="rounded-3xl border t-border t-surface p-6 sm:p-8 soft-plum-shadow">
         <div className="flex items-start gap-3.5">
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border t-border t-soft t-primary-text">
             <ShieldCheck className="h-5 w-5" />
@@ -117,7 +117,7 @@ export const DatabaseSettingsTab: React.FC<DatabaseSettingsTabProps> = ({
                   onChange={(e) => setNewPin(e.target.value)}
                   placeholder="Ketik password / PIN baru (minimal 4 karakter)..."
                   autoComplete="new-password"
-                  className="w-full rounded-2xl border t-input bg-white px-4 py-2.5 pr-11 text-sm"
+                  className="w-full rounded-2xl border t-input px-4 py-2.5 pr-11 text-sm"
                 />
                 <button
                   type="button"
@@ -141,7 +141,7 @@ export const DatabaseSettingsTab: React.FC<DatabaseSettingsTabProps> = ({
                   onChange={(e) => setConfirmPin(e.target.value)}
                   placeholder="Ketik ulang password / PIN baru..."
                   autoComplete="new-password"
-                  className="w-full rounded-2xl border t-input bg-white px-4 py-2.5 pr-11 text-sm"
+                  className="w-full rounded-2xl border t-input px-4 py-2.5 pr-11 text-sm"
                 />
                 <button
                   type="button"

@@ -144,7 +144,7 @@ export const PageContentEditor: React.FC<PageContentEditorProps> = ({
             className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold transition-all ${
               activeSection === sec.id
                 ? 't-primary-bg text-white shadow-sm'
-                : 'border t-border bg-white t-text opacity-80 hover:t-soft hover:opacity-100'
+                : 'border t-border t-surface t-text opacity-80 hover:t-soft hover:opacity-100'
             }`}
           >
             {sec.icon}
@@ -155,7 +155,7 @@ export const PageContentEditor: React.FC<PageContentEditorProps> = ({
 
       {/* 1. Bagian Pembuka (Hero) */}
       {activeSection === 'hero' ? (
-        <section className="rounded-3xl border t-border bg-white p-6 sm:p-8 soft-plum-shadow">
+        <section className="rounded-3xl border t-border t-surface p-6 sm:p-8 soft-plum-shadow">
           <h3 className="font-editorial text-xl font-bold t-text">
             Bagian Pembuka (Hero) &amp; Ilustrasi Angka
           </h3>
@@ -348,7 +348,7 @@ export const PageContentEditor: React.FC<PageContentEditorProps> = ({
 
       {/* 2. Bagian Etalase */}
       {activeSection === 'showcase' ? (
-        <section className="rounded-3xl border t-border bg-white p-6 sm:p-8 soft-plum-shadow">
+        <section className="rounded-3xl border t-border t-surface p-6 sm:p-8 soft-plum-shadow">
           <h3 className="font-editorial text-xl font-bold t-text">
             Teks Bagian Etalase &amp; Saat Katalog Kosong
           </h3>
@@ -429,7 +429,7 @@ export const PageContentEditor: React.FC<PageContentEditorProps> = ({
 
       {/* 3. Bagian Tentang & Kendala */}
       {activeSection === 'about' ? (
-        <section className="rounded-3xl border t-border bg-white p-6 sm:p-8 soft-plum-shadow">
+        <section className="rounded-3xl border t-border t-surface p-6 sm:p-8 soft-plum-shadow">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h3 className="font-editorial text-xl font-bold t-text">
@@ -580,7 +580,7 @@ export const PageContentEditor: React.FC<PageContentEditorProps> = ({
                       value={point.title}
                       onChange={(e) => handleUpdatePoint(point.id, { title: e.target.value })}
                       placeholder="Judul kendala"
-                      className="w-full rounded-xl border t-input bg-white px-3.5 py-2 text-sm font-semibold"
+                      className="w-full rounded-xl border t-input px-3.5 py-2 text-sm font-semibold"
                     />
                   </div>
                   <div>
@@ -589,7 +589,7 @@ export const PageContentEditor: React.FC<PageContentEditorProps> = ({
                       value={point.description}
                       onChange={(e) => handleUpdatePoint(point.id, { description: e.target.value })}
                       placeholder="Deskripsi solusi singkat"
-                      className="w-full rounded-xl border t-input bg-white px-3.5 py-2 text-xs"
+                      className="w-full rounded-xl border t-input px-3.5 py-2 text-xs"
                     />
                   </div>
                 </div>
@@ -726,7 +726,7 @@ export const PageContentEditor: React.FC<PageContentEditorProps> = ({
           </section>
 
           {/* TikTok & Instagram CP */}
-          <section className="rounded-3xl border t-border bg-white p-6 sm:p-8 soft-plum-shadow">
+          <section className="rounded-3xl border t-border t-surface p-6 sm:p-8 soft-plum-shadow">
             <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
               {/* CP 2: TikTok */}
               <div className="space-y-4 rounded-2xl border t-border t-bg p-4 sm:p-5">
@@ -826,7 +826,7 @@ export const PageContentEditor: React.FC<PageContentEditorProps> = ({
 
       {/* 5. Identitas Brand & Link Checkout Default */}
       {activeSection === 'brand' ? (
-        <section className="rounded-3xl border t-border bg-white p-6 sm:p-8 soft-plum-shadow">
+        <section className="rounded-3xl border t-border t-surface p-6 sm:p-8 soft-plum-shadow">
           <h3 className="font-editorial text-xl font-bold t-text">
             Identitas Brand &amp; Link Default Produk
           </h3>

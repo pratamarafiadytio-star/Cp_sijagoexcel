@@ -230,7 +230,7 @@ export const ProductManager: React.FC<ProductManagerProps> = ({
   return (
     <div className="space-y-6">
       {/* Compact Stats + Primary Actions */}
-      <div className="flex flex-col gap-4 rounded-3xl border t-border bg-white p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6 soft-plum-shadow">
+      <div className="flex flex-col gap-4 rounded-3xl border t-border t-surface p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6 soft-plum-shadow">
         <div className="flex flex-wrap items-center gap-3">
           <div className="rounded-2xl border t-border t-soft px-4 py-2.5">
             <span className="block text-[10px] font-bold uppercase tracking-wider t-primary-text">
@@ -280,7 +280,7 @@ export const ProductManager: React.FC<ProductManagerProps> = ({
       </div>
 
       {/* Product List & Filters */}
-      <div className="rounded-3xl border t-border bg-white p-5 sm:p-6 soft-plum-shadow">
+      <div className="rounded-3xl border t-border t-surface p-5 sm:p-6 soft-plum-shadow">
         <div className="flex flex-col gap-3 border-b t-border pb-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-wrap items-center gap-2">
             {(
@@ -477,7 +477,7 @@ export const ProductManager: React.FC<ProductManagerProps> = ({
                     className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-opacity hover:opacity-85 ${
                       product.isVisible
                         ? 'border t-border t-soft t-primary-text'
-                        : 'border t-border bg-white opacity-75'
+                        : 'border t-border t-surface opacity-75'
                     }`}
                     title={product.isVisible ? 'Sembunyikan dari publik' : 'Tampilkan di publik'}
                   >
@@ -497,7 +497,7 @@ export const ProductManager: React.FC<ProductManagerProps> = ({
                   <button
                     type="button"
                     onClick={() => handleOpenEdit(product)}
-                    className="inline-flex items-center gap-1 rounded-full border t-border bg-white px-3 py-1.5 text-xs font-semibold t-primary-text hover:t-soft"
+                    className="inline-flex items-center gap-1 rounded-full border t-border t-surface px-3 py-1.5 text-xs font-semibold t-primary-text hover:t-soft"
                   >
                     <Edit3 className="h-3.5 w-3.5" />
                     <span>Edit</span>
@@ -506,7 +506,7 @@ export const ProductManager: React.FC<ProductManagerProps> = ({
                   <button
                     type="button"
                     onClick={() => handleDuplicate(product)}
-                    className="inline-flex items-center gap-1 rounded-full border t-border bg-white p-1.5 opacity-75 hover:t-soft hover:t-primary-text hover:opacity-100"
+                    className="inline-flex items-center gap-1 rounded-full border t-border t-surface p-1.5 opacity-75 hover:t-soft hover:t-primary-text hover:opacity-100"
                     title="Duplikat produk"
                   >
                     <Copy className="h-3.5 w-3.5" />
@@ -551,21 +551,21 @@ export const ProductManager: React.FC<ProductManagerProps> = ({
       {/* Delete Confirmation Modal */}
       {deleteTarget ? (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#3E2333]/40 p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-xs"
           onClick={() => setDeleteTarget(null)}
         >
           <div
-            className="w-full max-w-md rounded-3xl border border-[#F4CADA] bg-[#FFFAF9] p-6 shadow-2xl"
+            className="w-full max-w-md rounded-3xl border t-border t-surface p-6 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-red-100 text-red-600">
               <Trash2 className="h-5 w-5" />
             </div>
-            <h4 className="mt-4 font-editorial text-xl font-bold text-[#3E2333]">
+            <h4 className="mt-4 font-editorial text-xl font-bold t-text">
               Hapus produk dari etalase?
             </h4>
-            <p className="mt-2 text-sm text-[#3E2333]/80">
-              Produk <span className="font-semibold text-[#99325A]">{deleteTarget.name}</span> akan
+            <p className="mt-2 text-sm opacity-80">
+              Produk <span className="font-semibold t-primary-text">{deleteTarget.name}</span> akan
               dihapus permanen. Jika hanya ingin menyembunyikan sementara, pakai tombol{' '}
               <span className="font-semibold">Tampil/Sembunyi</span>.
             </p>
@@ -573,7 +573,7 @@ export const ProductManager: React.FC<ProductManagerProps> = ({
               <button
                 type="button"
                 onClick={() => setDeleteTarget(null)}
-                className="rounded-full border border-[#F4CADA] bg-white px-5 py-2.5 text-xs font-semibold text-[#3E2333] hover:bg-[#FFF0F5]"
+                className="rounded-full border t-border t-surface px-5 py-2.5 text-xs font-semibold t-text hover:t-soft"
               >
                 Batal
               </button>

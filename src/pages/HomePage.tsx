@@ -127,7 +127,7 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
   return (
     <div className="min-h-screen t-bg t-text flex flex-col overflow-x-clip">
       {/* Sticky Navbar */}
-      <header className="sticky top-0 z-40 border-b t-border bg-white/95 backdrop-blur-md">
+      <header className="sticky top-0 z-40 border-b t-border t-surface-glass backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-2.5 min-w-0">
             {/* Excel Lovers Logo (tidak ngelink) */}
@@ -228,7 +228,7 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
                 </h1>
 
                 <p
-                  className="animate-fade-up mt-5 max-w-xl text-[15px] leading-[1.7] text-[#4C2F3F] sm:text-[17px]"
+                  className="animate-fade-up mt-5 max-w-xl text-[15px] leading-[1.7] t-text opacity-80 sm:text-[17px]"
                   style={{ animationDelay: '140ms' }}
                 >
                   {settings.heroDescription}
@@ -251,7 +251,7 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
                     href={tiktokHref || primaryContactHref}
                     target={(tiktokHref || primaryContactHref).startsWith('#') ? undefined : '_blank'}
                     rel={(tiktokHref || primaryContactHref).startsWith('#') ? undefined : 'noopener noreferrer'}
-                    className="inline-flex items-center gap-2 rounded-full border t-border bg-white px-6 py-3.5 text-sm font-semibold t-primary-text shadow-2xs transition-all duration-300 hover:-translate-y-0.5"
+                    className="inline-flex items-center gap-2 rounded-full border t-border t-surface px-6 py-3.5 text-sm font-semibold t-primary-text shadow-2xs transition-all duration-300 hover:-translate-y-0.5"
                   >
                     <MessageCircle className="h-4 w-4" />
                     <span>{settings.heroSecondaryCta}</span>
@@ -264,32 +264,32 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
                   className="animate-fade-up mt-9 grid grid-cols-3 gap-3 sm:max-w-lg"
                   style={{ animationDelay: '300ms' }}
                 >
-                  <div className="rounded-2xl border t-border bg-white/95 px-4 py-3 shadow-[0_6px_20px_rgba(62,35,51,0.04)]">
+                  <div className="rounded-2xl border t-border t-surface px-4 py-3 shadow-[0_6px_20px_rgba(62,35,51,0.04)]">
                     <div className="flex items-center gap-1.5">
                       <Award className="h-4 w-4 t-accent-text shrink-0" />
                       <span className="font-editorial text-lg font-bold t-primary-text">
                         {projectsLabel}
                       </span>
                     </div>
-                    <span className="mt-0.5 block text-xs font-medium text-[#5C4150]">
+                    <span className="mt-0.5 block text-xs font-medium t-text opacity-70">
                       Project Selesai
                     </span>
                   </div>
 
-                  <div className="rounded-2xl border t-border bg-white/95 px-4 py-3 shadow-[0_6px_20px_rgba(62,35,51,0.04)]">
+                  <div className="rounded-2xl border t-border t-surface px-4 py-3 shadow-[0_6px_20px_rgba(62,35,51,0.04)]">
                     <span className="block font-editorial text-base font-bold t-primary-text">
                       Olah Data
                     </span>
-                    <span className="mt-0.5 block text-xs font-medium text-[#5C4150]">
+                    <span className="mt-0.5 block text-xs font-medium t-text opacity-70">
                       Excel &amp; Sheets
                     </span>
                   </div>
 
-                  <div className="rounded-2xl border t-border bg-white/95 px-4 py-3 shadow-[0_6px_20px_rgba(62,35,51,0.04)]">
+                  <div className="rounded-2xl border t-border t-surface px-4 py-3 shadow-[0_6px_20px_rgba(62,35,51,0.04)]">
                     <span className="block font-editorial text-base font-bold text-[#0E8A7C]">
                       Website
                     </span>
-                    <span className="mt-0.5 block text-xs font-medium text-[#5C4150]">
+                    <span className="mt-0.5 block text-xs font-medium t-text opacity-70">
                       Profil &amp; Sistem
                     </span>
                   </div>
@@ -327,7 +327,7 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
 
             <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2">
               <ScrollReveal delayMs={60}>
-                <div className="flex h-full flex-col justify-between rounded-3xl border t-border bg-white p-6 sm:p-7 shadow-[0_8px_24px_rgba(62,35,51,0.04)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_12px_28px_rgba(62,35,51,0.07)]">
+                <div className="flex h-full flex-col justify-between rounded-3xl border t-border t-surface p-6 sm:p-7 shadow-[0_8px_24px_rgba(62,35,51,0.04)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_12px_28px_rgba(62,35,51,0.07)]">
                   <div>
                     <div className="flex items-center gap-3.5">
                       <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border t-border t-soft t-primary-text">
@@ -337,13 +337,13 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
                         {settings.serviceSpreadsheetTitle || 'Pengolahan Data & Spreadsheet'}
                       </h3>
                     </div>
-                    <p className="mt-3.5 text-[14.5px] leading-[1.7] text-[#553848]">
+                    <p className="mt-3.5 text-[14.5px] leading-[1.7] t-text opacity-80">
                       {settings.serviceSpreadsheetDesc ||
                         'Catatan kas harian, tracker stok otomatis, dan rekap penjualan bulanan berbasis Excel atau Google Sheets.'}
                     </p>
                   </div>
                   <div className="mt-5 flex items-center justify-between border-t t-border pt-4 text-xs font-semibold">
-                    <span className="inline-flex items-center gap-1.5 text-[#5C4150]">
+                    <span className="inline-flex items-center gap-1.5 t-text opacity-75">
                       <CheckCircle2 className="h-3.5 w-3.5 t-accent-text" />
                       Siap pakai &amp; rapi
                     </span>
@@ -360,7 +360,7 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
               </ScrollReveal>
 
               <ScrollReveal delayMs={130}>
-                <div className="flex h-full flex-col justify-between rounded-3xl border t-border bg-white p-6 sm:p-7 shadow-[0_8px_24px_rgba(62,35,51,0.04)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_12px_28px_rgba(62,35,51,0.07)]">
+                <div className="flex h-full flex-col justify-between rounded-3xl border t-border t-surface p-6 sm:p-7 shadow-[0_8px_24px_rgba(62,35,51,0.04)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_12px_28px_rgba(62,35,51,0.07)]">
                   <div>
                     <div className="flex items-center gap-3.5">
                       <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#0E8A7C] to-[#56A8F5] text-white shadow-xs">
@@ -370,13 +370,13 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
                         {settings.serviceWebsiteTitle || 'Jasa Pembuatan Website'}
                       </h3>
                     </div>
-                    <p className="mt-3.5 text-[14.5px] leading-[1.7] text-[#553848]">
+                    <p className="mt-3.5 text-[14.5px] leading-[1.7] t-text opacity-80">
                       {settings.serviceWebsiteDesc ||
                         'Website profil usaha, etalase katalog, landing page, lengkap dengan panel admin agar mudah dikelola sendiri.'}
                     </p>
                   </div>
                   <div className="mt-5 flex items-center justify-between border-t t-border pt-4 text-xs font-semibold">
-                    <span className="inline-flex items-center gap-1.5 text-[#5C4150]">
+                    <span className="inline-flex items-center gap-1.5 t-text opacity-75">
                       <CheckCircle2 className="h-3.5 w-3.5 text-[#0E8A7C]" />
                       Responsif di HP &amp; laptop
                     </span>
@@ -397,7 +397,7 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
         </section>
 
         {/* 3. Etalase Produk & Jasa */}
-        <section id="etalase" className="bg-white py-14 sm:py-20">
+        <section id="etalase" className="t-surface py-14 sm:py-20">
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
             <ScrollReveal>
               <div className="max-w-xl">
@@ -407,7 +407,7 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
                 <h2 className="mt-2.5 font-editorial text-3xl font-bold tracking-tight t-text sm:text-4xl">
                   {settings.showcaseTitle}
                 </h2>
-                <p className="mt-2.5 max-w-2xl text-[15px] leading-[1.7] text-[#553848] sm:text-base">
+                <p className="mt-2.5 max-w-2xl text-[15px] leading-[1.7] t-text opacity-80 sm:text-base">
                   {settings.showcaseDescription}
                 </p>
               </div>
@@ -429,7 +429,7 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
                             onClick={() => setSelectedCategory(cat)}
                             className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all ${active
                               ? 't-primary-bg text-white shadow-xs'
-                              : 'border t-border bg-white t-text hover:opacity-80'
+                              : 'border t-border t-surface t-text hover:opacity-80'
                               }`}
                           >
                             <span>{cat}</span>
@@ -452,7 +452,7 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
                           value={searchQuery}
                           onChange={(e) => setSearchQuery(e.target.value)}
                           placeholder="Cari produk..."
-                          className="w-full rounded-full border t-border bg-white py-1.5 pl-8 pr-3 text-xs t-text focus:outline-none"
+                          className="w-full rounded-full border t-border t-surface py-1.5 pl-8 pr-3 text-xs t-text focus:outline-none"
                         />
                       </div>
 
@@ -460,7 +460,7 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
                         value={sortBy}
                         onChange={(e) => setSortBy(e.target.value as SortOption)}
                         aria-label="Urutkan produk"
-                        className="rounded-full border t-border bg-white px-3 py-1.5 text-xs font-semibold t-text focus:outline-none"
+                        className="rounded-full border t-border t-surface px-3 py-1.5 text-xs font-semibold t-text focus:outline-none"
                       >
                         <option value="default">Urutan Rekomendasi</option>
                         <option value="price-asc">Harga Termurah</option>
@@ -535,21 +535,21 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
             <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start">
               <div className="lg:col-span-5">
                 <ScrollReveal>
-                  <span className="inline-block rounded-full border t-border bg-white px-3.5 py-1 text-xs font-bold uppercase tracking-wider t-primary-text">
+                  <span className="inline-block rounded-full border t-border t-surface px-3.5 py-1 text-xs font-bold uppercase tracking-wider t-primary-text">
                     {settings.aboutEyebrow}
                   </span>
                   <h2 className="mt-3 font-editorial text-3xl font-bold leading-snug tracking-tight t-text">
                     {settings.aboutTitle}
                   </h2>
-                  <p className="mt-3.5 text-[15px] leading-[1.7] text-[#4C2F3F] sm:text-base">
+                  <p className="mt-3.5 text-[15px] leading-[1.7] t-text opacity-80 sm:text-base">
                     {settings.aboutDescription}
                   </p>
 
-                  <div className="mt-6 rounded-2xl border t-border bg-white p-5 shadow-[0_6px_20px_rgba(62,35,51,0.04)]">
+                  <div className="mt-6 rounded-2xl border t-border t-surface p-5 shadow-[0_6px_20px_rgba(62,35,51,0.04)]">
                     <p className="text-xs font-bold uppercase tracking-wider t-accent-text">
                       Diskusi Kebutuhan Custom
                     </p>
-                    <p className="mt-1.5 text-sm leading-relaxed text-[#553848]">
+                    <p className="mt-1.5 text-sm leading-relaxed t-text opacity-80">
                       Ceritakan kebutuhanmu langsung melalui kontak resmi kami di bawah ini:
                     </p>
                     <div className="mt-4 flex flex-wrap gap-2">
@@ -594,7 +594,7 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
               <div className="lg:col-span-7 grid grid-cols-1 gap-3.5">
                 {visiblePainPoints.map((point, index) => (
                   <ScrollReveal key={point.id} delayMs={index * 70}>
-                    <div className="rounded-2xl border t-border bg-white p-5">
+                    <div className="rounded-2xl border t-border t-surface p-5">
                       <div className="flex items-center gap-2.5">
                         <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md t-accent-bg font-formula text-[11px] font-bold text-white">
                           0{index + 1}
@@ -612,7 +612,7 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
       </main>
 
       {/* 5. Footer — Ultra Clean & Uncrowded (No Redundant Stacking) */}
-      <footer className="border-t t-border bg-white">
+      <footer className="border-t t-border t-surface">
         <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-3">

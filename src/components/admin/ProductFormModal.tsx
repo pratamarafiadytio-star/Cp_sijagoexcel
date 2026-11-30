@@ -287,24 +287,24 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#3E2333]/50 p-3 sm:p-6 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 sm:p-6 backdrop-blur-xs"
       onClick={onClose}
     >
       <div
-        className="flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-3xl border border-[#F4CADA] bg-[#FFFAF9] shadow-2xl"
+        className="flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-3xl border t-border t-bg t-text shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Header */}
-        <div className="flex items-center justify-between border-b border-[#F4CADA] bg-white px-6 py-4">
+        <div className="flex items-center justify-between border-b t-border t-surface px-6 py-4">
           <div className="flex items-center gap-3">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#F4CADA] bg-[#FFF0F5] text-[#BC3469]">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl border t-border t-soft t-accent-text">
               <Sparkles className="h-4 w-4" />
             </span>
             <div>
-              <h2 className="font-editorial text-xl font-bold text-[#3E2333]">
+              <h2 className="font-editorial text-xl font-bold t-text">
                 {editingProduct ? 'Edit Produk Etalase' : 'Tambah Produk Baru'}
               </h2>
-              <p className="text-xs text-[#3E2333]/65">
+              <p className="text-xs opacity-65">
                 Upload foto utama &amp; sub foto produk sebanyak yang dibutuhkan, lalu simpan.
               </p>
             </div>
@@ -315,7 +315,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
               <button
                 type="button"
                 onClick={handleFillExample}
-                className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-[#F4CADA] bg-[#FFF4F8] px-3.5 py-1.5 text-xs font-semibold text-[#99325A] hover:bg-[#F4CADA]/60"
+                className="hidden sm:inline-flex items-center gap-1.5 rounded-full border t-border t-soft px-3.5 py-1.5 text-xs font-semibold t-primary-text hover:opacity-85"
               >
                 <Wand2 className="h-3.5 w-3.5" />
                 Isi Contoh
@@ -324,7 +324,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="rounded-full border border-[#F4CADA] bg-white p-2 text-[#3E2333]/75 hover:bg-[#FFF0F5] hover:text-[#BC3469]"
+              className="rounded-full border t-border t-surface p-2 opacity-75 hover:t-soft hover:t-accent-text hover:opacity-100"
               aria-label="Tutup modal"
             >
               <X className="h-4 w-4" />
@@ -341,13 +341,13 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
               className="lg:col-span-7 space-y-5"
             >
               {/* Foto Utama + Sub Foto Upload Section */}
-              <div className="rounded-2xl border border-[#F4CADA] bg-white p-4 space-y-4">
+              <div className="rounded-2xl border t-border t-surface p-4 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <h3 className="text-xs font-bold uppercase tracking-wide text-[#99325A]">
+                    <h3 className="text-xs font-bold uppercase tracking-wide t-primary-text">
                       Foto Produk &amp; Galeri Sub Foto
                     </h3>
-                    <p className="text-[11px] text-[#3E2333]/65">
+                    <p className="text-[11px] opacity-65">
                       JPG, PNG, WebP (maks. 8 MB per foto). Bebas tambah banyak sub foto.
                     </p>
                   </div>
@@ -361,7 +361,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
 
                 {/* Foto Utama */}
                 <div>
-                  <label className="block text-[11px] font-bold text-[#3E2333]/75 mb-1.5">
+                  <label className="block text-[11px] font-bold opacity-75 mb-1.5">
                     Foto Utama Produk (Cover)
                   </label>
                   <input
@@ -373,14 +373,14 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
                   />
 
                   {form.thumbnailUrl ? (
-                    <div className="flex flex-col gap-3 rounded-2xl border border-[#F4CADA] bg-[#FFF4F8]/60 p-3 sm:flex-row sm:items-center">
+                    <div className="flex flex-col gap-3 rounded-2xl border t-border t-soft p-3 sm:flex-row sm:items-center">
                       <img
                         src={form.thumbnailUrl}
                         alt="Foto utama"
-                        className="h-24 w-36 shrink-0 rounded-xl border border-[#F4CADA] bg-white object-cover"
+                        className="h-24 w-36 shrink-0 rounded-xl border t-border t-surface object-cover"
                       />
                       <div className="flex-1 space-y-2">
-                        <span className="inline-flex items-center gap-1 rounded-full bg-[#99325A] px-2.5 py-0.5 text-[10px] font-semibold text-white">
+                        <span className="inline-flex items-center gap-1 rounded-full t-primary-bg px-2.5 py-0.5 text-[10px] font-semibold text-white">
                           <Star className="h-2.5 w-2.5 fill-white" />
                           Foto Utama
                         </span>
@@ -389,7 +389,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
                             type="button"
                             disabled={uploadingMain}
                             onClick={() => mainFileRef.current?.click()}
-                            className="inline-flex items-center gap-1.5 rounded-full border border-[#F4CADA] bg-white px-3 py-1.5 text-xs font-semibold text-[#99325A] hover:bg-[#FFF0F5]"
+                            className="inline-flex items-center gap-1.5 rounded-full border t-border t-surface px-3 py-1.5 text-xs font-semibold t-primary-text hover:t-soft"
                           >
                             {uploadingMain ? (
                               <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -414,7 +414,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
                       type="button"
                       disabled={uploadingMain}
                       onClick={() => mainFileRef.current?.click()}
-                      className="flex w-full items-center justify-center gap-2.5 rounded-2xl border-2 border-dashed border-[#F4CADA] bg-[#FFFAF9] px-4 py-5 text-xs font-semibold text-[#99325A] transition-colors hover:border-[#BC3469] hover:bg-[#FFF4F8]"
+                      className="flex w-full items-center justify-center gap-2.5 rounded-2xl border-2 border-dashed t-border t-bg px-4 py-5 text-xs font-semibold t-primary-text transition-colors hover:t-soft"
                     >
                       {uploadingMain ? (
                         <Loader2 className="h-4 w-4 animate-spin" />
@@ -431,7 +431,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
                 {/* Sub Foto Produk (Unlimited Multi-upload) */}
                 <div>
                   <div className="flex items-center justify-between mb-2">
-                    <label className="text-[11px] font-bold text-[#3E2333]/75">
+                    <label className="text-[11px] font-bold opacity-75">
                       Sub Foto Produk ({form.galleryUrls.length} foto)
                     </label>
                     <input
@@ -446,7 +446,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
                       type="button"
                       disabled={uploadingGallery}
                       onClick={() => galleryFileRef.current?.click()}
-                      className="inline-flex items-center gap-1.5 rounded-full bg-[#FFF0F5] border border-[#F4CADA] px-3 py-1.5 text-xs font-semibold text-[#99325A] hover:bg-[#F4CADA]/60"
+                      className="inline-flex items-center gap-1.5 rounded-full t-soft border t-border px-3 py-1.5 text-xs font-semibold t-primary-text hover:opacity-85"
                     >
                       {uploadingGallery ? (
                         <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -462,20 +462,20 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
                       {form.galleryUrls.map((url, idx) => (
                         <div
                           key={`${url}-${idx}`}
-                          className="group relative overflow-hidden rounded-xl border border-[#F4CADA] bg-[#FFFAF9]"
+                          className="group relative overflow-hidden rounded-xl border t-border t-bg"
                         >
                           <img
                             src={url}
                             alt={`Sub foto ${idx + 1}`}
                             className="h-24 w-full object-cover"
                           />
-                          <div className="flex items-center justify-between gap-1 border-t border-[#F4CADA]/70 bg-white px-1.5 py-1">
+                          <div className="flex items-center justify-between gap-1 border-t t-border t-surface px-1.5 py-1">
                             <div className="flex items-center gap-0.5">
                               <button
                                 type="button"
                                 disabled={idx === 0}
                                 onClick={() => handleMoveSubPhoto(idx, -1)}
-                                className="rounded p-1 text-[#99325A] hover:bg-[#FFF0F5] disabled:opacity-30"
+                                className="rounded p-1 t-primary-text hover:t-soft disabled:opacity-30"
                                 title="Geser kiri"
                               >
                                 <ArrowLeft className="h-3 w-3" />
@@ -484,7 +484,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
                                 type="button"
                                 disabled={idx === form.galleryUrls.length - 1}
                                 onClick={() => handleMoveSubPhoto(idx, 1)}
-                                className="rounded p-1 text-[#99325A] hover:bg-[#FFF0F5] disabled:opacity-30"
+                                className="rounded p-1 t-primary-text hover:t-soft disabled:opacity-30"
                                 title="Geser kanan"
                               >
                                 <ArrowRight className="h-3 w-3" />
@@ -494,7 +494,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
                               <button
                                 type="button"
                                 onClick={() => handlePromoteSubPhoto(idx)}
-                                className="rounded px-1.5 py-0.5 text-[10px] font-semibold text-[#BC3469] hover:bg-[#FFF0F5]"
+                                className="rounded px-1.5 py-0.5 text-[10px] font-semibold t-accent-text hover:t-soft"
                                 title="Jadikan foto utama"
                               >
                                 Utama
@@ -513,7 +513,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
                       ))}
                     </div>
                   ) : (
-                    <p className="rounded-xl border border-dashed border-[#F4CADA] bg-[#FFFAF9] px-3 py-3 text-center text-[11px] text-[#3E2333]/60">
+                    <p className="rounded-xl border border-dashed t-border t-bg px-3 py-3 text-center text-[11px] opacity-60">
                       Belum ada sub foto. Bisa pilih beberapa foto sekaligus untuk preview isi sheet/dashboard.
                     </p>
                   )}
@@ -521,8 +521,8 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wide text-[#99325A]">
-                  Nama Produk <span className="text-[#BC3469]">*</span>
+                <label className="block text-xs font-bold uppercase tracking-wide t-primary-text">
+                  Nama Produk <span className="t-accent-text">*</span>
                 </label>
                 <input
                   type="text"
@@ -530,44 +530,44 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
                   value={form.name}
                   onChange={(e) => setForm({ ...form, name: e.target.value })}
                   placeholder="Contoh: Template Rekap Kas Harian"
-                  className="mt-1.5 w-full rounded-2xl border border-[#F4CADA] bg-white px-4 py-2.5 text-sm text-[#3E2333] focus:border-[#BC3469] focus:outline-none focus:ring-2 focus:ring-[#F4CADA]"
+                  className="mt-1.5 w-full rounded-2xl border t-input px-4 py-2.5 text-sm"
                 />
               </div>
 
               <div>
                 <div className="flex items-center justify-between">
-                  <label className="block text-xs font-bold uppercase tracking-wide text-[#99325A]">
+                  <label className="block text-xs font-bold uppercase tracking-wide t-primary-text">
                     Deskripsi Singkat
                   </label>
-                  <span className="text-[11px] text-[#3E2333]/50">{form.description.length} karakter</span>
+                  <span className="text-[11px] opacity-55">{form.description.length} karakter</span>
                 </div>
                 <textarea
                   rows={3}
                   value={form.description}
                   onChange={(e) => setForm({ ...form, description: e.target.value })}
                   placeholder="Jelaskan manfaat utama template ini untuk pekerjaan harian..."
-                  className="mt-1.5 w-full rounded-2xl border border-[#F4CADA] bg-white px-4 py-2.5 text-sm text-[#3E2333] focus:border-[#BC3469] focus:outline-none focus:ring-2 focus:ring-[#F4CADA]"
+                  className="mt-1.5 w-full rounded-2xl border t-input px-4 py-2.5 text-sm"
                 />
               </div>
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
                   <div className="flex items-center justify-between">
-                    <label className="block text-xs font-bold uppercase tracking-wide text-[#99325A]">
+                    <label className="block text-xs font-bold uppercase tracking-wide t-primary-text">
                       Harga (Rupiah)
                     </label>
                     {form.priceInput ? (
                       <button
                         type="button"
                         onClick={() => setForm({ ...form, priceInput: '' })}
-                        className="text-[11px] font-semibold text-[#BC3469] hover:underline"
+                        className="text-[11px] font-semibold t-accent-text hover:underline"
                       >
                         Kosongkan
                       </button>
                     ) : null}
                   </div>
                   <div className="relative mt-1.5">
-                    <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-xs font-bold text-[#99325A]">
+                    <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-xs font-bold t-primary-text">
                       Rp
                     </span>
                     <input
@@ -578,10 +578,10 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
                         setForm({ ...form, priceInput: e.target.value.replace(/[^\d]/g, '') })
                       }
                       placeholder="25000 (0 = Gratis)"
-                      className="w-full rounded-2xl border border-[#F4CADA] bg-white py-2.5 pl-10 pr-4 text-sm font-formula text-[#3E2333] placeholder:font-sans focus:border-[#BC3469] focus:outline-none focus:ring-2 focus:ring-[#F4CADA]"
+                      className="w-full rounded-2xl border t-input py-2.5 pl-10 pr-4 text-sm font-formula placeholder:font-sans"
                     />
                   </div>
-                  <p className="mt-1 text-[11px] text-[#3E2333]/65">
+                  <p className="mt-1 text-[11px] opacity-65">
                     {parsedPrice !== null
                       ? `Tampil: ${formatRupiah(parsedPrice)}`
                       : 'Kosongkan jika harga tidak ditampilkan.'}
@@ -590,21 +590,21 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
 
                 <div>
                   <div className="flex items-center justify-between">
-                    <label className="block text-xs font-bold uppercase tracking-wide text-[#99325A]">
-                      Link Produk Lynk.id <span className="text-[#BC3469]">*</span>
+                    <label className="block text-xs font-bold uppercase tracking-wide t-primary-text">
+                      Link Produk <span className="t-accent-text">*</span>
                     </label>
                     <a
                       href={testLinkHref}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-[#BC3469] hover:underline"
+                      className="inline-flex items-center gap-0.5 text-[11px] font-semibold t-accent-text hover:underline"
                     >
                       Tes link
                       <ArrowUpRight className="h-3 w-3" />
                     </a>
                   </div>
                   <div className="relative mt-1.5">
-                    <Link2 className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#99325A]/65" />
+                    <Link2 className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 t-primary-text opacity-65" />
                     <input
                       type="text"
                       required
@@ -628,8 +628,8 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
                           };
                         });
                       }}
-                      placeholder="https://lynk.id/daysheet/pyrexx1d1e4d"
-                      className="w-full rounded-2xl border border-[#F4CADA] bg-white py-2.5 pl-10 pr-4 text-sm text-[#3E2333] focus:border-[#BC3469] focus:outline-none focus:ring-2 focus:ring-[#F4CADA]"
+                      placeholder="https://lynk.id/firdasf01/..."
+                      className="w-full rounded-2xl border t-input py-2.5 pl-10 pr-4 text-sm"
                     />
                   </div>
                 </div>
@@ -638,7 +638,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
               {/* Link Buy Now / Checkout Langsung */}
               <div>
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <label className="block text-xs font-bold uppercase tracking-wide text-[#99325A]">
+                  <label className="block text-xs font-bold uppercase tracking-wide t-primary-text">
                     Link Buy Now / Checkout Langsung
                   </label>
                   <div className="flex items-center gap-3">
@@ -663,7 +663,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
                         href={normalizeExternalUrl(form.checkoutUrl, testLinkHref)}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-[#BC3469] hover:underline"
+                        className="inline-flex items-center gap-0.5 text-[11px] font-semibold t-accent-text hover:underline"
                       >
                         Tes Buy Now
                         <ArrowUpRight className="h-3 w-3" />
@@ -677,18 +677,18 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
                     type="text"
                     value={form.checkoutUrl}
                     onChange={(e) => setForm({ ...form, checkoutUrl: e.target.value })}
-                    placeholder="https://lynk.id/daysheet/pyrexx1d1e4d/checkout"
-                    className="w-full rounded-2xl border border-[#F4CADA] bg-white py-2.5 pl-10 pr-4 text-sm text-[#3E2333] focus:border-[#0E8A7C] focus:outline-none focus:ring-2 focus:ring-[#BAE6FD]"
+                    placeholder="https://lynk.id/firdasf01/.../checkout"
+                    className="w-full rounded-2xl border t-input py-2.5 pl-10 pr-4 text-sm"
                   />
                 </div>
-                <p className="mt-1 text-[11px] text-[#3E2333]/65">
+                <p className="mt-1 text-[11px] opacity-65">
                   Tombol <strong>Buy Now</strong> mengarah ke link ini (otomatis{' '}
                   <span className="font-formula text-[#0E8A7C]">.../checkout</span> jika dikosongkan).
                 </p>
               </div>
 
               {/* Link Demo Interaktif Spreadsheet (Tersembunyi dari API Publik) */}
-              <div className="rounded-2xl border border-[#99E2D8] bg-[#F2FBF9] p-4 space-y-2.5">
+              <div className="rounded-2xl border border-[#99E2D8] bg-[#F2FBF9] p-4 space-y-2.5 text-slate-800">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <label className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-[#0E8A7C]">
                     <FileSpreadsheet className="h-3.5 w-3.5" />
@@ -707,11 +707,11 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
                     value={form.demoUrl}
                     onChange={(e) => setForm({ ...form, demoUrl: e.target.value })}
                     placeholder="https://docs.google.com/spreadsheets/d/.../edit"
-                    className="w-full rounded-2xl border border-[#99E2D8] bg-white py-2.5 pl-10 pr-4 text-sm text-[#3E2333] focus:border-[#0E8A7C] focus:outline-none focus:ring-2 focus:ring-[#BAE6FD]"
+                    className="w-full rounded-2xl border border-[#99E2D8] bg-white py-2.5 pl-10 pr-4 text-sm text-slate-800 focus:border-[#0E8A7C] focus:outline-none focus:ring-2 focus:ring-[#BAE6FD]"
                   />
                 </div>
 
-                <p className="text-[11px] leading-relaxed text-[#3E2333]/80">
+                <p className="text-[11px] leading-relaxed text-slate-700">
                   User bisa langsung coba mengisi spreadsheet di dalam modal tanpa melihat menu{' '}
                   <strong>Home / File / Share</strong> atau tombol salin link. Gunakan{' '}
                   <strong>file salinan khusus demo</strong> (izin <em>Anyone with link → Editor</em> di Google Sheets, dan kunci sheet rumus jika perlu).
@@ -720,7 +720,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wide text-[#99325A]">
+                  <label className="block text-xs font-bold uppercase tracking-wide t-primary-text">
                     Kategori
                   </label>
                   <div className="mt-1.5 flex flex-wrap gap-1.5">
@@ -731,8 +731,8 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
                         onClick={() => setForm({ ...form, category: cat })}
                         className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition-all ${
                           form.category === cat
-                            ? 'bg-[#99325A] text-white'
-                            : 'bg-white text-[#3E2333]/80 border border-[#F4CADA] hover:border-[#BC3469]'
+                            ? 't-primary-bg text-white'
+                            : 't-surface t-text opacity-85 border t-border hover:opacity-100'
                         }`}
                       >
                         {cat}
@@ -744,12 +744,12 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
                     value={form.category}
                     onChange={(e) => setForm({ ...form, category: e.target.value })}
                     placeholder="Atau ketik kategori sendiri"
-                    className="mt-2 w-full rounded-xl border border-[#F4CADA] bg-white px-3.5 py-2 text-xs text-[#3E2333] focus:border-[#BC3469] focus:outline-none"
+                    className="mt-2 w-full rounded-xl border t-input px-3.5 py-2 text-xs"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wide text-[#99325A]">
+                  <label className="block text-xs font-bold uppercase tracking-wide t-primary-text">
                     Format File &amp; Label Sorotan
                   </label>
                   <div className="mt-1.5 flex flex-wrap gap-1.5">
@@ -760,8 +760,8 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
                         onClick={() => setForm({ ...form, fileFormat: fmt })}
                         className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition-all ${
                           form.fileFormat === fmt
-                            ? 'bg-[#3E2333] text-white'
-                            : 'bg-white text-[#3E2333]/80 border border-[#F4CADA]'
+                            ? 't-primary-bg text-white'
+                            : 't-surface t-text opacity-85 border t-border'
                         }`}
                       >
                         {fmt}
@@ -776,8 +776,8 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
                         onClick={() => setForm({ ...form, badge: b })}
                         className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition-all ${
                           form.badge === b
-                            ? 'bg-[#BC3469] text-white'
-                            : 'bg-[#FFF0F5] text-[#3E2333]/80 border border-[#F4CADA]'
+                            ? 't-accent-bg text-white'
+                            : 't-soft t-text opacity-85 border t-border'
                         }`}
                       >
                         {b || 'Tanpa Label'}
@@ -790,9 +790,9 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
                       type="checkbox"
                       checked={form.isVisible}
                       onChange={(e) => setForm({ ...form, isVisible: e.target.checked })}
-                      className="h-4 w-4 accent-[#99325A] rounded"
+                      className="h-4 w-4 accent-[var(--theme-primary)] rounded"
                     />
-                    <span className="text-xs font-semibold text-[#3E2333]">
+                    <span className="text-xs font-semibold t-text">
                       Tampilkan di etalase publik
                     </span>
                   </label>
@@ -802,14 +802,14 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
 
             {/* Live Card Preview */}
             <div className="lg:col-span-5 lg:sticky lg:top-0">
-              <div className="rounded-3xl border border-[#BC3469]/25 bg-[#F4CADA]/45 p-5 excel-grid-pink">
+              <div className="rounded-3xl border t-border t-soft p-5 excel-grid-bg">
                 <div className="mb-3 flex items-center justify-between">
-                  <p className="text-xs font-bold uppercase tracking-wider text-[#99325A]">
+                  <p className="text-xs font-bold uppercase tracking-wider t-primary-text">
                     Pratinjau Kartu Publik
                   </p>
                   <span
                     className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${
-                      form.isVisible ? 'bg-white text-[#99325A]' : 'bg-[#3E2333]/80 text-white'
+                      form.isVisible ? 't-surface t-primary-text' : 'bg-slate-800 text-white'
                     }`}
                   >
                     {form.isVisible ? 'Tampil' : 'Tersembunyi'}
@@ -822,11 +822,11 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
         </div>
 
         {/* Sticky Footer */}
-        <div className="flex items-center justify-end gap-2.5 border-t border-[#F4CADA] bg-white px-6 py-4">
+        <div className="flex items-center justify-end gap-2.5 border-t t-border t-surface px-6 py-4">
           <button
             type="button"
             onClick={onClose}
-            className="rounded-full border border-[#F4CADA] bg-white px-5 py-2.5 text-xs font-semibold text-[#3E2333] hover:bg-[#FFF0F5]"
+            className="rounded-full border t-border t-surface px-5 py-2.5 text-xs font-semibold t-text hover:t-soft"
           >
             Batal
           </button>
@@ -834,7 +834,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
             type="submit"
             form="product-modal-form"
             disabled={saving || uploadingMain || uploadingGallery}
-            className="inline-flex items-center gap-2 rounded-full bg-[#99325A] px-6 py-2.5 text-xs font-semibold text-white shadow-md hover:bg-[#BC3469] disabled:opacity-60"
+            className="inline-flex items-center gap-2 rounded-full t-primary-bg px-6 py-2.5 text-xs font-semibold text-white shadow-md hover:opacity-90 disabled:opacity-60"
           >
             {editingProduct ? <Check className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
             <span>

@@ -123,24 +123,24 @@ export const LynkPullModal: React.FC<LynkPullModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#3E2333]/50 p-3 sm:p-6 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 sm:p-6 backdrop-blur-xs"
       onClick={onClose}
     >
       <div
-        className="flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-3xl border border-[#F4CADA] bg-[#FFFAF9] shadow-2xl"
+        className="flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-3xl border t-border t-bg t-text shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[#F4CADA] bg-white px-6 py-4">
+        <div className="flex items-center justify-between border-b t-border t-surface px-6 py-4">
           <div className="flex items-center gap-3">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#FFF0F5] text-[#BC3469] border border-[#F4CADA]">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl t-soft t-accent-text border t-border">
               <DownloadCloud className="h-4 w-4" />
             </span>
             <div>
-              <h2 className="font-editorial text-xl font-bold text-[#3E2333]">
+              <h2 className="font-editorial text-xl font-bold t-text">
                 Tarik Produk dari Lynk.id
               </h2>
-              <p className="text-xs text-[#3E2333]/65">
+              <p className="text-xs opacity-65">
                 Ambil daftar produk secara otomatis atau tempel langsung dari toko Lynk.id kamu.
               </p>
             </div>
@@ -148,7 +148,7 @@ export const LynkPullModal: React.FC<LynkPullModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-full border border-[#F4CADA] bg-white p-2 text-[#3E2333]/75 hover:bg-[#FFF0F5]"
+            className="rounded-full border t-border t-surface p-2 opacity-75 hover:t-soft hover:opacity-100"
           >
             <X className="h-4 w-4" />
           </button>
@@ -157,16 +157,16 @@ export const LynkPullModal: React.FC<LynkPullModalProps> = ({
         {/* Body */}
         <div className="overflow-y-auto p-6 space-y-5">
           {/* Step 1: Remote Fetch */}
-          <div className="rounded-2xl border border-[#F4CADA] bg-white p-4 sm:p-5">
+          <div className="rounded-2xl border t-border t-surface p-4 sm:p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <label className="text-xs font-bold uppercase tracking-wide text-[#99325A]">
+              <label className="text-xs font-bold uppercase tracking-wide t-primary-text">
                 1. Tarik dari URL Toko Lynk.id
               </label>
               <a
                 href={lynkUrl || defaultLynkUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#BC3469] hover:underline"
+                className="inline-flex items-center gap-1 text-[11px] font-semibold t-accent-text hover:underline"
               >
                 Buka toko di tab baru
                 <ExternalLink className="h-3 w-3" />
@@ -178,13 +178,13 @@ export const LynkPullModal: React.FC<LynkPullModalProps> = ({
                 value={lynkUrl}
                 onChange={(e) => setLynkUrl(e.target.value)}
                 placeholder="https://lynk.id/firdasf01"
-                className="flex-1 rounded-2xl border border-[#F4CADA] bg-[#FFFAF9] px-4 py-2.5 text-sm text-[#3E2333] focus:border-[#BC3469] focus:bg-white focus:outline-none"
+                className="flex-1 rounded-2xl border t-input px-4 py-2.5 text-sm"
               />
               <button
                 type="button"
                 disabled={loading}
                 onClick={handleRemotePull}
-                className="inline-flex items-center justify-center gap-2 rounded-full bg-[#99325A] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#BC3469] disabled:opacity-60"
+                className="inline-flex items-center justify-center gap-2 rounded-full t-primary-bg px-5 py-2.5 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-60"
               >
                 <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
                 <span>{loading ? 'Menarik...' : 'Tarik Otomatis'}</span>
@@ -198,46 +198,46 @@ export const LynkPullModal: React.FC<LynkPullModalProps> = ({
               className={`flex items-start gap-2.5 rounded-2xl border p-3.5 text-xs ${
                 wasBlocked
                   ? 'border-amber-200 bg-amber-50 text-amber-900'
-                  : 'border-[#F4CADA] bg-[#FFF4F8] text-[#3E2333]'
+                  : 't-border t-soft t-text'
               }`}
             >
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#BC3469]" />
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 t-accent-text" />
               <p className="leading-relaxed">{statusMessage}</p>
             </div>
           ) : null}
 
           {/* Step 2: Smart Paste Import */}
-          <div className="rounded-2xl border border-[#F4CADA] bg-white p-4 sm:p-5">
+          <div className="rounded-2xl border t-border t-surface p-4 sm:p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-[#99325A]">
+              <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide t-primary-text">
                 <ClipboardPaste className="h-3.5 w-3.5" />
                 2. Impor Cepat (Tempel Teks / Link / HTML dari Lynk.id)
               </span>
               <button
                 type="button"
                 onClick={handleFillSamplePaste}
-                className="text-[11px] font-semibold text-[#BC3469] hover:underline"
+                className="text-[11px] font-semibold t-accent-text hover:underline"
               >
                 Lihat format contoh
               </button>
             </div>
-            <p className="mt-1 text-xs text-[#3E2333]/70">
+            <p className="mt-1 text-xs opacity-70">
               Bisa tempel langsung hasil copy-paste dari halaman Lynk.id, daftar link produk (1 per baris), atau format{' '}
-              <span className="font-formula text-[#99325A]">Nama | Harga | Link | Deskripsi</span>.
+              <span className="font-formula t-primary-text">Nama | Harga | Link | Deskripsi</span>.
             </p>
             <textarea
               rows={5}
               value={rawText}
               onChange={(e) => setRawText(e.target.value)}
               placeholder={`Contoh:\nTemplate Kas UMKM | 25000 | https://lynk.id/firdasf01/kas-umkm | Catatan uang masuk & keluar harian.\nTracker Stok Toko | 35000 | https://lynk.id/firdasf01/stok-toko | Pantau sisa stok & peringatan restock.`}
-              className="mt-3 w-full rounded-2xl border border-[#F4CADA] bg-[#FFFAF9] p-3.5 text-xs text-[#3E2333] focus:border-[#BC3469] focus:bg-white focus:outline-none"
+              className="mt-3 w-full rounded-2xl border t-input p-3.5 text-xs"
             />
             <div className="mt-3 flex justify-end">
               <button
                 type="button"
                 disabled={loading}
                 onClick={handleParsePaste}
-                className="inline-flex items-center gap-1.5 rounded-full border border-[#99325A]/30 bg-[#FFF4F8] px-5 py-2 text-xs font-semibold text-[#99325A] hover:bg-[#F4CADA]/60"
+                className="inline-flex items-center gap-1.5 rounded-full border t-border t-soft px-5 py-2 text-xs font-semibold t-primary-text hover:opacity-85"
               >
                 <Sparkles className="h-3.5 w-3.5" />
                 <span>Baca &amp; Pratinjau Produk</span>
@@ -247,9 +247,9 @@ export const LynkPullModal: React.FC<LynkPullModalProps> = ({
 
           {/* Parsed Candidates Review */}
           {candidates.length > 0 ? (
-            <div className="rounded-2xl border border-[#BC3469]/30 bg-white p-4 sm:p-5">
-              <div className="flex items-center justify-between border-b border-[#F4CADA]/70 pb-3">
-                <h3 className="font-editorial text-lg font-bold text-[#3E2333]">
+            <div className="rounded-2xl border t-border t-surface p-4 sm:p-5">
+              <div className="flex items-center justify-between border-b t-border pb-3">
+                <h3 className="font-editorial text-lg font-bold t-text">
                   Pratinjau Produk Terbaca ({selectedItems.length}/{candidates.length} dipilih)
                 </h3>
               </div>
@@ -260,8 +260,8 @@ export const LynkPullModal: React.FC<LynkPullModalProps> = ({
                     key={`${item.name}-${idx}`}
                     className={`rounded-2xl border p-3.5 transition-colors ${
                       item.selected
-                        ? 'border-[#BC3469]/40 bg-[#FFF4F8]/60'
-                        : 'border-[#F4CADA]/60 bg-[#FFFAF9] opacity-60'
+                        ? 't-border t-soft'
+                        : 't-border t-bg opacity-60'
                     }`}
                   >
                     <div className="flex items-start gap-3">
@@ -269,29 +269,29 @@ export const LynkPullModal: React.FC<LynkPullModalProps> = ({
                         type="checkbox"
                         checked={item.selected}
                         onChange={() => toggleCandidate(idx)}
-                        className="mt-1 h-4 w-4 accent-[#99325A]"
+                        className="mt-1 h-4 w-4 accent-[var(--theme-primary)]"
                       />
                       <div className="flex-1 grid grid-cols-1 gap-2 sm:grid-cols-12">
                         <input
                           type="text"
                           value={item.name}
                           onChange={(e) => updateCandidate(idx, { name: e.target.value })}
-                          className="sm:col-span-6 rounded-xl border border-[#F4CADA] bg-white px-3 py-1.5 text-xs font-semibold text-[#3E2333]"
+                          className="sm:col-span-6 rounded-xl border t-input px-3 py-1.5 text-xs font-semibold"
                         />
                         <input
                           type="text"
                           value={item.category}
                           onChange={(e) => updateCandidate(idx, { category: e.target.value })}
-                          className="sm:col-span-3 rounded-xl border border-[#F4CADA] bg-white px-3 py-1.5 text-xs text-[#3E2333]"
+                          className="sm:col-span-3 rounded-xl border t-input px-3 py-1.5 text-xs"
                         />
-                        <div className="sm:col-span-3 flex items-center rounded-xl border border-[#F4CADA] bg-white px-3 py-1.5 text-xs font-semibold text-[#BC3469]">
+                        <div className="sm:col-span-3 flex items-center rounded-xl border t-border t-surface px-3 py-1.5 text-xs font-semibold t-accent-text">
                           {item.price !== null ? formatRupiah(item.price) : 'Tanpa harga'}
                         </div>
                         <input
                           type="text"
                           value={item.lynkUrl}
                           onChange={(e) => updateCandidate(idx, { lynkUrl: e.target.value })}
-                          className="sm:col-span-12 rounded-xl border border-[#F4CADA] bg-white px-3 py-1.5 text-[11px] font-formula text-[#99325A]"
+                          className="sm:col-span-12 rounded-xl border t-input px-3 py-1.5 text-[11px] font-formula t-primary-text"
                         />
                       </div>
                     </div>
@@ -303,15 +303,15 @@ export const LynkPullModal: React.FC<LynkPullModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-between border-t border-[#F4CADA] bg-white px-6 py-4">
-          <span className="text-xs text-[#3E2333]/65">
+        <div className="flex items-center justify-between border-t t-border t-surface px-6 py-4">
+          <span className="text-xs opacity-65">
             Produk duplikat dengan nama sama otomatis dilewati.
           </span>
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={onClose}
-              className="rounded-full border border-[#F4CADA] bg-white px-5 py-2 text-xs font-semibold text-[#3E2333] hover:bg-[#FFF0F5]"
+              className="rounded-full border t-border t-surface px-5 py-2 text-xs font-semibold t-text hover:t-soft"
             >
               Tutup
             </button>
@@ -320,7 +320,7 @@ export const LynkPullModal: React.FC<LynkPullModalProps> = ({
                 type="button"
                 disabled={importing}
                 onClick={handleConfirmImport}
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#99325A] px-5 py-2 text-xs font-semibold text-white shadow-sm hover:bg-[#BC3469] disabled:opacity-60"
+                className="inline-flex items-center gap-1.5 rounded-full t-primary-bg px-5 py-2 text-xs font-semibold text-white shadow-sm hover:opacity-90 disabled:opacity-60"
               >
                 <Check className="h-4 w-4" />
                 <span>

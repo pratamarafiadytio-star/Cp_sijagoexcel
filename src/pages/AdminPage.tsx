@@ -31,7 +31,6 @@ import { DatabaseSettingsTab } from '../components/admin/DatabaseSettingsTab';
 import { ThemeEditorTab } from '../components/admin/ThemeEditorTab';
 import { ExcelLoversLogo } from '../components/ExcelLoversLogo';
 import { DaySheetLogo } from '../components/DaySheetLogo';
-import { resolveTheme } from '../utils/theme';
 
 interface AdminPageProps {
   data: PublicSitePayload;
@@ -173,16 +172,10 @@ export const AdminPage: React.FC<AdminPageProps> = ({
     }
   };
 
-  const theme = resolveTheme(data.settings.theme);
-
   if (!isUnlocked) {
     return (
-      <div
-        className={`min-h-screen t-bg t-text flex flex-col items-center justify-center p-4 ${
-          theme.showGridLines ? 'excel-grid-bg' : 'excel-grid-off'
-        }`}
-      >
-        <div className="w-full max-w-md rounded-3xl border t-border bg-white/95 p-7 sm:p-8 soft-plum-shadow backdrop-blur-md">
+      <div className="min-h-screen t-bg t-text excel-grid-bg flex flex-col items-center justify-center p-4">
+        <div className="w-full max-w-md rounded-3xl border t-border t-surface-glass p-7 sm:p-8 soft-plum-shadow backdrop-blur-md">
           <button
             type="button"
             onClick={onNavigateHome}
@@ -257,22 +250,18 @@ export const AdminPage: React.FC<AdminPageProps> = ({
   }
 
   return (
-    <div
-      className={`min-h-screen t-bg t-text flex ${
-        theme.showGridLines ? 'excel-grid-bg' : 'excel-grid-off'
-      }`}
-    >
+    <div className="min-h-screen t-bg t-text excel-grid-bg flex">
       {/* Mobile Sidebar Backdrop */}
       {mobileMenuOpen ? (
         <div
-          className="fixed inset-0 z-40 bg-[#1F1219]/40 backdrop-blur-xs lg:hidden"
+          className="fixed inset-0 z-40 bg-black/40 backdrop-blur-xs lg:hidden"
           onClick={() => setMobileMenuOpen(false)}
         />
       ) : null}
 
       {/* Sticky Left Sidebar (tabs ONLY on the left; pinned to 100vh so footer & logout never sink off-screen) */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex h-screen flex-col border-r t-border bg-white/95 backdrop-blur-md transition-all duration-200 lg:sticky lg:top-0 lg:shrink-0 ${
+        className={`fixed inset-y-0 left-0 z-50 flex h-screen flex-col border-r t-border t-surface-glass backdrop-blur-md transition-all duration-200 lg:sticky lg:top-0 lg:shrink-0 ${
           mobileMenuOpen ? 'translate-x-0 w-72 shadow-2xl' : '-translate-x-full w-72 lg:translate-x-0'
         } ${
           sidebarOpen
@@ -325,7 +314,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                         <span
                           className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl transition-colors ${
                             active
-                              ? 'bg-white t-accent-text shadow-2xs border t-border'
+                              ? 't-surface t-accent-text shadow-2xs border t-border'
                               : 't-soft t-primary-text'
                           }`}
                         >
@@ -358,7 +347,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
         </div>
 
         {/* Always-visible Sticky Sidebar Footer (Owner + View Site + Logout) */}
-        <div className="shrink-0 border-t t-border bg-white p-3.5 space-y-2.5">
+        <div className="shrink-0 border-t t-border t-surface p-3.5 space-y-2.5">
           <div className="flex items-center gap-2.5 rounded-2xl border t-border t-bg px-3 py-2.5">
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full t-soft t-primary-text border t-border">
               <User className="h-4 w-4" />
@@ -376,7 +365,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
             <button
               type="button"
               onClick={onNavigateHome}
-              className="inline-flex items-center justify-center gap-1.5 rounded-xl border t-border bg-white px-2.5 py-2 text-[11px] font-semibold t-primary-text transition-colors hover:opacity-85"
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl border t-border t-surface px-2.5 py-2 text-[11px] font-semibold t-primary-text transition-colors hover:t-soft"
             >
               <ExternalLink className="h-3.5 w-3.5 shrink-0" />
               <span className="truncate">Lihat Web</span>
@@ -385,7 +374,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
             <button
               type="button"
               onClick={handleLogout}
-              className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-[11px] font-semibold text-slate-700 transition-colors hover:bg-red-50 hover:border-red-200 hover:text-red-600"
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl border t-border t-bg px-2.5 py-2 text-[11px] font-semibold t-text opacity-80 transition-colors hover:bg-red-50 hover:border-red-200 hover:text-red-600 hover:opacity-100"
               title="Keluar & kunci panel admin"
             >
               <LogOut className="h-3.5 w-3.5 shrink-0" />
@@ -398,13 +387,13 @@ export const AdminPage: React.FC<AdminPageProps> = ({
       {/* Main Content Area */}
       <div className="flex flex-1 flex-col min-w-0">
         {/* Clean Single-Row Top Header (No duplicate horizontal tabs!) */}
-        <header className="sticky top-0 z-30 border-b t-border bg-white/90 backdrop-blur-md">
+        <header className="sticky top-0 z-30 border-b t-border t-surface-glass backdrop-blur-md">
           <div className="flex h-16 items-center justify-between gap-3 px-4 sm:px-6">
             <div className="flex items-center gap-3 min-w-0">
               <button
                 type="button"
                 onClick={handleToggleMenu}
-                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border t-border bg-white t-primary-text shadow-2xs transition-colors hover:opacity-85"
+                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border t-border t-surface t-primary-text shadow-2xs transition-colors hover:t-soft"
                 title="Buka / tutup menu samping"
                 aria-label="Toggle menu navigasi"
               >
@@ -446,7 +435,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
               <button
                 type="button"
                 onClick={onNavigateHome}
-                className="inline-flex items-center gap-1.5 rounded-full border t-border bg-white px-3.5 py-1.5 text-xs font-semibold t-primary-text transition-colors hover:opacity-85"
+                className="inline-flex items-center gap-1.5 rounded-full border t-border t-surface px-3.5 py-1.5 text-xs font-semibold t-primary-text transition-colors hover:t-soft"
               >
                 <ArrowLeft className="h-3.5 w-3.5" />
                 <span className="hidden sm:inline">Lihat Website</span>
@@ -455,7 +444,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
               <button
                 type="button"
                 onClick={handleLogout}
-                className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-red-50 hover:border-red-200 hover:text-red-600"
+                className="inline-flex items-center gap-1.5 rounded-full border t-border t-surface px-3.5 py-1.5 text-xs font-semibold t-text opacity-80 transition-colors hover:bg-red-50 hover:border-red-200 hover:text-red-600 hover:opacity-100"
                 title="Kunci panel admin"
               >
                 <LogOut className="h-3.5 w-3.5" />

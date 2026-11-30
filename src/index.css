@@ -8,11 +8,16 @@
 
     --theme-bg: #FFFAF9;
     --theme-surface: #FFFFFF;
+    --theme-surface-glass: rgba(255, 255, 255, 0.94);
+    --theme-input-bg: #FFFAF9;
     --theme-soft: #FFF4F8;
     --theme-border: #F4CADA;
     --theme-accent: #BC3469;
     --theme-primary: #99325A;
     --theme-text: #3E2333;
+    --theme-grid-bg:
+      linear-gradient(to right, color-mix(in srgb, #F4CADA 55%, transparent) 1px, transparent 1px),
+      linear-gradient(to bottom, color-mix(in srgb, #F4CADA 55%, transparent) 1px, transparent 1px);
     --theme-grid-opacity: 0.05;
   }
 
@@ -71,15 +76,23 @@
   color: var(--theme-text);
 }
 
+.t-surface {
+  background-color: var(--theme-surface);
+}
+
+.t-surface-glass {
+  background-color: var(--theme-surface-glass);
+}
+
 .t-input {
   border-color: var(--theme-border);
-  background-color: var(--theme-bg);
+  background-color: var(--theme-input-bg);
   color: var(--theme-text);
 }
 
 .t-input:focus {
   border-color: var(--theme-accent);
-  background-color: #ffffff;
+  background-color: var(--theme-surface);
   outline: none;
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--theme-border) 70%, transparent);
 }
@@ -91,15 +104,13 @@
 
 .t-active-nav {
   border-color: var(--theme-border);
-  background: linear-gradient(to right, var(--theme-soft), #ffffff);
+  background: linear-gradient(to right, var(--theme-soft), var(--theme-surface));
   color: var(--theme-primary);
 }
 
 /* Motif kisi spreadsheet lembut yang mengikuti warna garis tema */
 .excel-grid-bg {
-  background-image:
-    linear-gradient(to right, color-mix(in srgb, var(--theme-border) 55%, transparent) 1px, transparent 1px),
-    linear-gradient(to bottom, color-mix(in srgb, var(--theme-border) 55%, transparent) 1px, transparent 1px);
+  background-image: var(--theme-grid-bg);
   background-size: 32px 32px;
 }
 
