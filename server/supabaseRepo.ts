@@ -56,6 +56,9 @@ function mapSettingsFromRow(row: Record<string, unknown>, fallback: SiteSettings
     tiktokUrl: String(row.tiktok_url ?? fallback.tiktokUrl),
     whatsappLabel: row.whatsapp_label ? String(row.whatsapp_label) : fallback.whatsappLabel,
     whatsappUrl: row.whatsapp_url ? String(row.whatsapp_url) : '',
+    whatsappGreeting: row.whatsapp_greeting
+      ? String(row.whatsapp_greeting)
+      : fallback.whatsappGreeting,
     instagramHandle: row.instagram_handle ? String(row.instagram_handle) : fallback.instagramHandle,
     instagramUrl: row.instagram_url ? String(row.instagram_url) : '',
     lynkUsername: String(row.lynk_username ?? fallback.lynkUsername),
@@ -111,6 +114,8 @@ function mapSettingsToRow(s: Partial<SiteSettings>): Record<string, unknown> {
   if (s.tiktokUrl !== undefined) row.tiktok_url = s.tiktokUrl;
   if (s.whatsappLabel !== undefined) row.whatsapp_label = s.whatsappLabel;
   if (s.whatsappUrl !== undefined) row.whatsapp_url = sanitizeWhatsAppUrl(s.whatsappUrl);
+  if (s.whatsappGreeting !== undefined) row.whatsapp_greeting = s.whatsappGreeting;
+  if (s.whatsappGreeting !== undefined) row.whatsapp_greeting = s.whatsappGreeting;
   if (s.instagramHandle !== undefined) row.instagram_handle = s.instagramHandle;
   if (s.instagramUrl !== undefined) row.instagram_url = s.instagramUrl;
   if (s.lynkUsername !== undefined) row.lynk_username = s.lynkUsername;

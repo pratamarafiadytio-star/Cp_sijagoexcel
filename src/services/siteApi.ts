@@ -207,6 +207,7 @@ export const FALLBACK_PAYLOAD: PublicSitePayload = {
     tiktokUrl: 'https://www.tiktok.com/',
     whatsappLabel: 'WhatsApp Admin',
     whatsappUrl: '',
+    whatsappGreeting: 'Halo! Saya mau tanya seputar template & layanan website di sini.',
     instagramHandle: '@akunmu',
     instagramUrl: 'https://www.instagram.com/',
     lynkUsername: 'toko',

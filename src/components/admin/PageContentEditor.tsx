@@ -5,6 +5,7 @@ import {
   Layout,
   Link as LinkIcon,
   Loader2,
+  MessageCircle,
   MessageSquareHeart,
   Plus,
   Save,
@@ -22,6 +23,7 @@ import {
   updateSiteSettings,
   uploadProductImages,
 } from '../../services/siteApi';
+import { WhatsAppIcon } from '../SocialIcons';
 
 interface PageContentEditorProps {
   settings: SiteSettings;
@@ -31,7 +33,7 @@ interface PageContentEditorProps {
   onAuthExpired: () => void;
 }
 
-type ContentSection = 'hero' | 'showcase' | 'about' | 'brand';
+type ContentSection = 'hero' | 'showcase' | 'about' | 'whatsapp' | 'brand';
 
 export const PageContentEditor: React.FC<PageContentEditorProps> = ({
   settings,
@@ -104,7 +106,8 @@ export const PageContentEditor: React.FC<PageContentEditorProps> = ({
     { id: 'hero', label: 'Pembuka (Hero)', icon: <Layout className="h-3.5 w-3.5" /> },
     { id: 'showcase', label: 'Etalase & Katalog', icon: <ShoppingBag className="h-3.5 w-3.5" /> },
     { id: 'about', label: 'Tentang & Kendala', icon: <MessageSquareHeart className="h-3.5 w-3.5" /> },
-    { id: 'brand', label: 'Kontak WA, Brand & Footer', icon: <LinkIcon className="h-3.5 w-3.5" /> },
+    { id: 'whatsapp', label: 'WhatsApp Mengambang', icon: <MessageCircle className="h-3.5 w-3.5" /> },
+    { id: 'brand', label: 'Brand, Sosmed & Footer', icon: <LinkIcon className="h-3.5 w-3.5" /> },
   ];
 
   return (
@@ -596,14 +599,139 @@ export const PageContentEditor: React.FC<PageContentEditorProps> = ({
         </section>
       ) : null}
 
-      {/* 4. Identitas Brand, Link Sosial (WA, TikTok, IG, Lynk.id) & Footer */}
+      {/* 4. WhatsApp Mengambang & Kata-Kata Awal */}
+      {activeSection === 'whatsapp' ? (
+        <section className="rounded-3xl border border-[#A7F3D0] bg-white p-6 sm:p-8 soft-plum-shadow">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#ECFDF5] px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-[#047857]">
+                <WhatsAppIcon className="h-3.5 w-3.5" />
+                Widget Chat Mengambang
+              </span>
+              <h3 className="mt-2 font-editorial text-xl font-bold text-[#3E2333]">
+                Nomor WhatsApp &amp; Kata-Kata Awal
+              </h3>
+              <p className="mt-1 text-xs text-[#3E2333]/75">
+                Isi nomor WA di bawah agar widget chat WhatsApp muncul mengambang di pojok kanan bawah halaman publik. Kosongkan nomor jika ingin disembunyikan.
+              </p>
+            </div>
+
+            {resolveWhatsAppUrl(form.whatsappUrl, form.whatsappGreeting) ? (
+              <a
+                href={resolveWhatsAppUrl(form.whatsappUrl, form.whatsappGreeting)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#128C7E] px-4 py-2 text-xs font-semibold text-white shadow-xs hover:bg-[#0E7468]"
+              >
+                <WhatsAppIcon className="h-3.5 w-3.5" />
+                <span>Tes Chat WA</span>
+                <ExternalLink className="h-3 w-3" />
+              </a>
+            ) : null}
+          </div>
+
+          <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
+            <div className="lg:col-span-7 space-y-4">
+              <div>
+                <label className="text-xs font-bold uppercase tracking-wide text-[#065F46]">
+                  Nomor / Link WhatsApp
+                </label>
+                <input
+                  type="text"
+                  value={form.whatsappUrl || ''}
+                  onChange={(e) => setForm({ ...form, whatsappUrl: e.target.value })}
+                  placeholder="Contoh: 081234567890 atau 6281234567890"
+                  className="mt-1.5 w-full rounded-2xl border border-[#A7F3D0] bg-[#F0FDF4]/60 px-4 py-2.5 text-sm text-[#3E2333] focus:border-[#128C7E] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#A7F3D0]"
+                />
+                {resolveWhatsAppUrl(form.whatsappUrl) ? (
+                  <p className="mt-1.5 truncate text-[11px] font-medium text-[#047857]">
+                    Link aktif: <span className="font-mono">{resolveWhatsAppUrl(form.whatsappUrl)}</span>
+                  </p>
+                ) : (
+                  <p className="mt-1.5 text-[11px] text-amber-700">
+                    Nomor WA masih kosong — tombol mengambang belum ditampilkan di web publik sampai diisi.
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <label className="text-xs font-bold uppercase tracking-wide text-[#065F46]">
+                  Nama / Label Admin di Widget
+                </label>
+                <input
+                  type="text"
+                  value={form.whatsappLabel || ''}
+                  onChange={(e) => setForm({ ...form, whatsappLabel: e.target.value })}
+                  placeholder="WhatsApp Admin"
+                  className="mt-1.5 w-full rounded-2xl border border-[#A7F3D0] bg-[#F0FDF4]/60 px-4 py-2.5 text-sm text-[#3E2333] focus:border-[#128C7E] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#A7F3D0]"
+                />
+              </div>
+
+              <div>
+                <label className="text-xs font-bold uppercase tracking-wide text-[#065F46]">
+                  Kata-Kata Awal / Pesan Pembuka Otomatis
+                </label>
+                <textarea
+                  rows={3}
+                  value={form.whatsappGreeting || ''}
+                  onChange={(e) => setForm({ ...form, whatsappGreeting: e.target.value })}
+                  placeholder="Halo! Saya mau tanya seputar template & layanan website di sini."
+                  className="mt-1.5 w-full rounded-2xl border border-[#A7F3D0] bg-[#F0FDF4]/60 px-4 py-2.5 text-sm text-[#3E2333] focus:border-[#128C7E] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#A7F3D0]"
+                />
+                <p className="mt-1 text-[11px] text-[#3E2333]/65">
+                  Tampil di gelembung sapaan widget WA dan otomatis terisi ke pesan chat saat pengunjung menekan kirim.
+                </p>
+              </div>
+            </div>
+
+            {/* Live Card Preview */}
+            <div className="lg:col-span-5 flex flex-col justify-center rounded-3xl border border-slate-200 bg-slate-50/80 p-5">
+              <p className="mb-3 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                Pratinjau Tampilan Widget
+              </p>
+              <div className="overflow-hidden rounded-2xl border border-[#A7F3D0] bg-white shadow-lg">
+                <div className="flex items-center gap-2.5 bg-gradient-to-r from-[#075E54] to-[#128C7E] px-3.5 py-2.5 text-white">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/15">
+                    <WhatsAppIcon className="h-4 w-4 text-white" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="truncate text-xs font-bold">
+                      {form.whatsappLabel?.trim() || 'WhatsApp Admin'}
+                    </p>
+                    <p className="text-[10px] text-emerald-100">Online • Konsultasi cepat</p>
+                  </div>
+                </div>
+                <div className="bg-[#ECE6DC] p-3">
+                  <div className="rounded-xl rounded-tl-xs bg-white p-2.5 text-[11px] leading-relaxed text-slate-700 shadow-2xs">
+                    <p className="font-bold text-[#0E8A7C] text-[10px] mb-0.5">
+                      {form.brandName || 'Excel Lovers'}
+                    </p>
+                    <p className="whitespace-pre-line">
+                      {form.whatsappGreeting?.trim() ||
+                        'Halo! Saya mau tanya seputar template & layanan website di sini.'}
+                    </p>
+                  </div>
+                </div>
+                <div className="bg-white px-3 py-2.5">
+                  <div className="flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-[#25D366] to-[#128C7E] py-2 text-[11px] font-bold text-white">
+                    <WhatsAppIcon className="h-3.5 w-3.5" />
+                    <span>Kirim ke WhatsApp</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      ) : null}
+
+      {/* 5. Identitas Brand, Sosmed & Footer */}
       {activeSection === 'brand' ? (
         <section className="rounded-3xl border border-[#F4CADA] bg-white p-6 sm:p-8 soft-plum-shadow">
           <h3 className="font-editorial text-xl font-bold text-[#3E2333]">
-            Identitas Brand, WhatsApp, TikTok, Instagram &amp; Footer
+            Identitas Brand, TikTok, Instagram &amp; Footer
           </h3>
           <p className="mt-1 text-xs text-[#3E2333]/70">
-            Atur tautan WhatsApp, TikTok, Instagram, dan Lynk.id yang tampil di bagian bawah halaman publik.
+            Atur tautan TikTok, Instagram, Lynk.id, dan teks footer di bagian bawah halaman publik.
           </p>
 
           <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -630,63 +758,6 @@ export const PageContentEditor: React.FC<PageContentEditorProps> = ({
               />
             </div>
 
-            {/* WhatsApp Mengambang & Kontak */}
-            <div className="sm:col-span-2 rounded-2xl border border-[#A7F3D0] bg-[#ECFDF5]/60 p-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <span className="text-xs font-bold uppercase tracking-wide text-[#047857]">
-                    Tombol WhatsApp Mengambang (Web Publik)
-                  </span>
-                  <p className="mt-0.5 text-[11px] text-[#065F46]/80">
-                    Isi cukup nomor WA (contoh: <code className="rounded bg-white px-1 py-0.5 font-mono">081234567890</code> atau <code className="rounded bg-white px-1 py-0.5 font-mono">6281234567890</code>) atau link <code className="rounded bg-white px-1 py-0.5 font-mono">https://wa.me/...</code>. Otomatis tampil mengambang di pojok kanan bawah halaman publik, atau kosongkan untuk menyembunyikan.
-                  </p>
-                </div>
-                {resolveWhatsAppUrl(form.whatsappUrl) ? (
-                  <a
-                    href={resolveWhatsAppUrl(form.whatsappUrl)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#128C7E] px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-[#0E7468]"
-                  >
-                    <span>Tes Chat WA</span>
-                    <ExternalLink className="h-3 w-3" />
-                  </a>
-                ) : null}
-              </div>
-
-              <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div>
-                  <label className="text-xs font-bold uppercase tracking-wide text-[#065F46]">
-                    Label Tombol WhatsApp
-                  </label>
-                  <input
-                    type="text"
-                    value={form.whatsappLabel || ''}
-                    onChange={(e) => setForm({ ...form, whatsappLabel: e.target.value })}
-                    placeholder="Chat WhatsApp"
-                    className="mt-1.5 w-full rounded-xl border border-[#A7F3D0] bg-white px-3.5 py-2 text-sm text-[#3E2333] focus:border-[#128C7E] focus:outline-none focus:ring-2 focus:ring-[#A7F3D0]"
-                  />
-                </div>
-                <div>
-                  <label className="text-xs font-bold uppercase tracking-wide text-[#065F46]">
-                    Nomor / Link WhatsApp
-                  </label>
-                  <input
-                    type="text"
-                    value={form.whatsappUrl || ''}
-                    onChange={(e) => setForm({ ...form, whatsappUrl: e.target.value })}
-                    placeholder="081234567890 atau https://wa.me/6281234567890"
-                    className="mt-1.5 w-full rounded-xl border border-[#A7F3D0] bg-white px-3.5 py-2 text-sm text-[#3E2333] focus:border-[#128C7E] focus:outline-none focus:ring-2 focus:ring-[#A7F3D0]"
-                  />
-                  {resolveWhatsAppUrl(form.whatsappUrl) ? (
-                    <p className="mt-1 truncate text-[11px] text-[#047857]">
-                      Link aktif: <span className="font-mono">{resolveWhatsAppUrl(form.whatsappUrl)}</span>
-                    </p>
-                  ) : null}
-                </div>
-              </div>
-            </div>
-
             {/* TikTok */}
             <div>
               <label className="text-xs font-bold uppercase tracking-wide text-[#99325A]">
@@ -696,7 +767,7 @@ export const PageContentEditor: React.FC<PageContentEditorProps> = ({
                 type="text"
                 value={form.tiktokHandle}
                 onChange={(e) => setForm({ ...form, tiktokHandle: e.target.value })}
-                placeholder="@rings016"
+                placeholder="@akunmu"
                 className={inputClass}
               />
             </div>

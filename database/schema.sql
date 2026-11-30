@@ -31,6 +31,7 @@ create table if not exists public.site_settings (
   tiktok_url text not null default 'https://www.tiktok.com/',
   whatsapp_label text not null default 'WhatsApp',
   whatsapp_url text not null default '',
+  whatsapp_greeting text not null default 'Halo! Saya mau tanya seputar template & layanan website di sini.',
   instagram_handle text not null default '@akunmu',
   instagram_url text not null default 'https://www.instagram.com/',
   lynk_username text not null default 'toko',
@@ -90,7 +91,8 @@ alter table public.site_settings add column if not exists hero_metric_growth tex
 alter table public.site_settings add column if not exists hero_video_url text not null default '';
 alter table public.site_settings add column if not exists empty_state_cta text not null default 'Buka Toko di Lynk.id';
 alter table public.site_settings add column if not exists whatsapp_label text not null default 'WhatsApp';
-alter table public.site_settings add column if not exists whatsapp_url text not null default 'https://wa.me/6281234567890';
+alter table public.site_settings add column if not exists whatsapp_url text not null default '';
+alter table public.site_settings add column if not exists whatsapp_greeting text not null default 'Halo! Saya mau tanya seputar template & layanan website di sini.';
 alter table public.site_settings add column if not exists instagram_handle text not null default '@sijagoexcel';
 alter table public.site_settings add column if not exists instagram_url text not null default 'https://www.instagram.com/';
 alter table public.site_settings add column if not exists projects_count_label text not null default '150+';
@@ -337,6 +339,7 @@ begin
     tiktok_url = coalesce(p_settings->>'tiktokUrl', tiktok_url),
     whatsapp_label = coalesce(p_settings->>'whatsappLabel', whatsapp_label),
     whatsapp_url = coalesce(p_settings->>'whatsappUrl', whatsapp_url),
+    whatsapp_greeting = coalesce(p_settings->>'whatsappGreeting', whatsapp_greeting),
     instagram_handle = coalesce(p_settings->>'instagramHandle', instagram_handle),
     instagram_url = coalesce(p_settings->>'instagramUrl', instagram_url),
     lynk_username = coalesce(p_settings->>'lynkUsername', lynk_username),

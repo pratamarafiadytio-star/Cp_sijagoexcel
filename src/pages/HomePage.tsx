@@ -95,7 +95,8 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
   const lynkHref = normalizeExternalUrl(settings.lynkUrl, 'https://lynk.id');
   const whatsappHref = resolveWhatsAppUrl(
     settings.whatsappUrl,
-    `Halo ${settings.brandName || 'Excel Lovers'}, saya ingin konsultasi seputar template & layanannya.`,
+    settings.whatsappGreeting?.trim() ||
+      `Halo ${settings.brandName || 'Excel Lovers'}, saya ingin konsultasi seputar template & layanannya.`,
   );
   const instagramHref = settings.instagramUrl?.trim()
     ? normalizeExternalUrl(settings.instagramUrl, 'https://www.instagram.com/')
@@ -664,10 +665,11 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
         onClose={() => setDemoProduct(null)}
       />
 
-      {/* Floating WhatsApp Chat Button */}
+      {/* Floating WhatsApp Chat Widget */}
       <FloatingWhatsApp
         whatsappUrl={settings.whatsappUrl}
         label={settings.whatsappLabel}
+        greeting={settings.whatsappGreeting}
         brandName={settings.brandName}
         hidden={Boolean(activeProduct || demoProduct)}
       />

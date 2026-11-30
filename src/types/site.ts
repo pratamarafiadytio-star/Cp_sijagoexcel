@@ -36,6 +36,7 @@ export interface SiteSettings {
   tiktokUrl: string;
   whatsappLabel?: string;
   whatsappUrl?: string;
+  whatsappGreeting?: string;
   instagramHandle?: string;
   instagramUrl?: string;
   lynkUsername: string;
