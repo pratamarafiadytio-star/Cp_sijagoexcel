@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowDown,
   ArrowUp,
@@ -28,6 +28,7 @@ import {
 } from '../../services/siteApi';
 import { ProductFormModal } from './ProductFormModal';
 import { LynkPullModal } from './LynkPullModal';
+import { PaginationControls, paginateItems } from '../PaginationControls';
 
 interface ProductManagerProps {
   products: Product[];
@@ -39,6 +40,7 @@ interface ProductManagerProps {
 }
 
 type VisibilityFilter = 'all' | 'visible' | 'hidden';
+const ADMIN_PRODUCTS_PAGE_SIZE = 8;
 
 export const ProductManager: React.FC<ProductManagerProps> = ({
   products,
@@ -51,6 +53,7 @@ export const ProductManager: React.FC<ProductManagerProps> = ({
   const [listSearch, setListSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<VisibilityFilter>('all');
   const [categoryFilter, setCategoryFilter] = useState<string>('Semua');
+  const [currentPage, setCurrentPage] = useState(1);
   const [modalOpen, setModalOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [pullModalOpen, setPullModalOpen] = useState(false);
@@ -84,6 +87,19 @@ export const ProductManager: React.FC<ProductManagerProps> = ({
       );
     });
   }, [products, listSearch, statusFilter, categoryFilter]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [listSearch, statusFilter, categoryFilter]);
+
+  const {
+    safePage,
+    startIndex,
+    pageItems: paginatedProducts,
+  } = useMemo(
+    () => paginateItems(filteredProducts, currentPage, ADMIN_PRODUCTS_PAGE_SIZE),
+    [filteredProducts, currentPage],
+  );
 
   const handleError = (err: unknown, fallback: string) => {
     if (err instanceof UnauthorizedError) {
@@ -347,12 +363,15 @@ export const ProductManager: React.FC<ProductManagerProps> = ({
             </p>
           </div>
         ) : (
-          <div className="mt-4 divide-y divide-[var(--theme-border)]/60">
-            {filteredProducts.map((product, index) => (
-              <div
-                key={product.id}
-                className="flex flex-col gap-4 py-4 transition-colors sm:flex-row sm:items-center sm:justify-between"
-              >
+          <>
+            <div className="mt-4 divide-y divide-[var(--theme-border)]/60">
+              {paginatedProducts.map((product, localIndex) => {
+                const index = startIndex + localIndex;
+                return (
+                <div
+                  key={product.id}
+                  className="flex flex-col gap-4 py-4 transition-colors sm:flex-row sm:items-center sm:justify-between"
+                >
                 <div className="flex items-start gap-3.5 min-w-0">
                   {!isFiltered ? (
                     <div className="flex flex-col gap-1 pt-0.5 shrink-0">
@@ -522,8 +541,18 @@ export const ProductManager: React.FC<ProductManagerProps> = ({
                   </button>
                 </div>
               </div>
-            ))}
-          </div>
+                );
+              })}
+            </div>
+
+            <PaginationControls
+              currentPage={safePage}
+              totalItems={filteredProducts.length}
+              pageSize={ADMIN_PRODUCTS_PAGE_SIZE}
+              itemLabel="produk"
+              onPageChange={setCurrentPage}
+            />
+          </>
         )}
       </div>
 

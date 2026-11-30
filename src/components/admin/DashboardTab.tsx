@@ -20,8 +20,10 @@ import {
   formatRupiah,
   UnauthorizedError,
 } from '../../services/siteApi';
+import { PaginationControls, paginateItems } from '../PaginationControls';
 
 export type AdminDashboardTargetTab = 'products' | 'content' | 'theme' | 'database';
+const DASHBOARD_PAGE_SIZE = 8;
 
 interface DashboardTabProps {
   products: Product[];
@@ -52,6 +54,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [sortBy, setSortBy] = useState<'clicks' | 'views' | 'order'>('clicks');
+  const [currentPage, setCurrentPage] = useState(1);
 
   const loadAnalytics = useCallback(
     async (isManual = false) => {
@@ -133,6 +136,15 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
 
     return list;
   }, [products, productMetricsMap, sortBy]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [sortBy]);
+
+  const { safePage, pageItems: paginatedRows } = useMemo(
+    () => paginateItems(rows, currentPage, DASHBOARD_PAGE_SIZE),
+    [rows, currentPage],
+  );
 
   const maxMetric = useMemo(() => {
     let highest = 1;
@@ -317,19 +329,20 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
             </p>
           </div>
         ) : (
-          <div className="mt-4 overflow-x-auto">
-            <table className="w-full min-w-[640px] text-left">
-              <thead>
-                <tr className="border-b t-border text-[11px] font-bold uppercase tracking-wider opacity-65">
-                  <th className="py-2.5 pr-4">Template</th>
-                  <th className="px-3 py-2.5 text-right">Views (IP Unik)</th>
-                  <th className="px-3 py-2.5 text-right">Klik (IP Unik)</th>
-                  <th className="px-3 py-2.5 text-right">Rasio Klik</th>
-                  <th className="pl-4 py-2.5">Perbandingan Trafik</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[var(--theme-border)]/45 text-sm">
-                {rows.map((row) => {
+          <>
+            <div className="mt-4 overflow-x-auto">
+              <table className="w-full min-w-[640px] text-left">
+                <thead>
+                  <tr className="border-b t-border text-[11px] font-bold uppercase tracking-wider opacity-65">
+                    <th className="py-2.5 pr-4">Template</th>
+                    <th className="px-3 py-2.5 text-right">Views (IP Unik)</th>
+                    <th className="px-3 py-2.5 text-right">Klik (IP Unik)</th>
+                    <th className="px-3 py-2.5 text-right">Rasio Klik</th>
+                    <th className="pl-4 py-2.5">Perbandingan Trafik</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--theme-border)]/45 text-sm">
+                  {paginatedRows.map((row) => {
                   const viewPercent = Math.round((row.uniqueViews / maxMetric) * 100);
                   const clickPercent = Math.round((row.uniqueClicks / maxMetric) * 100);
                   return (
@@ -401,10 +414,19 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                       </td>
                     </tr>
                   );
-                })}
-              </tbody>
-            </table>
-          </div>
+                  })}
+                </tbody>
+              </table>
+            </div>
+
+            <PaginationControls
+              currentPage={safePage}
+              totalItems={rows.length}
+              pageSize={DASHBOARD_PAGE_SIZE}
+              itemLabel="template"
+              onPageChange={setCurrentPage}
+            />
+          </>
         )}
       </div>
 

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
   ArrowUpRight,
@@ -21,6 +21,7 @@ import { ScrollReveal } from '../components/ScrollReveal';
 import { DaySheetLogo } from '../components/DaySheetLogo';
 import { ExcelLoversLogo } from '../components/ExcelLoversLogo';
 import { InstagramIcon, TikTokIcon, WhatsAppIcon } from '../components/SocialIcons';
+import { PaginationControls, paginateItems } from '../components/PaginationControls';
 import {
   normalizeExternalUrl,
   resolveWhatsAppUrl,
@@ -34,11 +35,15 @@ interface HomePageProps {
 
 type SortOption = 'default' | 'price-asc' | 'price-desc' | 'name';
 
+const STOREFRONT_PAGE_SIZE = 9;
+
 export const HomePage: React.FC<HomePageProps> = ({ data }) => {
   const { settings, painPoints, products } = data;
   const [selectedCategory, setSelectedCategory] = useState<string>('Semua');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [sortBy, setSortBy] = useState<SortOption>('default');
+  const [currentPage, setCurrentPage] = useState<number>(1);
+  const etalaseSectionRef = useRef<HTMLElement | null>(null);
   const [activeProduct, setActiveProduct] = useState<Product | null>(null);
   const [demoProduct, setDemoProduct] = useState<Product | null>(null);
 
@@ -109,6 +114,20 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
     }
     return list;
   }, [visibleProducts, selectedCategory, searchQuery, sortBy]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [selectedCategory, searchQuery, sortBy]);
+
+  const { safePage, pageItems: paginatedProducts } = useMemo(
+    () => paginateItems(filteredProducts, currentPage, STOREFRONT_PAGE_SIZE),
+    [filteredProducts, currentPage],
+  );
+
+  const handlePageChange = (page: number) => {
+    setCurrentPage(page);
+    etalaseSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
 
   const tiktokHref = settings.tiktokUrl?.trim() ? normalizeExternalUrl(settings.tiktokUrl) : '';
   const lynkHref = normalizeExternalUrl(settings.lynkUrl, 'https://lynk.id');
@@ -397,7 +416,7 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
         </section>
 
         {/* 3. Etalase Produk & Jasa */}
-        <section id="etalase" className="t-surface py-14 sm:py-20">
+        <section id="etalase" ref={etalaseSectionRef} className="t-surface py-14 sm:py-20">
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
             <ScrollReveal>
               <div className="max-w-xl">
@@ -472,18 +491,28 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
                 </ScrollReveal>
 
                 {filteredProducts.length > 0 ? (
-                  <div className="mt-7 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-                    {filteredProducts.map((product, idx) => (
-                      <ScrollReveal key={product.id} delayMs={Math.min(idx * 65, 240)}>
-                        <ProductCard
-                          product={product}
-                          defaultLynkUrl={lynkHref}
-                          onInspect={handleInspectProduct}
-                          onOpenDemo={handleOpenDemo}
-                        />
-                      </ScrollReveal>
-                    ))}
-                  </div>
+                  <>
+                    <div className="mt-7 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+                      {paginatedProducts.map((product, idx) => (
+                        <ScrollReveal key={product.id} delayMs={Math.min(idx * 55, 220)}>
+                          <ProductCard
+                            product={product}
+                            defaultLynkUrl={lynkHref}
+                            onInspect={handleInspectProduct}
+                            onOpenDemo={handleOpenDemo}
+                          />
+                        </ScrollReveal>
+                      ))}
+                    </div>
+
+                    <PaginationControls
+                      currentPage={safePage}
+                      totalItems={filteredProducts.length}
+                      pageSize={STOREFRONT_PAGE_SIZE}
+                      itemLabel="template"
+                      onPageChange={handlePageChange}
+                    />
+                  </>
                 ) : (
                   <div className="mt-8 rounded-3xl border border-dashed t-border t-soft p-8 text-center">
                     <p className="font-editorial text-lg font-bold t-text">
