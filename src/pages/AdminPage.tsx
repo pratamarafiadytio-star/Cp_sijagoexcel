@@ -174,8 +174,18 @@ export const AdminPage: React.FC<AdminPageProps> = ({
 
   if (!isUnlocked) {
     return (
-      <div className="min-h-screen t-bg t-text excel-grid-bg flex flex-col items-center justify-center p-4">
-        <div className="w-full max-w-md rounded-3xl border t-border t-surface-glass p-7 sm:p-8 soft-plum-shadow backdrop-blur-md">
+      <div className="relative min-h-screen t-bg t-text excel-grid-bg flex flex-col items-center justify-center overflow-hidden p-4">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-24 -left-24 h-72 w-72 rounded-full opacity-45 blur-3xl"
+          style={{ backgroundColor: 'var(--theme-soft)' }}
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-24 -right-24 h-72 w-72 rounded-full opacity-35 blur-3xl"
+          style={{ backgroundColor: 'var(--theme-border)' }}
+        />
+        <div className="cute-card relative w-full max-w-md p-7 sm:p-8 backdrop-blur-md">
           <button
             type="button"
             onClick={onNavigateHome}

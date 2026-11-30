@@ -246,7 +246,7 @@ export const ProductManager: React.FC<ProductManagerProps> = ({
   return (
     <div className="space-y-6">
       {/* Compact Stats + Primary Actions */}
-      <div className="flex flex-col gap-4 rounded-3xl border t-border t-surface p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6 soft-plum-shadow">
+      <div className="cute-card flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
         <div className="flex flex-wrap items-center gap-3">
           <div className="rounded-2xl border t-border t-soft px-4 py-2.5">
             <span className="block text-[10px] font-bold uppercase tracking-wider t-primary-text">
@@ -296,7 +296,7 @@ export const ProductManager: React.FC<ProductManagerProps> = ({
       </div>
 
       {/* Product List & Filters */}
-      <div className="rounded-3xl border t-border t-surface p-5 sm:p-6 soft-plum-shadow">
+      <div className="cute-card p-5 sm:p-6">
         <div className="flex flex-col gap-3 border-b t-border pb-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-wrap items-center gap-2">
             {(
@@ -397,11 +397,11 @@ export const ProductManager: React.FC<ProductManagerProps> = ({
                   ) : null}
 
                   {product.thumbnailUrl || (product.galleryUrls && product.galleryUrls.length > 0) ? (
-                    <div className="relative h-16 w-24 shrink-0 overflow-hidden rounded-xl border t-border t-soft">
+                    <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-xl border t-border bg-white p-1">
                       <img
                         src={product.thumbnailUrl || product.galleryUrls?.[0]}
                         alt={product.name}
-                        className="h-full w-full object-cover"
+                        className="h-full w-full object-contain"
                       />
                       {(product.galleryUrls?.length || 0) > 0 ? (
                         <span className="absolute bottom-1 right-1 rounded-full bg-slate-900/85 px-1.5 py-0.5 text-[9px] font-semibold text-white">

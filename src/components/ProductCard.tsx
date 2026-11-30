@@ -60,54 +60,68 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   const extraCount = photos.length - visibleThumbs.length;
 
   return (
-    <article className="group relative flex h-full flex-col justify-between overflow-hidden rounded-3xl border t-border t-surface transition-all duration-300 hover:-translate-y-1 soft-plum-shadow">
-      {/* Photo Stage + Sub-Photo Strip */}
+    <article className="group relative flex h-full flex-col justify-between overflow-hidden cute-card hover:-translate-y-1">
+      {/* Cute Pastel Window Top Strip (zero overlap over artwork) */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b t-border t-soft px-4 py-2.5">
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="flex items-center gap-1 shrink-0" aria-hidden="true">
+            <span className="h-2 w-2 rounded-full bg-[var(--theme-primary)] opacity-55" />
+            <span className="h-2 w-2 rounded-full bg-[var(--theme-accent)] opacity-75" />
+            <span className="h-2 w-2 rounded-full bg-emerald-400/80" />
+          </span>
+          <span className="inline-flex items-center gap-1 truncate text-[11px] font-semibold t-primary-text">
+            <FormatIcon className="h-3 w-3 shrink-0 t-accent-text" />
+            <span className="truncate">{fileFormat}</span>
+          </span>
+        </div>
+
+        <div className="flex items-center gap-1.5 shrink-0">
+          {product.badge ? (
+            <span className="inline-flex items-center gap-1 rounded-full t-accent-bg px-2.5 py-0.5 text-[10px] font-bold text-white shadow-2xs">
+              <Sparkles className="h-2.5 w-2.5" />
+              {product.badge}
+            </span>
+          ) : null}
+
+          {!isPreview && onInspect ? (
+            <button
+              type="button"
+              onClick={() => onInspect(product)}
+              className="cute-pill inline-flex items-center gap-1 rounded-full border t-border t-surface px-2.5 py-0.5 text-[10px] font-bold t-primary-text shadow-2xs hover:opacity-85"
+              title="Lihat detail & galeri foto"
+            >
+              <Eye className="h-3 w-3 t-accent-text" />
+              <span>Detail</span>
+            </button>
+          ) : null}
+        </div>
+      </div>
+
+      {/* Uncropped Square Framed Artwork Stage */}
       {photos.length > 0 ? (
-        <div className="border-b t-border t-soft">
+        <div className="border-b t-border t-bg/60">
           <div
-            className={`relative aspect-[16/10] w-full overflow-hidden ${
-              !isPreview && onInspect ? 'cursor-pointer' : ''
-            }`}
+            className={`relative p-3 ${!isPreview && onInspect ? 'cursor-pointer' : ''}`}
             onClick={() => {
               if (!isPreview && onInspect) onInspect(product);
             }}
           >
-            <img
-              src={activePhoto}
-              alt={product.name}
-              className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-              loading="lazy"
-              onError={() => handleImageError(activePhoto)}
-            />
+            <div className="relative aspect-square w-full overflow-hidden rounded-2xl border t-border bg-white p-1.5 shadow-2xs">
+              <img
+                src={activePhoto}
+                alt={product.name}
+                className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-[1.03]"
+                loading="lazy"
+                onError={() => handleImageError(activePhoto)}
+              />
 
-            {product.badge ? (
-              <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full t-accent-bg px-3 py-1 text-[11px] font-semibold text-white shadow-sm">
-                <Sparkles className="h-3 w-3" />
-                {product.badge}
-              </span>
-            ) : null}
-
-            {!isPreview && onInspect ? (
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onInspect(product);
-                }}
-                className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-bold text-[#3E2333] shadow-sm hover:bg-white"
-                title="Lihat detail & galeri foto"
-              >
-                <Eye className="h-3 w-3 t-accent-text" />
-                <span>Detail</span>
-              </button>
-            ) : null}
-
-            {photos.length > 1 ? (
-              <span className="absolute bottom-2.5 right-2.5 inline-flex items-center gap-1 rounded-full bg-[#3E2333]/80 px-2.5 py-1 text-[10px] font-semibold text-white">
-                <Images className="h-3 w-3 text-[#F4CADA]" />
-                {safeIdx + 1}/{photos.length}
-              </span>
-            ) : null}
+              {photos.length > 1 ? (
+                <span className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-full bg-slate-900/75 px-2.5 py-0.5 text-[10px] font-semibold text-white">
+                  <Images className="h-3 w-3" />
+                  {safeIdx + 1}/{photos.length}
+                </span>
+              ) : null}
+            </div>
           </div>
 
           {photos.length > 1 ? (
@@ -119,7 +133,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                     key={`${url}-${idx}`}
                     type="button"
                     onClick={() => setActivePhotoIdx(idx)}
-                    className={`relative h-10 flex-1 overflow-hidden rounded-lg border transition-all ${
+                    className={`relative h-10 flex-1 overflow-hidden rounded-lg border bg-white p-0.5 transition-all ${
                       isActive
                         ? 'border-[var(--theme-accent)] ring-1 ring-[var(--theme-accent)]'
                         : 't-border opacity-80 hover:opacity-100'
@@ -129,7 +143,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                     <img
                       src={url}
                       alt={`${product.name} preview ${idx + 1}`}
-                      className="h-full w-full object-cover"
+                      className="h-full w-full object-contain"
                       onError={() => handleImageError(url)}
                     />
                   </button>
@@ -151,43 +165,19 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             </div>
           ) : null}
         </div>
-      ) : (
-        <div className="flex items-center justify-between border-b t-border t-soft px-5 py-2.5">
-          <span className="inline-flex items-center gap-1.5 text-[11px] font-medium t-primary-text">
-            <FormatIcon className="h-3.5 w-3.5 t-accent-text" />
-            {fileFormat}
-          </span>
-          {product.badge ? (
-            <span className="inline-flex items-center gap-1 rounded-full t-accent-bg px-2.5 py-0.5 text-[10px] font-semibold text-white">
-              <Sparkles className="h-2.5 w-2.5" />
-              {product.badge}
-            </span>
-          ) : (
-            <span className="text-[10px] font-semibold uppercase tracking-wider opacity-45">
-              Siap Pakai
-            </span>
-          )}
-        </div>
-      )}
+      ) : null}
 
-      <div className="flex flex-1 flex-col p-5 sm:p-6">
+      <div className="flex flex-1 flex-col p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full border t-border t-soft px-3 py-1 text-xs font-semibold t-primary-text">
+          <span className="inline-flex items-center gap-1.5 rounded-full border t-border t-soft px-3 py-1 text-[11px] font-semibold t-primary-text">
             <Tag className="h-3 w-3" />
             {product.category || 'Umum'}
           </span>
-
-          {photos.length > 0 ? (
-            <span className="inline-flex items-center gap-1 text-[11px] font-medium opacity-75">
-              <FormatIcon className="h-3 w-3 t-accent-text" />
-              {fileFormat}
-            </span>
-          ) : null}
         </div>
 
-        {/* Product Title linking to Lynk.id Product Page */}
+        {/* Product Title */}
         {isPreview ? (
-          <h3 className="mt-3.5 font-editorial text-xl font-bold leading-snug t-text">
+          <h3 className="mt-3 font-editorial text-lg font-bold leading-snug t-text sm:text-xl">
             {product.name || 'Nama Produk Template'}
           </h3>
         ) : (
@@ -195,27 +185,27 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             href={productHref}
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-3.5 inline-flex items-start gap-1.5 group/title"
+            className="mt-3 inline-flex items-start gap-1.5 group/title"
             title="Buka halaman produk"
           >
-            <h3 className="font-editorial text-xl font-bold leading-snug t-text transition-colors group-hover/title:underline">
+            <h3 className="font-editorial text-lg font-bold leading-snug t-text transition-colors group-hover/title:underline sm:text-xl">
               {product.name || 'Nama Produk Template'}
             </h3>
-            <ExternalLink className="mt-1.5 h-3.5 w-3.5 shrink-0 opacity-45 group-hover/title:opacity-100" />
+            <ExternalLink className="mt-1 h-3.5 w-3.5 shrink-0 opacity-45 group-hover/title:opacity-100" />
           </a>
         )}
 
-        <p className="mt-2 line-clamp-3 flex-1 text-sm leading-relaxed opacity-85">
+        <p className="mt-2 flex-1 text-[13.5px] leading-relaxed t-text opacity-80">
           {product.description ||
             'Deskripsi singkat manfaat template Excel untuk mempermudah pekerjaan harian.'}
         </p>
 
-        {/* Footer: Price + Demo + Lihat Produk (lynkUrl) + Buy Now (checkoutUrl) */}
-        <div className="mt-5 flex flex-wrap items-center justify-between gap-2.5 border-t t-border pt-4">
+        {/* Footer: Price + Demo + Lihat Produk + Buy Now */}
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2.5 border-t t-border pt-3.5">
           <div className="min-w-0">
             {formattedPrice ? (
               <>
-                <span className="block text-[10px] font-semibold uppercase tracking-wider opacity-60">
+                <span className="block text-[10px] font-bold uppercase tracking-wider opacity-55">
                   Harga
                 </span>
                 <span className="font-editorial text-lg font-bold t-accent-text sm:text-xl">
@@ -238,7 +228,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                 <button
                   type="button"
                   onClick={() => onOpenDemo?.(product)}
-                  className="inline-flex items-center gap-1 rounded-full border border-[#99E2D8] bg-[#F0FDFA] px-2.5 py-1.5 text-[11px] font-bold text-[#0E8A7C] transition-colors hover:bg-[#CCFBF1]"
+                  className="cute-pill inline-flex items-center gap-1 rounded-full border border-[#99E2D8] bg-[#F0FDFA] px-2.5 py-1.5 text-[11px] font-bold text-[#0E8A7C] hover:bg-[#CCFBF1]"
                   title="Coba demo interaktif spreadsheet"
                 >
                   <Play className="h-3 w-3 fill-current" />
@@ -253,7 +243,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                   Lihat
                   <ArrowUpRight className="h-3 w-3" />
                 </span>
-                <span className="inline-flex items-center gap-1 rounded-full t-primary-bg px-3 py-1.5 text-[11px] font-semibold text-white shadow-sm">
+                <span className="inline-flex items-center gap-1 rounded-full t-gradient-btn px-3 py-1.5 text-[11px] font-semibold shadow-sm">
                   <ShoppingCart className="h-3 w-3" />
                   Buy Now
                 </span>
@@ -267,7 +257,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                   onClick={() => {
                     void trackAnalyticsEvent('product_click', product.id);
                   }}
-                  className="inline-flex items-center gap-1 rounded-full border t-border t-soft px-2.5 py-1.5 text-[11px] font-semibold t-primary-text transition-opacity hover:opacity-80"
+                  className="cute-pill inline-flex items-center gap-1 rounded-full border t-border t-soft px-2.5 py-1.5 text-[11px] font-semibold t-primary-text hover:opacity-85"
                   title="Buka halaman produk"
                 >
                   <span>Lihat</span>
@@ -280,7 +270,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                   onClick={() => {
                     void trackAnalyticsEvent('product_click', product.id);
                   }}
-                  className="inline-flex items-center gap-1 rounded-full t-primary-bg px-3 py-1.5 text-[11px] font-semibold text-white shadow-xs transition-opacity hover:opacity-90"
+                  className="cute-pill inline-flex items-center gap-1 rounded-full t-gradient-btn px-3.5 py-1.5 text-[11px] font-semibold shadow-xs hover:opacity-95"
                   title="Beli / Checkout sekarang"
                 >
                   <ShoppingCart className="h-3 w-3" />

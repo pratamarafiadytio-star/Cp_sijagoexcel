@@ -27,7 +27,6 @@ import {
   resolveWhatsAppUrl,
   trackAnalyticsEvent,
 } from '../services/siteApi';
-import { resolveTheme } from '../utils/theme';
 
 interface HomePageProps {
   data: PublicSitePayload;
@@ -61,8 +60,6 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
     void trackAnalyticsEvent('product_click', product.id);
     setDemoProduct(product);
   };
-
-  const theme = useMemo(() => resolveTheme(settings.theme), [settings.theme]);
 
   const visiblePainPoints = useMemo(
     () => painPoints.filter((item) => item.isVisible !== false),
@@ -229,13 +226,29 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
 
       <main className="flex-1">
         {/* 1. Hero Section */}
-        <section
-          className={`relative overflow-hidden t-bg ${theme.showGridLines ? 'excel-grid-bg' : 'excel-grid-off'
-            }`}
-        >
+        <section className="relative overflow-hidden t-bg excel-grid-bg">
+          {/* Soft pastel ambient blobs (cute & eye-catching yet subtle) */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-24 -left-24 h-80 w-80 rounded-full opacity-45 blur-3xl"
+            style={{ backgroundColor: 'var(--theme-soft)' }}
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -bottom-24 right-0 h-96 w-96 rounded-full opacity-25 blur-3xl"
+            style={{ backgroundColor: 'var(--theme-border)' }}
+          />
+
           <div className="relative mx-auto max-w-6xl px-4 pt-12 pb-16 sm:px-6 sm:pt-16 sm:pb-24">
             <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-14">
               <div className="lg:col-span-6">
+                {settings.heroBadge ? (
+                  <span className="animate-fade-up mb-4 inline-flex items-center gap-1.5 rounded-full border t-border t-surface px-3.5 py-1.5 text-xs font-bold t-primary-text shadow-2xs">
+                    <Sparkles className="h-3.5 w-3.5 t-accent-text" />
+                    <span>{settings.heroBadge}</span>
+                  </span>
+                ) : null}
+
                 <h1
                   className="animate-fade-up font-editorial text-4xl font-bold tracking-tight t-text sm:text-5xl lg:text-[3.5rem] lg:leading-[1.1]"
                   style={{ animationDelay: '60ms' }}
@@ -259,7 +272,7 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
                 >
                   <a
                     href="#etalase"
-                    className="inline-flex items-center gap-2 rounded-full t-primary-bg px-6 py-3.5 text-sm font-semibold text-white shadow-md transition-all duration-300 hover:-translate-y-0.5 hover:opacity-95"
+                    className="cute-pill inline-flex items-center gap-2 rounded-full t-gradient-btn px-6 py-3.5 text-sm font-semibold shadow-md hover:-translate-y-0.5 hover:opacity-95"
                   >
                     <ShoppingBag className="h-4 w-4" />
                     <span>{settings.heroPrimaryCta}</span>
@@ -270,7 +283,7 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
                     href={tiktokHref || primaryContactHref}
                     target={(tiktokHref || primaryContactHref).startsWith('#') ? undefined : '_blank'}
                     rel={(tiktokHref || primaryContactHref).startsWith('#') ? undefined : 'noopener noreferrer'}
-                    className="inline-flex items-center gap-2 rounded-full border t-border t-surface px-6 py-3.5 text-sm font-semibold t-primary-text shadow-2xs transition-all duration-300 hover:-translate-y-0.5"
+                    className="cute-pill inline-flex items-center gap-2 rounded-full border t-border t-surface px-6 py-3.5 text-sm font-semibold t-primary-text shadow-2xs hover:-translate-y-0.5"
                   >
                     <MessageCircle className="h-4 w-4" />
                     <span>{settings.heroSecondaryCta}</span>
@@ -283,7 +296,7 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
                   className="animate-fade-up mt-9 grid grid-cols-3 gap-3 sm:max-w-lg"
                   style={{ animationDelay: '300ms' }}
                 >
-                  <div className="rounded-2xl border t-border t-surface px-4 py-3 shadow-[0_6px_20px_rgba(62,35,51,0.04)]">
+                  <div className="cute-card px-4 py-3">
                     <div className="flex items-center gap-1.5">
                       <Award className="h-4 w-4 t-accent-text shrink-0" />
                       <span className="font-editorial text-lg font-bold t-primary-text">
@@ -295,7 +308,7 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
                     </span>
                   </div>
 
-                  <div className="rounded-2xl border t-border t-surface px-4 py-3 shadow-[0_6px_20px_rgba(62,35,51,0.04)]">
+                  <div className="cute-card px-4 py-3">
                     <span className="block font-editorial text-base font-bold t-primary-text">
                       Olah Data
                     </span>
@@ -304,7 +317,7 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
                     </span>
                   </div>
 
-                  <div className="rounded-2xl border t-border t-surface px-4 py-3 shadow-[0_6px_20px_rgba(62,35,51,0.04)]">
+                  <div className="cute-card px-4 py-3">
                     <span className="block font-editorial text-base font-bold text-[#0E8A7C]">
                       Website
                     </span>
@@ -346,7 +359,7 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
 
             <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2">
               <ScrollReveal delayMs={60}>
-                <div className="flex h-full flex-col justify-between rounded-3xl border t-border t-surface p-6 sm:p-7 shadow-[0_8px_24px_rgba(62,35,51,0.04)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_12px_28px_rgba(62,35,51,0.07)]">
+                <div className="cute-card flex h-full flex-col justify-between p-6 sm:p-7 hover:-translate-y-0.5">
                   <div>
                     <div className="flex items-center gap-3.5">
                       <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border t-border t-soft t-primary-text">
@@ -379,7 +392,7 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
               </ScrollReveal>
 
               <ScrollReveal delayMs={130}>
-                <div className="flex h-full flex-col justify-between rounded-3xl border t-border t-surface p-6 sm:p-7 shadow-[0_8px_24px_rgba(62,35,51,0.04)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_12px_28px_rgba(62,35,51,0.07)]">
+                <div className="cute-card flex h-full flex-col justify-between p-6 sm:p-7 hover:-translate-y-0.5">
                   <div>
                     <div className="flex items-center gap-3.5">
                       <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#0E8A7C] to-[#56A8F5] text-white shadow-xs">
@@ -427,7 +440,10 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
                   {settings.showcaseTitle}
                 </h2>
                 <p className="mt-2.5 max-w-2xl text-[15px] leading-[1.7] t-text opacity-80 sm:text-base">
-                  {settings.showcaseDescription}
+                  {settings.showcaseDescription
+                    ?.replace(/\s*dan melanjutkan lewat Lynk\.id\.?/gi, '.')
+                    .replace(/\s*via Lynk\.id\.?/gi, '.')
+                    .trim() || settings.showcaseDescription}
                 </p>
               </div>
             </ScrollReveal>
@@ -574,10 +590,17 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
                     {settings.aboutDescription}
                   </p>
 
-                  <div className="mt-6 rounded-2xl border t-border t-surface p-5 shadow-[0_6px_20px_rgba(62,35,51,0.04)]">
-                    <p className="text-xs font-bold uppercase tracking-wider t-accent-text">
-                      Diskusi Kebutuhan Custom
-                    </p>
+                  <div className="cute-card mt-6 p-5">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-xs font-bold uppercase tracking-wider t-accent-text">
+                        Diskusi Kebutuhan Custom
+                      </p>
+                      <span className="flex items-center gap-1" aria-hidden="true">
+                        <span className="h-2 w-2 rounded-full bg-[var(--theme-primary)] opacity-50" />
+                        <span className="h-2 w-2 rounded-full bg-[var(--theme-accent)] opacity-75" />
+                        <span className="h-2 w-2 rounded-full bg-emerald-400/80" />
+                      </span>
+                    </div>
                     <p className="mt-1.5 text-sm leading-relaxed t-text opacity-80">
                       Ceritakan kebutuhanmu langsung melalui kontak resmi kami di bawah ini:
                     </p>
@@ -623,7 +646,7 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
               <div className="lg:col-span-7 grid grid-cols-1 gap-3.5">
                 {visiblePainPoints.map((point, index) => (
                   <ScrollReveal key={point.id} delayMs={index * 70}>
-                    <div className="rounded-2xl border t-border t-surface p-5">
+                    <div className="cute-card p-5">
                       <div className="flex items-center gap-2.5">
                         <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md t-accent-bg font-formula text-[11px] font-bold text-white">
                           0{index + 1}
