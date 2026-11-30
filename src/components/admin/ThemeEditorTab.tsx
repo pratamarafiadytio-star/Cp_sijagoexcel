@@ -49,7 +49,7 @@ export const ThemeEditorTab: React.FC<ThemeEditorTabProps> = ({
     try {
       await updateSiteSettings({ theme });
       await onRefresh();
-      onNotify('Pengaturan font, warna garis, dan tema berhasil diterapkan ke halaman publik!');
+      onNotify('Pengaturan font, warna garis, dan tema berhasil diterapkan ke website & panel admin!');
     } catch (err) {
       if (err instanceof UnauthorizedError) {
         onAuthExpired();
@@ -69,14 +69,14 @@ export const ThemeEditorTab: React.FC<ThemeEditorTabProps> = ({
   return (
     <div className="space-y-6">
       {/* Top Bar */}
-      <div className="flex flex-col gap-3 rounded-3xl border border-[#BC3469]/25 bg-[#FFF0F5] p-5 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 rounded-3xl border t-border t-soft p-5 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#BC3469]">
+          <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider t-accent-text">
             <Sparkles className="h-3.5 w-3.5" />
-            Kustomisasi Tampilan Publik
+            Kustomisasi Tampilan Website &amp; Panel Admin
           </span>
-          <p className="mt-1 text-xs sm:text-sm text-[#3E2333]/85">
-            Ganti gaya font, warna garis/border, warna tombol, dan palet warna halaman publik secara instan.
+          <p className="mt-1 text-xs sm:text-sm t-text opacity-85">
+            Ganti gaya font, warna garis/border, warna tombol, dan palet warna — langsung diterapkan ke halaman publik &amp; panel admin.
           </p>
         </div>
 
@@ -84,7 +84,7 @@ export const ThemeEditorTab: React.FC<ThemeEditorTabProps> = ({
           <button
             type="button"
             onClick={handleReset}
-            className="inline-flex items-center gap-1.5 rounded-full border border-[#F4CADA] bg-white px-4 py-2.5 text-xs font-semibold text-[#3E2333] hover:bg-[#FFF4F8]"
+            className="inline-flex items-center gap-1.5 rounded-full border t-border bg-white px-4 py-2.5 text-xs font-semibold t-text hover:t-soft"
           >
             <RotateCcw className="h-3.5 w-3.5" />
             <span>Reset Bawaan</span>
@@ -94,7 +94,7 @@ export const ThemeEditorTab: React.FC<ThemeEditorTabProps> = ({
             type="button"
             disabled={saving}
             onClick={handleSave}
-            className="inline-flex items-center gap-2 rounded-full bg-[#99325A] px-6 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-md transition-colors hover:bg-[#BC3469] disabled:opacity-60"
+            className="inline-flex items-center gap-2 rounded-full t-primary-bg px-6 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-md transition-opacity hover:opacity-90 disabled:opacity-60"
           >
             <Check className="h-4 w-4" />
             <span>{saving ? 'Menyimpan...' : 'Simpan Tampilan'}</span>
@@ -106,17 +106,17 @@ export const ThemeEditorTab: React.FC<ThemeEditorTabProps> = ({
         {/* Left Controls */}
         <div className="lg:col-span-7 space-y-6">
           {/* 1. Font Selector */}
-          <section className="rounded-3xl border border-[#F4CADA] bg-white p-6 soft-plum-shadow">
+          <section className="rounded-3xl border t-border bg-white p-6 soft-plum-shadow">
             <div className="flex items-center gap-2.5">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#FFF0F5] text-[#99325A] border border-[#F4CADA]">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl t-soft t-primary-text border t-border">
                 <Type className="h-4 w-4" />
               </span>
               <div>
-                <h3 className="font-editorial text-lg font-bold text-[#3E2333]">
-                  1. Pilihan Gaya Font Website
+                <h3 className="font-editorial text-lg font-bold t-text">
+                  1. Pilihan Gaya Font Website &amp; Admin
                 </h3>
-                <p className="text-xs text-[#3E2333]/65">
-                  Berlaku untuk seluruh judul dan isi teks di halaman publik.
+                <p className="text-xs opacity-65">
+                  Berlaku untuk seluruh judul dan isi teks di halaman publik maupun panel admin.
                 </p>
               </div>
             </div>
@@ -131,25 +131,25 @@ export const ThemeEditorTab: React.FC<ThemeEditorTabProps> = ({
                     onClick={() => setTheme({ ...theme, fontPreset: preset.id })}
                     className={`rounded-2xl border p-4 text-left transition-all ${
                       active
-                        ? 'border-[#BC3469] bg-[#FFF4F8] ring-2 ring-[#F4CADA]'
-                        : 'border-[#F4CADA] bg-[#FFFAF9] hover:border-[#BC3469]/50'
+                        ? 'border-[var(--theme-accent)] t-soft ring-2 ring-[var(--theme-border)]'
+                        : 't-border t-bg hover:border-[var(--theme-accent)]/60'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span
-                        className="text-base font-bold text-[#3E2333]"
+                        className="text-base font-bold t-text"
                         style={{ fontFamily: preset.headingFont }}
                       >
                         {preset.label}
                       </span>
                       {active ? (
-                        <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#BC3469] text-white">
+                        <span className="flex h-5 w-5 items-center justify-center rounded-full t-accent-bg text-white">
                           <Check className="h-3 w-3" />
                         </span>
                       ) : null}
                     </div>
                     <p
-                      className="mt-1 text-xs text-[#3E2333]/70"
+                      className="mt-1 text-xs opacity-70"
                       style={{ fontFamily: preset.bodyFont }}
                     >
                       {preset.desc}
@@ -161,16 +161,16 @@ export const ThemeEditorTab: React.FC<ThemeEditorTabProps> = ({
           </section>
 
           {/* 2. Color Palettes + Custom Line/Border Color Pickers */}
-          <section className="rounded-3xl border border-[#F4CADA] bg-white p-6 soft-plum-shadow">
+          <section className="rounded-3xl border t-border bg-white p-6 soft-plum-shadow">
             <div className="flex items-center gap-2.5">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#FFF0F5] text-[#99325A] border border-[#F4CADA]">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl t-soft t-primary-text border t-border">
                 <Palette className="h-4 w-4" />
               </span>
               <div>
-                <h3 className="font-editorial text-lg font-bold text-[#3E2333]">
+                <h3 className="font-editorial text-lg font-bold t-text">
                   2. Palet Warna &amp; Warna Garis (Border / Grid)
                 </h3>
-                <p className="text-xs text-[#3E2333]/65">
+                <p className="text-xs opacity-65">
                   Pilih palet cepat atau sesuaikan warna garis, tombol, aksen, dan latar sesukamu.
                 </p>
               </div>
@@ -178,7 +178,7 @@ export const ThemeEditorTab: React.FC<ThemeEditorTabProps> = ({
 
             {/* Quick Palette Presets */}
             <div className="mt-4">
-              <span className="block text-[11px] font-bold uppercase tracking-wider text-[#99325A] mb-2">
+              <span className="block text-[11px] font-bold uppercase tracking-wider t-primary-text mb-2">
                 Palet Cepat
               </span>
               <div className="flex flex-wrap gap-2">
@@ -187,7 +187,7 @@ export const ThemeEditorTab: React.FC<ThemeEditorTabProps> = ({
                     key={p.id}
                     type="button"
                     onClick={() => setTheme((prev) => ({ ...prev, ...p.theme }))}
-                    className="inline-flex items-center gap-2 rounded-full border border-[#F4CADA] bg-[#FFFAF9] px-3.5 py-1.5 text-xs font-semibold text-[#3E2333] hover:border-[#BC3469] hover:bg-[#FFF0F5]"
+                    className="inline-flex items-center gap-2 rounded-full border t-border t-bg px-3.5 py-1.5 text-xs font-semibold t-text hover:t-soft"
                   >
                     <span className="flex -space-x-1">
                       <span
@@ -225,11 +225,11 @@ export const ThemeEditorTab: React.FC<ThemeEditorTabProps> = ({
                 return (
                   <label
                     key={item.key}
-                    className="flex items-center justify-between gap-3 rounded-2xl border border-[#F4CADA] bg-[#FFFAF9] px-3.5 py-2.5 cursor-pointer"
+                    className="flex items-center justify-between gap-3 rounded-2xl border t-border t-bg px-3.5 py-2.5 cursor-pointer"
                   >
                     <div>
-                      <span className="block text-xs font-bold text-[#3E2333]">{item.label}</span>
-                      <span className="font-formula text-[11px] uppercase text-[#3E2333]/60">
+                      <span className="block text-xs font-bold t-text">{item.label}</span>
+                      <span className="font-formula text-[11px] uppercase opacity-60">
                         {theme[k]}
                       </span>
                     </div>
@@ -237,23 +237,23 @@ export const ThemeEditorTab: React.FC<ThemeEditorTabProps> = ({
                       type="color"
                       value={theme[k]}
                       onChange={(e) => setTheme({ ...theme, [k]: e.target.value })}
-                      className="h-8 w-11 cursor-pointer rounded-lg border border-[#F4CADA] bg-white p-0.5"
+                      className="h-8 w-11 cursor-pointer rounded-lg border t-border bg-white p-0.5"
                     />
                   </label>
                 );
               })}
 
               {/* Grid Lines Toggle */}
-              <label className="flex items-center justify-between gap-3 rounded-2xl border border-[#F4CADA] bg-[#FFFAF9] px-3.5 py-2.5 cursor-pointer">
+              <label className="flex items-center justify-between gap-3 rounded-2xl border t-border t-bg px-3.5 py-2.5 cursor-pointer">
                 <div className="flex items-center gap-2">
-                  <Grid className="h-4 w-4 text-[#99325A]" />
-                  <span className="text-xs font-bold text-[#3E2333]">Garis Grid Latar</span>
+                  <Grid className="h-4 w-4 t-primary-text" />
+                  <span className="text-xs font-bold t-text">Garis Grid Latar</span>
                 </div>
                 <input
                   type="checkbox"
                   checked={theme.showGridLines}
                   onChange={(e) => setTheme({ ...theme, showGridLines: e.target.checked })}
-                  className="h-4 w-4 accent-[#99325A] rounded"
+                  className="h-4 w-4 accent-[var(--theme-primary)] rounded"
                 />
               </label>
             </div>

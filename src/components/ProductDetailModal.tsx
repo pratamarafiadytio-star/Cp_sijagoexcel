@@ -198,8 +198,8 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
               <span>
                 {/website|web|landing/i.test(product.fileFormat || '') ||
                 /website|web|landing/i.test(product.category || '')
-                  ? 'Konsultasi & pemesanan via Lynk.id'
-                  : 'Pengiriman file instan via Lynk.id'}
+                  ? 'Konsultasi & pemesanan langsung'
+                  : 'Pengiriman file instan & siap pakai'}
               </span>
             </div>
           </div>
@@ -212,7 +212,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
               Harga Template
             </span>
             <span className="font-editorial text-2xl font-bold t-accent-text">
-              {formatRupiah(product.price) || 'Lihat di Lynk.id'}
+              {formatRupiah(product.price) || 'Hubungi Admin'}
             </span>
           </div>
 

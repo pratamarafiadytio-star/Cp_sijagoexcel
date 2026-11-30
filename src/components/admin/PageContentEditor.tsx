@@ -23,7 +23,7 @@ import {
   updateSiteSettings,
   uploadProductImages,
 } from '../../services/siteApi';
-import { WhatsAppIcon } from '../SocialIcons';
+import { InstagramIcon, TikTokIcon, WhatsAppIcon } from '../SocialIcons';
 
 interface PageContentEditorProps {
   settings: SiteSettings;
@@ -33,7 +33,7 @@ interface PageContentEditorProps {
   onAuthExpired: () => void;
 }
 
-type ContentSection = 'hero' | 'showcase' | 'about' | 'whatsapp' | 'brand';
+type ContentSection = 'hero' | 'showcase' | 'about' | 'contact' | 'brand';
 
 export const PageContentEditor: React.FC<PageContentEditorProps> = ({
   settings,
@@ -100,34 +100,34 @@ export const PageContentEditor: React.FC<PageContentEditorProps> = ({
   };
 
   const inputClass =
-    'mt-1.5 w-full rounded-2xl border border-[#F4CADA] bg-[#FFFAF9] px-4 py-2.5 text-sm text-[#3E2333] focus:border-[#BC3469] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#F4CADA]';
+    'mt-1.5 w-full rounded-2xl border t-input px-4 py-2.5 text-sm';
 
   const sections: Array<{ id: ContentSection; label: string; icon: React.ReactNode }> = [
     { id: 'hero', label: 'Pembuka (Hero)', icon: <Layout className="h-3.5 w-3.5" /> },
     { id: 'showcase', label: 'Etalase & Katalog', icon: <ShoppingBag className="h-3.5 w-3.5" /> },
     { id: 'about', label: 'Tentang & Kendala', icon: <MessageSquareHeart className="h-3.5 w-3.5" /> },
-    { id: 'whatsapp', label: 'WhatsApp Mengambang', icon: <MessageCircle className="h-3.5 w-3.5" /> },
-    { id: 'brand', label: 'Brand, Sosmed & Footer', icon: <LinkIcon className="h-3.5 w-3.5" /> },
+    { id: 'contact', label: 'Kontak & CP (WA, TikTok, IG)', icon: <MessageCircle className="h-3.5 w-3.5" /> },
+    { id: 'brand', label: 'Identitas Brand & Default', icon: <LinkIcon className="h-3.5 w-3.5" /> },
   ];
 
   return (
     <form onSubmit={handleSaveAll} className="space-y-6">
       {/* Sticky Top Action Bar */}
-      <div className="flex flex-col gap-3 rounded-3xl border border-[#BC3469]/25 bg-[#FFF0F5] p-5 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 rounded-3xl border t-border t-soft p-5 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#BC3469]">
+          <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider t-accent-text">
             <Sparkles className="h-3.5 w-3.5" />
-            Editor Konten Halaman Publik
+            Editor Konten &amp; Kontak Halaman Publik
           </span>
-          <p className="mt-1 text-xs sm:text-sm text-[#3E2333]/85">
-            Pilih bagian halaman di bawah, ubah teks atau tautannya, lalu klik Simpan.
+          <p className="mt-1 text-xs sm:text-sm t-text opacity-85">
+            Pilih bagian halaman atau kontak CP (WhatsApp, TikTok, Instagram) di bawah, lalu klik Simpan.
           </p>
         </div>
 
         <button
           type="submit"
           disabled={saving}
-          className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-[#99325A] px-6 py-3 text-xs sm:text-sm font-semibold text-white shadow-md transition-colors hover:bg-[#BC3469] disabled:opacity-60"
+          className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full t-primary-bg px-6 py-3 text-xs sm:text-sm font-semibold text-white shadow-md transition-opacity hover:opacity-90 disabled:opacity-60"
         >
           <Save className="h-4 w-4" />
           <span>{saving ? 'Menyimpan...' : 'Simpan Perubahan'}</span>
@@ -143,8 +143,8 @@ export const PageContentEditor: React.FC<PageContentEditorProps> = ({
             onClick={() => setActiveSection(sec.id)}
             className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold transition-all ${
               activeSection === sec.id
-                ? 'bg-[#3E2333] text-white shadow-sm'
-                : 'border border-[#F4CADA] bg-white text-[#3E2333]/80 hover:bg-[#FFF0F5]'
+                ? 't-primary-bg text-white shadow-sm'
+                : 'border t-border bg-white t-text opacity-80 hover:t-soft hover:opacity-100'
             }`}
           >
             {sec.icon}
@@ -155,17 +155,17 @@ export const PageContentEditor: React.FC<PageContentEditorProps> = ({
 
       {/* 1. Bagian Pembuka (Hero) */}
       {activeSection === 'hero' ? (
-        <section className="rounded-3xl border border-[#F4CADA] bg-white p-6 sm:p-8 soft-plum-shadow">
-          <h3 className="font-editorial text-xl font-bold text-[#3E2333]">
+        <section className="rounded-3xl border t-border bg-white p-6 sm:p-8 soft-plum-shadow">
+          <h3 className="font-editorial text-xl font-bold t-text">
             Bagian Pembuka (Hero) &amp; Ilustrasi Angka
           </h3>
-          <p className="mt-1 text-xs text-[#3E2333]/70">
+          <p className="mt-1 text-xs opacity-70">
             Bagian pertama yang dilihat pengunjung saat membuka halaman utama.
           </p>
 
           <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="sm:col-span-2">
-              <label className="text-xs font-bold uppercase tracking-wide text-[#99325A]">
+              <label className="text-xs font-bold uppercase tracking-wide t-primary-text">
                 Label Kecil di Atas Judul
               </label>
               <input
@@ -176,7 +176,7 @@ export const PageContentEditor: React.FC<PageContentEditorProps> = ({
               />
             </div>
             <div>
-              <label className="text-xs font-bold uppercase tracking-wide text-[#99325A]">
+              <label className="text-xs font-bold uppercase tracking-wide t-primary-text">
                 Judul Pembuka (Tegak)
               </label>
               <input
@@ -187,8 +187,8 @@ export const PageContentEditor: React.FC<PageContentEditorProps> = ({
               />
             </div>
             <div>
-              <label className="text-xs font-bold uppercase tracking-wide text-[#99325A]">
-                Aksen Judul (Miring Pink)
+              <label className="text-xs font-bold uppercase tracking-wide t-primary-text">
+                Aksen Judul (Miring)
               </label>
               <input
                 type="text"
@@ -198,7 +198,7 @@ export const PageContentEditor: React.FC<PageContentEditorProps> = ({
               />
             </div>
             <div className="sm:col-span-2">
-              <label className="text-xs font-bold uppercase tracking-wide text-[#99325A]">
+              <label className="text-xs font-bold uppercase tracking-wide t-primary-text">
                 Deskripsi Pembuka
               </label>
               <textarea
@@ -209,7 +209,7 @@ export const PageContentEditor: React.FC<PageContentEditorProps> = ({
               />
             </div>
             <div>
-              <label className="text-xs font-bold uppercase tracking-wide text-[#99325A]">
+              <label className="text-xs font-bold uppercase tracking-wide t-primary-text">
                 Tombol Utama (Ke Etalase)
               </label>
               <input
@@ -220,8 +220,8 @@ export const PageContentEditor: React.FC<PageContentEditorProps> = ({
               />
             </div>
             <div>
-              <label className="text-xs font-bold uppercase tracking-wide text-[#99325A]">
-                Tombol Kedua (Ke TikTok)
+              <label className="text-xs font-bold uppercase tracking-wide t-primary-text">
+                Tombol Kedua (Konsultasi)
               </label>
               <input
                 type="text"
@@ -231,7 +231,7 @@ export const PageContentEditor: React.FC<PageContentEditorProps> = ({
               />
             </div>
             <div>
-              <label className="text-xs font-bold uppercase tracking-wide text-[#99325A]">
+              <label className="text-xs font-bold uppercase tracking-wide t-primary-text">
                 Jumlah Project Selesai (Hero)
               </label>
               <input
@@ -243,7 +243,7 @@ export const PageContentEditor: React.FC<PageContentEditorProps> = ({
               />
             </div>
             <div>
-              <label className="text-xs font-bold uppercase tracking-wide text-[#99325A]">
+              <label className="text-xs font-bold uppercase tracking-wide t-primary-text">
                 Label Grafik Ilustrasi
               </label>
               <input
@@ -255,7 +255,7 @@ export const PageContentEditor: React.FC<PageContentEditorProps> = ({
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="text-xs font-bold uppercase tracking-wide text-[#99325A]">
+                <label className="text-xs font-bold uppercase tracking-wide t-primary-text">
                   Nominal Ilustrasi
                 </label>
                 <input
@@ -266,7 +266,7 @@ export const PageContentEditor: React.FC<PageContentEditorProps> = ({
                 />
               </div>
               <div>
-                <label className="text-xs font-bold uppercase tracking-wide text-[#99325A]">
+                <label className="text-xs font-bold uppercase tracking-wide t-primary-text">
                   Persentase
                 </label>
                 <input
@@ -279,7 +279,7 @@ export const PageContentEditor: React.FC<PageContentEditorProps> = ({
             </div>
             <div className="sm:col-span-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <label className="text-xs font-bold uppercase tracking-wide text-[#99325A]">
+                <label className="text-xs font-bold uppercase tracking-wide t-primary-text">
                   Video Layar Laptop (MP4 / WebM — Opsional)
                 </label>
                 <div className="flex items-center gap-2">
@@ -310,7 +310,7 @@ export const PageContentEditor: React.FC<PageContentEditorProps> = ({
                     type="button"
                     disabled={uploadingVideo}
                     onClick={() => videoInputRef.current?.click()}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-[#F4CADA] bg-[#FFF4F8] px-3 py-1 text-[11px] font-semibold text-[#99325A] hover:bg-[#F4CADA]/60"
+                    className="inline-flex items-center gap-1.5 rounded-full border t-border t-soft px-3 py-1 text-[11px] font-semibold t-primary-text hover:opacity-85"
                   >
                     {uploadingVideo ? (
                       <Loader2 className="h-3 w-3 animate-spin" />
@@ -332,13 +332,13 @@ export const PageContentEditor: React.FC<PageContentEditorProps> = ({
                 </div>
               </div>
               <div className="relative mt-1.5">
-                <Video className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#99325A]/60" />
+                <Video className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 t-primary-text opacity-60" />
                 <input
                   type="text"
                   value={form.heroVideoUrl || ''}
                   onChange={(e) => setForm({ ...form, heroVideoUrl: e.target.value })}
                   placeholder="Kosongkan untuk pakai animasi motion bawaan yang halus, atau tempel/upload MP4."
-                  className="mt-0 w-full rounded-2xl border border-[#F4CADA] bg-[#FFFAF9] py-2.5 pl-10 pr-4 text-sm text-[#3E2333] focus:border-[#BC3469] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#F4CADA]"
+                  className="mt-0 w-full rounded-2xl border t-input py-2.5 pl-10 pr-4 text-sm"
                 />
               </div>
             </div>
@@ -348,17 +348,17 @@ export const PageContentEditor: React.FC<PageContentEditorProps> = ({
 
       {/* 2. Bagian Etalase */}
       {activeSection === 'showcase' ? (
-        <section className="rounded-3xl border border-[#F4CADA] bg-white p-6 sm:p-8 soft-plum-shadow">
-          <h3 className="font-editorial text-xl font-bold text-[#3E2333]">
+        <section className="rounded-3xl border t-border bg-white p-6 sm:p-8 soft-plum-shadow">
+          <h3 className="font-editorial text-xl font-bold t-text">
             Teks Bagian Etalase &amp; Saat Katalog Kosong
           </h3>
-          <p className="mt-1 text-xs text-[#3E2333]/70">
+          <p className="mt-1 text-xs opacity-70">
             Atur judul dan keterangan bagian etalase produk di halaman publik.
           </p>
 
           <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label className="text-xs font-bold uppercase tracking-wide text-[#99325A]">
+              <label className="text-xs font-bold uppercase tracking-wide t-primary-text">
                 Label Etalase
               </label>
               <input
@@ -369,7 +369,7 @@ export const PageContentEditor: React.FC<PageContentEditorProps> = ({
               />
             </div>
             <div>
-              <label className="text-xs font-bold uppercase tracking-wide text-[#99325A]">
+              <label className="text-xs font-bold uppercase tracking-wide t-primary-text">
                 Judul Etalase
               </label>
               <input
@@ -380,7 +380,7 @@ export const PageContentEditor: React.FC<PageContentEditorProps> = ({
               />
             </div>
             <div className="sm:col-span-2">
-              <label className="text-xs font-bold uppercase tracking-wide text-[#99325A]">
+              <label className="text-xs font-bold uppercase tracking-wide t-primary-text">
                 Deskripsi Etalase
               </label>
               <textarea
@@ -391,7 +391,7 @@ export const PageContentEditor: React.FC<PageContentEditorProps> = ({
               />
             </div>
             <div>
-              <label className="text-xs font-bold uppercase tracking-wide text-[#99325A]">
+              <label className="text-xs font-bold uppercase tracking-wide t-primary-text">
                 Judul Saat Katalog Kosong
               </label>
               <input
@@ -402,7 +402,7 @@ export const PageContentEditor: React.FC<PageContentEditorProps> = ({
               />
             </div>
             <div>
-              <label className="text-xs font-bold uppercase tracking-wide text-[#99325A]">
+              <label className="text-xs font-bold uppercase tracking-wide t-primary-text">
                 Tombol Saat Katalog Kosong
               </label>
               <input
@@ -413,7 +413,7 @@ export const PageContentEditor: React.FC<PageContentEditorProps> = ({
               />
             </div>
             <div className="sm:col-span-2">
-              <label className="text-xs font-bold uppercase tracking-wide text-[#99325A]">
+              <label className="text-xs font-bold uppercase tracking-wide t-primary-text">
                 Pesan Saat Katalog Kosong
               </label>
               <textarea
@@ -429,20 +429,20 @@ export const PageContentEditor: React.FC<PageContentEditorProps> = ({
 
       {/* 3. Bagian Tentang & Kendala */}
       {activeSection === 'about' ? (
-        <section className="rounded-3xl border border-[#F4CADA] bg-white p-6 sm:p-8 soft-plum-shadow">
+        <section className="rounded-3xl border t-border bg-white p-6 sm:p-8 soft-plum-shadow">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h3 className="font-editorial text-xl font-bold text-[#3E2333]">
+              <h3 className="font-editorial text-xl font-bold t-text">
                 Bagian Tentang &amp; Daftar Kendala yang Dibantu
               </h3>
-              <p className="mt-1 text-xs text-[#3E2333]/70">
+              <p className="mt-1 text-xs opacity-70">
                 Edit cerita pengenalan serta kartu kendala spreadsheet yang ditampilkan.
               </p>
             </div>
             <button
               type="button"
               onClick={handleAddPainPoint}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#F4CADA] bg-[#FFF0F5] px-4 py-2 text-xs font-semibold text-[#99325A] hover:bg-[#F4CADA]/60"
+              className="inline-flex items-center gap-1.5 rounded-full border t-border t-soft px-4 py-2 text-xs font-semibold t-primary-text hover:opacity-85"
             >
               <Plus className="h-3.5 w-3.5" />
               Tambah Kendala
@@ -451,7 +451,7 @@ export const PageContentEditor: React.FC<PageContentEditorProps> = ({
 
           <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label className="text-xs font-bold uppercase tracking-wide text-[#99325A]">
+              <label className="text-xs font-bold uppercase tracking-wide t-primary-text">
                 Label Bagian
               </label>
               <input
@@ -462,8 +462,8 @@ export const PageContentEditor: React.FC<PageContentEditorProps> = ({
               />
             </div>
             <div>
-              <label className="text-xs font-bold uppercase tracking-wide text-[#99325A]">
-                Teks Tombol TikTok
+              <label className="text-xs font-bold uppercase tracking-wide t-primary-text">
+                Teks Tombol Konsultasi
               </label>
               <input
                 type="text"
@@ -473,7 +473,7 @@ export const PageContentEditor: React.FC<PageContentEditorProps> = ({
               />
             </div>
             <div className="sm:col-span-2">
-              <label className="text-xs font-bold uppercase tracking-wide text-[#99325A]">
+              <label className="text-xs font-bold uppercase tracking-wide t-primary-text">
                 Judul Bagian Tentang
               </label>
               <input
@@ -484,7 +484,7 @@ export const PageContentEditor: React.FC<PageContentEditorProps> = ({
               />
             </div>
             <div className="sm:col-span-2">
-              <label className="text-xs font-bold uppercase tracking-wide text-[#99325A]">
+              <label className="text-xs font-bold uppercase tracking-wide t-primary-text">
                 Deskripsi Bagian Tentang
               </label>
               <textarea
@@ -495,7 +495,7 @@ export const PageContentEditor: React.FC<PageContentEditorProps> = ({
               />
             </div>
             <div>
-              <label className="text-xs font-bold uppercase tracking-wide text-[#99325A]">
+              <label className="text-xs font-bold uppercase tracking-wide t-primary-text">
                 Judul Layanan 01 (Spreadsheet)
               </label>
               <input
@@ -507,7 +507,7 @@ export const PageContentEditor: React.FC<PageContentEditorProps> = ({
               />
             </div>
             <div>
-              <label className="text-xs font-bold uppercase tracking-wide text-[#99325A]">
+              <label className="text-xs font-bold uppercase tracking-wide t-primary-text">
                 Judul Layanan 02 (Website)
               </label>
               <input
@@ -519,7 +519,7 @@ export const PageContentEditor: React.FC<PageContentEditorProps> = ({
               />
             </div>
             <div>
-              <label className="text-xs font-bold uppercase tracking-wide text-[#99325A]">
+              <label className="text-xs font-bold uppercase tracking-wide t-primary-text">
                 Deskripsi Layanan 01
               </label>
               <textarea
@@ -530,7 +530,7 @@ export const PageContentEditor: React.FC<PageContentEditorProps> = ({
               />
             </div>
             <div>
-              <label className="text-xs font-bold uppercase tracking-wide text-[#99325A]">
+              <label className="text-xs font-bold uppercase tracking-wide t-primary-text">
                 Deskripsi Layanan 02
               </label>
               <textarea
@@ -546,19 +546,19 @@ export const PageContentEditor: React.FC<PageContentEditorProps> = ({
             {points.map((point, idx) => (
               <div
                 key={point.id}
-                className="rounded-2xl border border-[#F4CADA] bg-[#FFFAF9] p-4 sm:p-5"
+                className="rounded-2xl border t-border t-bg p-4 sm:p-5"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs font-bold text-[#99325A]">Kendala #{idx + 1}</span>
+                  <span className="text-xs font-bold t-primary-text">Kendala #{idx + 1}</span>
                   <div className="flex items-center gap-3">
-                    <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-[#3E2333]">
+                    <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium t-text">
                       <input
                         type="checkbox"
                         checked={point.isVisible}
                         onChange={(e) =>
                           handleUpdatePoint(point.id, { isVisible: e.target.checked })
                         }
-                        className="accent-[#99325A]"
+                        className="accent-[var(--theme-primary)]"
                       />
                       Tampil
                     </label>
@@ -580,7 +580,7 @@ export const PageContentEditor: React.FC<PageContentEditorProps> = ({
                       value={point.title}
                       onChange={(e) => handleUpdatePoint(point.id, { title: e.target.value })}
                       placeholder="Judul kendala"
-                      className="w-full rounded-xl border border-[#F4CADA] bg-white px-3.5 py-2 text-sm font-semibold text-[#3E2333] focus:border-[#BC3469] focus:outline-none"
+                      className="w-full rounded-xl border t-input bg-white px-3.5 py-2 text-sm font-semibold"
                     />
                   </div>
                   <div>
@@ -589,7 +589,7 @@ export const PageContentEditor: React.FC<PageContentEditorProps> = ({
                       value={point.description}
                       onChange={(e) => handleUpdatePoint(point.id, { description: e.target.value })}
                       placeholder="Deskripsi solusi singkat"
-                      className="w-full rounded-xl border border-[#F4CADA] bg-white px-3.5 py-2 text-xs text-[#3E2333] focus:border-[#BC3469] focus:outline-none"
+                      className="w-full rounded-xl border t-input bg-white px-3.5 py-2 text-xs"
                     />
                   </div>
                 </div>
@@ -599,144 +599,244 @@ export const PageContentEditor: React.FC<PageContentEditorProps> = ({
         </section>
       ) : null}
 
-      {/* 4. WhatsApp Mengambang & Kata-Kata Awal */}
-      {activeSection === 'whatsapp' ? (
-        <section className="rounded-3xl border border-[#A7F3D0] bg-white p-6 sm:p-8 soft-plum-shadow">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#ECFDF5] px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-[#047857]">
-                <WhatsAppIcon className="h-3.5 w-3.5" />
-                Widget Chat Mengambang
-              </span>
-              <h3 className="mt-2 font-editorial text-xl font-bold text-[#3E2333]">
-                Nomor WhatsApp &amp; Kata-Kata Awal
-              </h3>
-              <p className="mt-1 text-xs text-[#3E2333]/75">
-                Isi nomor WA di bawah agar widget chat WhatsApp muncul mengambang di pojok kanan bawah halaman publik. Kosongkan nomor jika ingin disembunyikan.
-              </p>
-            </div>
-
-            {resolveWhatsAppUrl(form.whatsappUrl, form.whatsappGreeting) ? (
-              <a
-                href={resolveWhatsAppUrl(form.whatsappUrl, form.whatsappGreeting)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#128C7E] px-4 py-2 text-xs font-semibold text-white shadow-xs hover:bg-[#0E7468]"
-              >
-                <WhatsAppIcon className="h-3.5 w-3.5" />
-                <span>Tes Chat WA</span>
-                <ExternalLink className="h-3 w-3" />
-              </a>
-            ) : null}
-          </div>
-
-          <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
-            <div className="lg:col-span-7 space-y-4">
+      {/* 4. Semua Pengaturan CP (WhatsApp, TikTok, Instagram) */}
+      {activeSection === 'contact' ? (
+        <div className="space-y-6">
+          {/* WhatsApp CP + Widget Mengambang */}
+          <section className="rounded-3xl border border-[#A7F3D0] bg-white p-6 sm:p-8 soft-plum-shadow">
+            <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <label className="text-xs font-bold uppercase tracking-wide text-[#065F46]">
-                  Nomor / Link WhatsApp
-                </label>
-                <input
-                  type="text"
-                  value={form.whatsappUrl || ''}
-                  onChange={(e) => setForm({ ...form, whatsappUrl: e.target.value })}
-                  placeholder="Contoh: 081234567890 atau 6281234567890"
-                  className="mt-1.5 w-full rounded-2xl border border-[#A7F3D0] bg-[#F0FDF4]/60 px-4 py-2.5 text-sm text-[#3E2333] focus:border-[#128C7E] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#A7F3D0]"
-                />
-                {resolveWhatsAppUrl(form.whatsappUrl) ? (
-                  <p className="mt-1.5 truncate text-[11px] font-medium text-[#047857]">
-                    Link aktif: <span className="font-mono">{resolveWhatsAppUrl(form.whatsappUrl)}</span>
-                  </p>
-                ) : (
-                  <p className="mt-1.5 text-[11px] text-amber-700">
-                    Nomor WA masih kosong — tombol mengambang belum ditampilkan di web publik sampai diisi.
-                  </p>
-                )}
-              </div>
-
-              <div>
-                <label className="text-xs font-bold uppercase tracking-wide text-[#065F46]">
-                  Nama / Label Admin di Widget
-                </label>
-                <input
-                  type="text"
-                  value={form.whatsappLabel || ''}
-                  onChange={(e) => setForm({ ...form, whatsappLabel: e.target.value })}
-                  placeholder="WhatsApp Admin"
-                  className="mt-1.5 w-full rounded-2xl border border-[#A7F3D0] bg-[#F0FDF4]/60 px-4 py-2.5 text-sm text-[#3E2333] focus:border-[#128C7E] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#A7F3D0]"
-                />
-              </div>
-
-              <div>
-                <label className="text-xs font-bold uppercase tracking-wide text-[#065F46]">
-                  Kata-Kata Awal / Pesan Pembuka Otomatis
-                </label>
-                <textarea
-                  rows={3}
-                  value={form.whatsappGreeting || ''}
-                  onChange={(e) => setForm({ ...form, whatsappGreeting: e.target.value })}
-                  placeholder="Halo! Saya mau tanya seputar template & layanan website di sini."
-                  className="mt-1.5 w-full rounded-2xl border border-[#A7F3D0] bg-[#F0FDF4]/60 px-4 py-2.5 text-sm text-[#3E2333] focus:border-[#128C7E] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#A7F3D0]"
-                />
-                <p className="mt-1 text-[11px] text-[#3E2333]/65">
-                  Tampil di gelembung sapaan widget WA dan otomatis terisi ke pesan chat saat pengunjung menekan kirim.
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#ECFDF5] px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-[#047857]">
+                  <WhatsAppIcon className="h-3.5 w-3.5" />
+                  CP 1 • WhatsApp &amp; Widget Mengambang
+                </span>
+                <h3 className="mt-2 font-editorial text-xl font-bold t-text">
+                  Nomor WhatsApp &amp; Kata-Kata Awal
+                </h3>
+                <p className="mt-1 text-xs opacity-75">
+                  Nomor ini dipakai pada widget WhatsApp mengambang di pojok kanan bawah, bagian Tentang, dan footer. Kosongkan nomor jika ingin menyembunyikan.
                 </p>
               </div>
+
+              {resolveWhatsAppUrl(form.whatsappUrl, form.whatsappGreeting) ? (
+                <a
+                  href={resolveWhatsAppUrl(form.whatsappUrl, form.whatsappGreeting)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#128C7E] px-4 py-2 text-xs font-semibold text-white shadow-xs hover:bg-[#0E7468]"
+                >
+                  <WhatsAppIcon className="h-3.5 w-3.5" />
+                  <span>Tes Chat WA</span>
+                  <ExternalLink className="h-3 w-3" />
+                </a>
+              ) : null}
             </div>
 
-            {/* Live Card Preview */}
-            <div className="lg:col-span-5 flex flex-col justify-center rounded-3xl border border-slate-200 bg-slate-50/80 p-5">
-              <p className="mb-3 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                Pratinjau Tampilan Widget
-              </p>
-              <div className="overflow-hidden rounded-2xl border border-[#A7F3D0] bg-white shadow-lg">
-                <div className="flex items-center gap-2.5 bg-gradient-to-r from-[#075E54] to-[#128C7E] px-3.5 py-2.5 text-white">
-                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/15">
-                    <WhatsAppIcon className="h-4 w-4 text-white" />
-                  </span>
-                  <div className="min-w-0">
-                    <p className="truncate text-xs font-bold">
-                      {form.whatsappLabel?.trim() || 'WhatsApp Admin'}
+            <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
+              <div className="lg:col-span-7 space-y-4">
+                <div>
+                  <label className="text-xs font-bold uppercase tracking-wide text-[#065F46]">
+                    Nomor / Link WhatsApp
+                  </label>
+                  <input
+                    type="text"
+                    value={form.whatsappUrl || ''}
+                    onChange={(e) => setForm({ ...form, whatsappUrl: e.target.value })}
+                    placeholder="Contoh: 081234567890 atau 6281234567890"
+                    className="mt-1.5 w-full rounded-2xl border border-[#A7F3D0] bg-[#F0FDF4]/60 px-4 py-2.5 text-sm t-text focus:border-[#128C7E] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#A7F3D0]"
+                  />
+                  {resolveWhatsAppUrl(form.whatsappUrl) ? (
+                    <p className="mt-1.5 truncate text-[11px] font-medium text-[#047857]">
+                      Link aktif: <span className="font-mono">{resolveWhatsAppUrl(form.whatsappUrl)}</span>
                     </p>
-                    <p className="text-[10px] text-emerald-100">Online • Konsultasi cepat</p>
-                  </div>
+                  ) : (
+                    <p className="mt-1.5 text-[11px] text-amber-700">
+                      Nomor WA masih kosong — tombol WhatsApp disembunyikan sampai diisi.
+                    </p>
+                  )}
                 </div>
-                <div className="bg-[#ECE6DC] p-3">
-                  <div className="rounded-xl rounded-tl-xs bg-white p-2.5 text-[11px] leading-relaxed text-slate-700 shadow-2xs">
-                    <p className="font-bold text-[#0E8A7C] text-[10px] mb-0.5">
-                      {form.brandName || 'Excel Lovers'}
-                    </p>
-                    <p className="whitespace-pre-line">
-                      {form.whatsappGreeting?.trim() ||
-                        'Halo! Saya mau tanya seputar template & layanan website di sini.'}
-                    </p>
-                  </div>
+
+                <div>
+                  <label className="text-xs font-bold uppercase tracking-wide text-[#065F46]">
+                    Label Tombol / Nama Admin WhatsApp
+                  </label>
+                  <input
+                    type="text"
+                    value={form.whatsappLabel || ''}
+                    onChange={(e) => setForm({ ...form, whatsappLabel: e.target.value })}
+                    placeholder="WhatsApp"
+                    className="mt-1.5 w-full rounded-2xl border border-[#A7F3D0] bg-[#F0FDF4]/60 px-4 py-2.5 text-sm t-text focus:border-[#128C7E] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#A7F3D0]"
+                  />
                 </div>
-                <div className="bg-white px-3 py-2.5">
-                  <div className="flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-[#25D366] to-[#128C7E] py-2 text-[11px] font-bold text-white">
-                    <WhatsAppIcon className="h-3.5 w-3.5" />
-                    <span>Kirim ke WhatsApp</span>
+
+                <div>
+                  <label className="text-xs font-bold uppercase tracking-wide text-[#065F46]">
+                    Kata-Kata Awal / Pesan Pembuka Otomatis
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={form.whatsappGreeting || ''}
+                    onChange={(e) => setForm({ ...form, whatsappGreeting: e.target.value })}
+                    placeholder="Halo! Saya mau tanya seputar template & layanan website di sini."
+                    className="mt-1.5 w-full rounded-2xl border border-[#A7F3D0] bg-[#F0FDF4]/60 px-4 py-2.5 text-sm t-text focus:border-[#128C7E] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#A7F3D0]"
+                  />
+                  <p className="mt-1 text-[11px] opacity-65">
+                    Tampil di gelembung sapaan widget WA dan otomatis terisi ke pesan chat saat pengunjung menekan kirim.
+                  </p>
+                </div>
+              </div>
+
+              {/* Live Card Preview */}
+              <div className="lg:col-span-5 flex flex-col justify-center rounded-3xl border border-slate-200 bg-slate-50/80 p-5">
+                <p className="mb-3 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  Pratinjau Tampilan Widget
+                </p>
+                <div className="overflow-hidden rounded-2xl border border-[#A7F3D0] bg-white shadow-lg">
+                  <div className="flex items-center gap-2.5 bg-gradient-to-r from-[#075E54] to-[#128C7E] px-3.5 py-2.5 text-white">
+                    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/15">
+                      <WhatsAppIcon className="h-4 w-4 text-white" />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="truncate text-xs font-bold">
+                        {form.whatsappLabel?.trim() || 'WhatsApp Admin'}
+                      </p>
+                      <p className="text-[10px] text-emerald-100">Online • Konsultasi cepat</p>
+                    </div>
+                  </div>
+                  <div className="bg-[#ECE6DC] p-3">
+                    <div className="rounded-xl rounded-tl-xs bg-white p-2.5 text-[11px] leading-relaxed text-slate-700 shadow-2xs">
+                      <p className="font-bold text-[#0E8A7C] text-[10px] mb-0.5">
+                        {form.brandName || 'Excel Lovers'}
+                      </p>
+                      <p className="whitespace-pre-line">
+                        {form.whatsappGreeting?.trim() ||
+                          'Halo! Saya mau tanya seputar template & layanan website di sini.'}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="bg-white px-3 py-2.5">
+                    <div className="flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-[#25D366] to-[#128C7E] py-2 text-[11px] font-bold text-white">
+                      <WhatsAppIcon className="h-3.5 w-3.5" />
+                      <span>Kirim ke WhatsApp</span>
+                    </div>
                   </div>
                 </div>
               </div>
             </div>
-          </div>
-        </section>
+          </section>
+
+          {/* TikTok & Instagram CP */}
+          <section className="rounded-3xl border t-border bg-white p-6 sm:p-8 soft-plum-shadow">
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+              {/* CP 2: TikTok */}
+              <div className="space-y-4 rounded-2xl border t-border t-bg p-4 sm:p-5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide t-primary-text">
+                    <TikTokIcon className="h-3.5 w-3.5" />
+                    CP 2 • TikTok
+                  </span>
+                  {form.tiktokUrl ? (
+                    <a
+                      href={form.tiktokUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-[11px] font-semibold t-accent-text hover:underline"
+                    >
+                      Buka <ExternalLink className="h-3 w-3" />
+                    </a>
+                  ) : null}
+                </div>
+
+                <div>
+                  <label className="text-xs font-bold uppercase tracking-wide t-primary-text">
+                    Username / Handle TikTok
+                  </label>
+                  <input
+                    type="text"
+                    value={form.tiktokHandle}
+                    onChange={(e) => setForm({ ...form, tiktokHandle: e.target.value })}
+                    placeholder="@rings016"
+                    className={inputClass}
+                  />
+                </div>
+
+                <div>
+                  <label className="text-xs font-bold uppercase tracking-wide t-primary-text">
+                    Link Profil TikTok
+                  </label>
+                  <input
+                    type="url"
+                    value={form.tiktokUrl}
+                    onChange={(e) => setForm({ ...form, tiktokUrl: e.target.value })}
+                    placeholder="https://www.tiktok.com/@username (kosongkan untuk sembunyikan)"
+                    className={inputClass}
+                  />
+                </div>
+              </div>
+
+              {/* CP 3: Instagram */}
+              <div className="space-y-4 rounded-2xl border t-border t-bg p-4 sm:p-5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide t-primary-text">
+                    <InstagramIcon className="h-3.5 w-3.5" />
+                    CP 3 • Instagram
+                  </span>
+                  {form.instagramUrl ? (
+                    <a
+                      href={form.instagramUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-[11px] font-semibold t-accent-text hover:underline"
+                    >
+                      Buka <ExternalLink className="h-3 w-3" />
+                    </a>
+                  ) : null}
+                </div>
+
+                <div>
+                  <label className="text-xs font-bold uppercase tracking-wide t-primary-text">
+                    Username / Handle Instagram
+                  </label>
+                  <input
+                    type="text"
+                    value={form.instagramHandle || ''}
+                    onChange={(e) => setForm({ ...form, instagramHandle: e.target.value })}
+                    placeholder="@sijagoexcel"
+                    className={inputClass}
+                  />
+                </div>
+
+                <div>
+                  <label className="text-xs font-bold uppercase tracking-wide t-primary-text">
+                    Link Profil Instagram
+                  </label>
+                  <input
+                    type="url"
+                    value={form.instagramUrl || ''}
+                    onChange={(e) => setForm({ ...form, instagramUrl: e.target.value })}
+                    placeholder="https://www.instagram.com/username (kosongkan untuk sembunyikan)"
+                    className={inputClass}
+                  />
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
       ) : null}
 
-      {/* 5. Identitas Brand, Sosmed & Footer */}
+      {/* 5. Identitas Brand & Link Checkout Default */}
       {activeSection === 'brand' ? (
-        <section className="rounded-3xl border border-[#F4CADA] bg-white p-6 sm:p-8 soft-plum-shadow">
-          <h3 className="font-editorial text-xl font-bold text-[#3E2333]">
-            Identitas Brand, TikTok, Instagram &amp; Footer
+        <section className="rounded-3xl border t-border bg-white p-6 sm:p-8 soft-plum-shadow">
+          <h3 className="font-editorial text-xl font-bold t-text">
+            Identitas Brand &amp; Link Default Produk
           </h3>
-          <p className="mt-1 text-xs text-[#3E2333]/70">
-            Atur tautan TikTok, Instagram, Lynk.id, dan teks footer di bagian bawah halaman publik.
+          <p className="mt-1 text-xs opacity-70">
+            Atur nama brand utama dan link fallback untuk produk yang belum memiliki link pembelian sendiri (tidak ditampilkan sebagai promosi di halaman depan).
           </p>
 
           <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label className="text-xs font-bold uppercase tracking-wide text-[#99325A]">
+              <label className="text-xs font-bold uppercase tracking-wide t-primary-text">
                 Nama Brand
               </label>
               <input
@@ -746,77 +846,18 @@ export const PageContentEditor: React.FC<PageContentEditorProps> = ({
                 className={inputClass}
               />
             </div>
-            <div>
-              <label className="text-xs font-bold uppercase tracking-wide text-[#99325A]">
-                Username Lynk.id
-              </label>
-              <input
-                type="text"
-                value={form.lynkUsername}
-                onChange={(e) => setForm({ ...form, lynkUsername: e.target.value })}
-                className={inputClass}
-              />
-            </div>
 
-            {/* TikTok */}
-            <div>
-              <label className="text-xs font-bold uppercase tracking-wide text-[#99325A]">
-                Handle TikTok
-              </label>
-              <input
-                type="text"
-                value={form.tiktokHandle}
-                onChange={(e) => setForm({ ...form, tiktokHandle: e.target.value })}
-                placeholder="@akunmu"
-                className={inputClass}
-              />
-            </div>
             <div>
               <div className="flex items-center justify-between">
-                <label className="text-xs font-bold uppercase tracking-wide text-[#99325A]">
-                  Link Profil TikTok
+                <label className="text-xs font-bold uppercase tracking-wide t-primary-text">
+                  Link Checkout / Toko Default (Internal Produk)
                 </label>
-                <a
-                  href={form.tiktokUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#BC3469] hover:underline"
-                >
-                  Buka <ExternalLink className="h-3 w-3" />
-                </a>
-              </div>
-              <input
-                type="url"
-                value={form.tiktokUrl}
-                onChange={(e) => setForm({ ...form, tiktokUrl: e.target.value })}
-                className={inputClass}
-              />
-            </div>
-
-            {/* Instagram */}
-            <div>
-              <label className="text-xs font-bold uppercase tracking-wide text-[#99325A]">
-                Handle Instagram
-              </label>
-              <input
-                type="text"
-                value={form.instagramHandle || ''}
-                onChange={(e) => setForm({ ...form, instagramHandle: e.target.value })}
-                placeholder="@sijagoexcel"
-                className={inputClass}
-              />
-            </div>
-            <div>
-              <div className="flex items-center justify-between">
-                <label className="text-xs font-bold uppercase tracking-wide text-[#99325A]">
-                  Link Profil Instagram
-                </label>
-                {form.instagramUrl ? (
+                {form.lynkUrl ? (
                   <a
-                    href={form.instagramUrl}
+                    href={form.lynkUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#BC3469] hover:underline"
+                    className="inline-flex items-center gap-1 text-[11px] font-semibold t-accent-text hover:underline"
                   >
                     Buka <ExternalLink className="h-3 w-3" />
                   </a>
@@ -824,42 +865,8 @@ export const PageContentEditor: React.FC<PageContentEditorProps> = ({
               </div>
               <input
                 type="url"
-                value={form.instagramUrl || ''}
-                onChange={(e) => setForm({ ...form, instagramUrl: e.target.value })}
-                placeholder="https://www.instagram.com/username"
-                className={inputClass}
-              />
-            </div>
-
-            <div className="sm:col-span-2">
-              <div className="flex items-center justify-between">
-                <label className="text-xs font-bold uppercase tracking-wide text-[#99325A]">
-                  Link Toko Utama Lynk.id
-                </label>
-                <a
-                  href={form.lynkUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#BC3469] hover:underline"
-                >
-                  Buka <ExternalLink className="h-3 w-3" />
-                </a>
-              </div>
-              <input
-                type="url"
                 value={form.lynkUrl}
                 onChange={(e) => setForm({ ...form, lynkUrl: e.target.value })}
-                className={inputClass}
-              />
-            </div>
-            <div className="sm:col-span-2">
-              <label className="text-xs font-bold uppercase tracking-wide text-[#99325A]">
-                Catatan Bagian Bawah (Footer)
-              </label>
-              <textarea
-                rows={2}
-                value={form.footerNote}
-                onChange={(e) => setForm({ ...form, footerNote: e.target.value })}
                 className={inputClass}
               />
             </div>
@@ -871,7 +878,7 @@ export const PageContentEditor: React.FC<PageContentEditorProps> = ({
         <button
           type="submit"
           disabled={saving}
-          className="inline-flex items-center gap-2 rounded-full bg-[#99325A] px-7 py-3 text-sm font-semibold text-white shadow-md transition-colors hover:bg-[#BC3469] disabled:opacity-60"
+          className="inline-flex items-center gap-2 rounded-full t-primary-bg px-7 py-3 text-sm font-semibold text-white shadow-md transition-opacity hover:opacity-90 disabled:opacity-60"
         >
           <Check className="h-4 w-4" />
           <span>{saving ? 'Menyimpan...' : 'Simpan Semua Perubahan'}</span>

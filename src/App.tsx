@@ -82,10 +82,10 @@ export const App: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#FFFAF9] excel-grid-bg flex items-center justify-center">
-        <div className="flex flex-col items-center gap-3 rounded-3xl border border-[#F4CADA] bg-white px-8 py-6 soft-plum-shadow">
-          <div className="h-8 w-8 animate-spin rounded-full border-3 border-[#F4CADA] border-t-[#99325A]" />
-          <p className="text-xs font-semibold text-[#99325A]">
+      <div className="min-h-screen t-bg excel-grid-bg flex items-center justify-center">
+        <div className="flex flex-col items-center gap-3 rounded-3xl border t-border bg-white px-8 py-6 soft-plum-shadow">
+          <div className="h-8 w-8 animate-spin rounded-full border-3 t-border border-t-[var(--theme-primary)]" />
+          <p className="text-xs font-semibold t-primary-text">
             Menyiapkan lembar kerja Excel Lovers...
           </p>
         </div>
@@ -97,8 +97,8 @@ export const App: React.FC = () => {
     return (
       <Suspense
         fallback={
-          <div className="min-h-screen bg-[#FFFAF9] excel-grid-bg flex items-center justify-center">
-            <div className="h-8 w-8 animate-spin rounded-full border-3 border-[#F4CADA] border-t-[#99325A]" />
+          <div className="min-h-screen t-bg excel-grid-bg flex items-center justify-center">
+            <div className="h-8 w-8 animate-spin rounded-full border-3 t-border border-t-[var(--theme-primary)]" />
           </div>
         }
       >

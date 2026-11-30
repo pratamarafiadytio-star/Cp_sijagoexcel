@@ -71,6 +71,30 @@
   color: var(--theme-text);
 }
 
+.t-input {
+  border-color: var(--theme-border);
+  background-color: var(--theme-bg);
+  color: var(--theme-text);
+}
+
+.t-input:focus {
+  border-color: var(--theme-accent);
+  background-color: #ffffff;
+  outline: none;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--theme-border) 70%, transparent);
+}
+
+.t-gradient-btn {
+  background: linear-gradient(135deg, var(--theme-primary), var(--theme-accent));
+  color: #ffffff;
+}
+
+.t-active-nav {
+  border-color: var(--theme-border);
+  background: linear-gradient(to right, var(--theme-soft), #ffffff);
+  color: var(--theme-primary);
+}
+
 /* Motif kisi spreadsheet lembut yang mengikuti warna garis tema */
 .excel-grid-bg {
   background-image:

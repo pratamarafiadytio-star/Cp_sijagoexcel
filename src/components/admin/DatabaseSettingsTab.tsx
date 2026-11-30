@@ -69,16 +69,16 @@ export const DatabaseSettingsTab: React.FC<DatabaseSettingsTabProps> = ({
 
   return (
     <div className="mx-auto max-w-2xl">
-      <div className="rounded-3xl border border-[#F4CADA] bg-white p-6 sm:p-8 soft-plum-shadow">
+      <div className="rounded-3xl border t-border bg-white p-6 sm:p-8 soft-plum-shadow">
         <div className="flex items-start gap-3.5">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-[#F4CADA] bg-[#FFF0F5] text-[#99325A]">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border t-border t-soft t-primary-text">
             <ShieldCheck className="h-5 w-5" />
           </span>
           <div>
-            <h3 className="font-editorial text-xl font-bold text-[#3E2333]">
+            <h3 className="font-editorial text-xl font-bold t-text">
               Pengaturan Akun &amp; Password Baru
             </h3>
-            <p className="mt-1 text-xs leading-relaxed text-[#3E2333]/75">
+            <p className="mt-1 text-xs leading-relaxed opacity-75">
               Ubah nama pemilik atau atur password / PIN baru untuk masuk ke Panel Admin.
               Begitu disimpan, password lama otomatis tertimpa dan tidak bisa dipakai lagi.
             </p>
@@ -87,7 +87,7 @@ export const DatabaseSettingsTab: React.FC<DatabaseSettingsTabProps> = ({
 
         <form onSubmit={handleSave} className="mt-6 space-y-5">
           <div>
-            <label className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-[#99325A]">
+            <label className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide t-primary-text">
               <User className="h-3.5 w-3.5" />
               <span>Nama Pemilik</span>
             </label>
@@ -96,18 +96,18 @@ export const DatabaseSettingsTab: React.FC<DatabaseSettingsTabProps> = ({
               value={nameInput}
               onChange={(e) => setNameInput(e.target.value)}
               placeholder="Nama pemilik website"
-              className="mt-1.5 w-full rounded-2xl border border-[#F4CADA] bg-[#FFFAF9] px-4 py-2.5 text-sm text-[#3E2333] focus:border-[#BC3469] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#F4CADA]"
+              className="mt-1.5 w-full rounded-2xl border t-input px-4 py-2.5 text-sm"
             />
           </div>
 
-          <div className="rounded-2xl border border-[#F4CADA]/80 bg-[#FFFAF9] p-4 sm:p-5 space-y-4">
-            <div className="flex items-center gap-2 text-xs font-bold text-[#99325A]">
+          <div className="rounded-2xl border t-border t-bg p-4 sm:p-5 space-y-4">
+            <div className="flex items-center gap-2 text-xs font-bold t-primary-text">
               <KeyRound className="h-4 w-4" />
               <span>Ganti Password / PIN Masuk</span>
             </div>
 
             <div>
-              <label className="text-xs font-semibold text-[#3E2333]/85">
+              <label className="text-xs font-semibold opacity-85">
                 Password / PIN Baru
               </label>
               <div className="relative mt-1.5">
@@ -117,12 +117,12 @@ export const DatabaseSettingsTab: React.FC<DatabaseSettingsTabProps> = ({
                   onChange={(e) => setNewPin(e.target.value)}
                   placeholder="Ketik password / PIN baru (minimal 4 karakter)..."
                   autoComplete="new-password"
-                  className="w-full rounded-2xl border border-[#F4CADA] bg-white px-4 py-2.5 pr-11 text-sm text-[#3E2333] focus:border-[#BC3469] focus:outline-none focus:ring-2 focus:ring-[#F4CADA]"
+                  className="w-full rounded-2xl border t-input bg-white px-4 py-2.5 pr-11 text-sm"
                 />
                 <button
                   type="button"
                   onClick={() => setShowNewPin((prev) => !prev)}
-                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#3E2333]/45 hover:text-[#99325A]"
+                  className="absolute right-3.5 top-1/2 -translate-y-1/2 opacity-45 hover:opacity-100 t-primary-text"
                   aria-label="Tampilkan atau sembunyikan password baru"
                 >
                   {showNewPin ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -131,7 +131,7 @@ export const DatabaseSettingsTab: React.FC<DatabaseSettingsTabProps> = ({
             </div>
 
             <div>
-              <label className="text-xs font-semibold text-[#3E2333]/85">
+              <label className="text-xs font-semibold opacity-85">
                 Ulangi Password / PIN Baru
               </label>
               <div className="relative mt-1.5">
@@ -141,12 +141,12 @@ export const DatabaseSettingsTab: React.FC<DatabaseSettingsTabProps> = ({
                   onChange={(e) => setConfirmPin(e.target.value)}
                   placeholder="Ketik ulang password / PIN baru..."
                   autoComplete="new-password"
-                  className="w-full rounded-2xl border border-[#F4CADA] bg-white px-4 py-2.5 pr-11 text-sm text-[#3E2333] focus:border-[#BC3469] focus:outline-none focus:ring-2 focus:ring-[#F4CADA]"
+                  className="w-full rounded-2xl border t-input bg-white px-4 py-2.5 pr-11 text-sm"
                 />
                 <button
                   type="button"
                   onClick={() => setShowConfirmPin((prev) => !prev)}
-                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#3E2333]/45 hover:text-[#99325A]"
+                  className="absolute right-3.5 top-1/2 -translate-y-1/2 opacity-45 hover:opacity-100 t-primary-text"
                   aria-label="Tampilkan atau sembunyikan konfirmasi password"
                 >
                   {showConfirmPin ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -165,7 +165,7 @@ export const DatabaseSettingsTab: React.FC<DatabaseSettingsTabProps> = ({
           <button
             type="submit"
             disabled={saving}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#99325A] to-[#BC3469] px-6 py-3 text-sm font-semibold text-white shadow-md transition-opacity hover:opacity-95 disabled:opacity-60 sm:w-auto"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-full t-gradient-btn px-6 py-3 text-sm font-semibold shadow-md transition-opacity hover:opacity-95 disabled:opacity-60 sm:w-auto"
           >
             <KeyRound className="h-4 w-4" />
             <span>{saving ? 'Menyimpan...' : 'Simpan Password & Profil'}</span>

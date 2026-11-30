@@ -189,7 +189,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             target="_blank"
             rel="noopener noreferrer"
             className="mt-3.5 inline-flex items-start gap-1.5 group/title"
-            title="Buka halaman produk di Lynk.id"
+            title="Buka halaman produk"
           >
             <h3 className="font-editorial text-xl font-bold leading-snug t-text transition-colors group-hover/title:underline">
               {product.name || 'Nama Produk Template'}
@@ -261,7 +261,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                     void trackAnalyticsEvent('product_click', product.id);
                   }}
                   className="inline-flex items-center gap-1 rounded-full border t-border t-soft px-2.5 py-1.5 text-[11px] font-semibold t-primary-text transition-opacity hover:opacity-80"
-                  title="Buka halaman produk di Lynk.id"
+                  title="Buka halaman produk"
                 >
                   <span>Lihat</span>
                   <ArrowUpRight className="h-3 w-3" />
@@ -274,7 +274,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                     void trackAnalyticsEvent('product_click', product.id);
                   }}
                   className="inline-flex items-center gap-1 rounded-full t-primary-bg px-3 py-1.5 text-[11px] font-semibold text-white shadow-xs transition-opacity hover:opacity-90"
-                  title="Checkout langsung di Lynk.id"
+                  title="Beli / Checkout sekarang"
                 >
                   <ShoppingCart className="h-3 w-3" />
                   <span>Buy Now</span>

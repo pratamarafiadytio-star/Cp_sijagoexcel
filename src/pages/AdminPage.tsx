@@ -31,6 +31,7 @@ import { DatabaseSettingsTab } from '../components/admin/DatabaseSettingsTab';
 import { ThemeEditorTab } from '../components/admin/ThemeEditorTab';
 import { ExcelLoversLogo } from '../components/ExcelLoversLogo';
 import { DaySheetLogo } from '../components/DaySheetLogo';
+import { resolveTheme } from '../utils/theme';
 
 interface AdminPageProps {
   data: PublicSitePayload;
@@ -120,7 +121,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
         {
           id: 'products',
           label: 'Kelola Produk',
-          desc: 'Produk, foto, Lynk.id & demo',
+          desc: 'Produk, foto, link beli & demo',
           icon: <ShoppingBag className="h-4 w-4" />,
           badge: data.products.length,
         },
@@ -131,8 +132,8 @@ export const AdminPage: React.FC<AdminPageProps> = ({
       items: [
         {
           id: 'content',
-          label: 'Isi Halaman Publik',
-          desc: 'Teks, WhatsApp & video laptop',
+          label: 'Isi Halaman & CP',
+          desc: 'Teks, WA, TikTok, IG & video',
           icon: <FileText className="h-4 w-4" />,
         },
       ],
@@ -172,14 +173,20 @@ export const AdminPage: React.FC<AdminPageProps> = ({
     }
   };
 
+  const theme = resolveTheme(data.settings.theme);
+
   if (!isUnlocked) {
     return (
-      <div className="min-h-screen excel-grid-bg bg-[#FFFAF9] flex flex-col items-center justify-center p-4 text-[#3E2333]">
-        <div className="w-full max-w-md rounded-3xl border border-[#F4CADA] bg-white/95 p-7 sm:p-8 shadow-[0_20px_50px_rgba(153,50,90,0.08)] backdrop-blur-md">
+      <div
+        className={`min-h-screen t-bg t-text flex flex-col items-center justify-center p-4 ${
+          theme.showGridLines ? 'excel-grid-bg' : 'excel-grid-off'
+        }`}
+      >
+        <div className="w-full max-w-md rounded-3xl border t-border bg-white/95 p-7 sm:p-8 soft-plum-shadow backdrop-blur-md">
           <button
             type="button"
             onClick={onNavigateHome}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#99325A] hover:text-[#BC3469]"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold t-primary-text hover:opacity-80"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             Kembali ke Halaman Publik
@@ -187,17 +194,17 @@ export const AdminPage: React.FC<AdminPageProps> = ({
 
           <div className="mt-6 flex items-center gap-2.5">
             <ExcelLoversLogo className="h-6 sm:h-7" />
-            <span className="text-xs font-bold text-[#BC3469]">×</span>
+            <span className="text-xs font-bold t-accent-text">×</span>
             <DaySheetLogo size="sm" />
           </div>
 
           <div className="mt-5 flex items-center gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-[#F4CADA] bg-[#FFF0F5] text-[#99325A]">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border t-border t-soft t-primary-text">
               <Lock className="h-4 w-4" />
             </span>
             <div>
-              <h1 className="font-editorial text-xl font-bold text-[#3E2333]">Login Panel Admin</h1>
-              <p className="text-xs text-[#3E2333]/70">
+              <h1 className="font-editorial text-xl font-bold t-text">Login Panel Admin</h1>
+              <p className="text-xs opacity-70">
                 Masukkan PIN pemilik untuk mengelola konten &amp; produk
               </p>
             </div>
@@ -205,7 +212,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
 
           <form onSubmit={handleLogin} className="mt-6 space-y-4">
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wide text-[#99325A]">
+              <label className="block text-xs font-bold uppercase tracking-wide t-primary-text">
                 PIN Pemilik
               </label>
               <div className="relative mt-1.5">
@@ -215,17 +222,17 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                   onChange={(e) => setPin(e.target.value)}
                   placeholder="Masukkan PIN..."
                   autoFocus
-                  className="w-full rounded-2xl border border-[#F4CADA] bg-[#FFFAF9] px-4 py-3 pr-11 text-sm text-[#3E2333] focus:border-[#BC3469] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#F4CADA]"
+                  className="w-full rounded-2xl border t-input px-4 py-3 pr-11 text-sm"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPin(!showPin)}
-                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#3E2333]/45 hover:text-[#99325A]"
+                  className="absolute right-3.5 top-1/2 -translate-y-1/2 opacity-45 hover:opacity-100 t-primary-text"
                 >
                   {showPin ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
               </div>
-              <p className="mt-1.5 text-[11px] text-[#3E2333]/60">
+              <p className="mt-1.5 text-[11px] opacity-60">
                 Akses terbatas khusus pemilik website.
               </p>
             </div>
@@ -239,7 +246,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
             <button
               type="submit"
               disabled={verifying}
-              className="w-full rounded-full bg-gradient-to-r from-[#99325A] to-[#BC3469] py-3 text-sm font-semibold text-white shadow-md transition-opacity hover:opacity-95 disabled:opacity-60"
+              className="w-full rounded-full t-gradient-btn py-3 text-sm font-semibold shadow-md transition-opacity hover:opacity-95 disabled:opacity-60"
             >
               {verifying ? 'Memeriksa PIN...' : 'Masuk ke Admin'}
             </button>
@@ -250,7 +257,11 @@ export const AdminPage: React.FC<AdminPageProps> = ({
   }
 
   return (
-    <div className="min-h-screen excel-grid-bg bg-[#FFFAF9] text-[#3E2333] flex">
+    <div
+      className={`min-h-screen t-bg t-text flex ${
+        theme.showGridLines ? 'excel-grid-bg' : 'excel-grid-off'
+      }`}
+    >
       {/* Mobile Sidebar Backdrop */}
       {mobileMenuOpen ? (
         <div
@@ -261,7 +272,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
 
       {/* Sticky Left Sidebar (tabs ONLY on the left; pinned to 100vh so footer & logout never sink off-screen) */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex h-screen flex-col border-r border-[#F4CADA]/80 bg-white/95 backdrop-blur-md transition-all duration-200 lg:sticky lg:top-0 lg:shrink-0 ${
+        className={`fixed inset-y-0 left-0 z-50 flex h-screen flex-col border-r t-border bg-white/95 backdrop-blur-md transition-all duration-200 lg:sticky lg:top-0 lg:shrink-0 ${
           mobileMenuOpen ? 'translate-x-0 w-72 shadow-2xl' : '-translate-x-full w-72 lg:translate-x-0'
         } ${
           sidebarOpen
@@ -270,16 +281,16 @@ export const AdminPage: React.FC<AdminPageProps> = ({
         }`}
       >
         {/* Sidebar Brand Header */}
-        <div className="flex h-16 shrink-0 items-center justify-between border-b border-[#F4CADA]/70 px-5">
+        <div className="flex h-16 shrink-0 items-center justify-between border-b t-border px-5">
           <div className="flex items-center gap-2 min-w-0">
             <ExcelLoversLogo className="h-5 sm:h-6" />
-            <span className="text-xs font-bold text-[#BC3469] select-none">×</span>
+            <span className="text-xs font-bold t-accent-text select-none">×</span>
             <DaySheetLogo size="sm" />
           </div>
           <button
             type="button"
             onClick={() => setMobileMenuOpen(false)}
-            className="rounded-xl p-1.5 text-[#3E2333]/60 hover:bg-[#FFF0F5] hover:text-[#99325A] lg:hidden"
+            className="rounded-xl p-1.5 opacity-60 hover:t-soft hover:t-primary-text lg:hidden"
             aria-label="Tutup menu"
           >
             <X className="h-4 w-4" />
@@ -291,9 +302,9 @@ export const AdminPage: React.FC<AdminPageProps> = ({
           {navGroups.map((group, groupIndex) => (
             <div
               key={group.title}
-              className={groupIndex > 0 ? 'border-t border-[#F4CADA]/60 pt-4' : undefined}
+              className={groupIndex > 0 ? 'border-t t-border pt-4' : undefined}
             >
-              <p className="px-3 text-[10px] font-bold uppercase tracking-wider text-[#99325A]/65">
+              <p className="px-3 text-[10px] font-bold uppercase tracking-wider t-primary-text opacity-70">
                 {group.title}
               </p>
               <nav className="mt-2 space-y-1.5">
@@ -306,23 +317,23 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                       onClick={() => handleSelectTab(item.id)}
                       className={`flex w-full items-center justify-between gap-2.5 rounded-2xl border px-3.5 py-3 text-left transition-all ${
                         active
-                          ? 'border-[#F4CADA] bg-gradient-to-r from-[#FFF0F5] via-[#FFF6F9] to-[#F0FDFA] text-[#99325A] shadow-2xs'
-                          : 'border-transparent text-[#3E2333]/75 hover:border-[#F4CADA]/60 hover:bg-[#FFFAF9] hover:text-[#3E2333]'
+                          ? 't-active-nav shadow-2xs'
+                          : 'border-transparent opacity-80 hover:t-border hover:t-bg hover:opacity-100'
                       }`}
                     >
                       <div className="flex items-center gap-3 min-w-0">
                         <span
                           className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl transition-colors ${
                             active
-                              ? 'bg-white text-[#BC3469] shadow-2xs border border-[#F4CADA]/70'
-                              : 'bg-[#FFF5F8] text-[#99325A]/70'
+                              ? 'bg-white t-accent-text shadow-2xs border t-border'
+                              : 't-soft t-primary-text'
                           }`}
                         >
                           {item.icon}
                         </span>
                         <div className="min-w-0">
                           <span className="block truncate text-xs font-bold">{item.label}</span>
-                          <span className="block truncate text-[10px] text-[#3E2333]/55">
+                          <span className="block truncate text-[10px] opacity-60">
                             {item.desc}
                           </span>
                         </div>
@@ -331,8 +342,8 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                         <span
                           className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${
                             active
-                              ? 'bg-[#99325A] text-white'
-                              : 'bg-[#FFF0F5] text-[#99325A]'
+                              ? 't-primary-bg text-white'
+                              : 't-soft t-primary-text'
                           }`}
                         >
                           {item.badge}
@@ -347,13 +358,13 @@ export const AdminPage: React.FC<AdminPageProps> = ({
         </div>
 
         {/* Always-visible Sticky Sidebar Footer (Owner + View Site + Logout) */}
-        <div className="shrink-0 border-t border-[#F4CADA]/70 bg-white p-3.5 space-y-2.5">
-          <div className="flex items-center gap-2.5 rounded-2xl border border-[#F4CADA]/60 bg-[#FFFAF9] px-3 py-2.5">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#FFF0F5] to-[#E6F7F5] text-[#99325A] border border-[#F4CADA]">
+        <div className="shrink-0 border-t t-border bg-white p-3.5 space-y-2.5">
+          <div className="flex items-center gap-2.5 rounded-2xl border t-border t-bg px-3 py-2.5">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full t-soft t-primary-text border t-border">
               <User className="h-4 w-4" />
             </span>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-xs font-bold text-[#3E2333]">{data.ownerName}</p>
+              <p className="truncate text-xs font-bold t-text">{data.ownerName}</p>
               <p className="flex items-center gap-1 text-[10px] text-[#0E8A7C] font-semibold">
                 <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
                 Admin Pemilik
@@ -365,7 +376,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
             <button
               type="button"
               onClick={onNavigateHome}
-              className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#F4CADA] bg-white px-2.5 py-2 text-[11px] font-semibold text-[#99325A] transition-colors hover:bg-[#FFF0F5]"
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl border t-border bg-white px-2.5 py-2 text-[11px] font-semibold t-primary-text transition-colors hover:opacity-85"
             >
               <ExternalLink className="h-3.5 w-3.5 shrink-0" />
               <span className="truncate">Lihat Web</span>
@@ -387,13 +398,13 @@ export const AdminPage: React.FC<AdminPageProps> = ({
       {/* Main Content Area */}
       <div className="flex flex-1 flex-col min-w-0">
         {/* Clean Single-Row Top Header (No duplicate horizontal tabs!) */}
-        <header className="sticky top-0 z-30 border-b border-[#F4CADA]/80 bg-white/90 backdrop-blur-md">
+        <header className="sticky top-0 z-30 border-b t-border bg-white/90 backdrop-blur-md">
           <div className="flex h-16 items-center justify-between gap-3 px-4 sm:px-6">
             <div className="flex items-center gap-3 min-w-0">
               <button
                 type="button"
                 onClick={handleToggleMenu}
-                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-[#F4CADA] bg-white text-[#99325A] shadow-2xs transition-colors hover:bg-[#FFF0F5]"
+                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border t-border bg-white t-primary-text shadow-2xs transition-colors hover:opacity-85"
                 title="Buka / tutup menu samping"
                 aria-label="Toggle menu navigasi"
               >
@@ -402,15 +413,15 @@ export const AdminPage: React.FC<AdminPageProps> = ({
 
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
-                  <span className="hidden sm:inline text-xs font-semibold text-[#99325A]/65">
+                  <span className="hidden sm:inline text-xs font-semibold t-primary-text opacity-70">
                     Panel Admin
                   </span>
-                  <span className="hidden sm:inline text-xs text-[#F4CADA]">/</span>
-                  <h1 className="truncate font-editorial text-base font-bold text-[#3E2333] sm:text-lg">
+                  <span className="hidden sm:inline text-xs opacity-40">/</span>
+                  <h1 className="truncate font-editorial text-base font-bold t-text sm:text-lg">
                     {activeNav.label}
                   </h1>
                 </div>
-                <p className="hidden sm:block truncate text-[11px] text-[#3E2333]/65">
+                <p className="hidden sm:block truncate text-[11px] opacity-65">
                   {activeNav.desc}
                 </p>
               </div>
@@ -435,7 +446,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
               <button
                 type="button"
                 onClick={onNavigateHome}
-                className="inline-flex items-center gap-1.5 rounded-full border border-[#F4CADA] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#99325A] transition-colors hover:bg-[#FFF0F5]"
+                className="inline-flex items-center gap-1.5 rounded-full border t-border bg-white px-3.5 py-1.5 text-xs font-semibold t-primary-text transition-colors hover:opacity-85"
               >
                 <ArrowLeft className="h-3.5 w-3.5" />
                 <span className="hidden sm:inline">Lihat Website</span>

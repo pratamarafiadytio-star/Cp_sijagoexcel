@@ -230,29 +230,29 @@ export const ProductManager: React.FC<ProductManagerProps> = ({
   return (
     <div className="space-y-6">
       {/* Compact Stats + Primary Actions */}
-      <div className="flex flex-col gap-4 rounded-3xl border border-[#F4CADA] bg-white p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6 soft-plum-shadow">
+      <div className="flex flex-col gap-4 rounded-3xl border t-border bg-white p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6 soft-plum-shadow">
         <div className="flex flex-wrap items-center gap-3">
-          <div className="rounded-2xl border border-[#F4CADA] bg-[#FFF4F8] px-4 py-2.5">
-            <span className="block text-[10px] font-bold uppercase tracking-wider text-[#99325A]">
+          <div className="rounded-2xl border t-border t-soft px-4 py-2.5">
+            <span className="block text-[10px] font-bold uppercase tracking-wider t-primary-text">
               Total Produk
             </span>
-            <span className="font-editorial text-2xl font-bold text-[#3E2333]">
+            <span className="font-editorial text-2xl font-bold t-text">
               {products.length}
             </span>
           </div>
-          <div className="rounded-2xl border border-[#F4CADA] bg-[#FFFAF9] px-4 py-2.5">
-            <span className="block text-[10px] font-bold uppercase tracking-wider text-[#BC3469]">
+          <div className="rounded-2xl border t-border t-bg px-4 py-2.5">
+            <span className="block text-[10px] font-bold uppercase tracking-wider t-accent-text">
               Tampil di Publik
             </span>
-            <span className="font-editorial text-2xl font-bold text-[#BC3469]">
+            <span className="font-editorial text-2xl font-bold t-accent-text">
               {visibleCount}
             </span>
           </div>
-          <div className="rounded-2xl border border-[#F4CADA] bg-[#FFFAF9] px-4 py-2.5">
-            <span className="block text-[10px] font-bold uppercase tracking-wider text-[#3E2333]/60">
+          <div className="rounded-2xl border t-border t-bg px-4 py-2.5">
+            <span className="block text-[10px] font-bold uppercase tracking-wider opacity-60">
               Tersembunyi
             </span>
-            <span className="font-editorial text-2xl font-bold text-[#3E2333]/75">
+            <span className="font-editorial text-2xl font-bold opacity-75">
               {hiddenCount}
             </span>
           </div>
@@ -262,16 +262,16 @@ export const ProductManager: React.FC<ProductManagerProps> = ({
           <button
             type="button"
             onClick={() => setPullModalOpen(true)}
-            className="inline-flex items-center gap-2 rounded-full border border-[#99325A]/30 bg-[#FFF4F8] px-4 py-2.5 text-xs font-semibold text-[#99325A] transition-colors hover:bg-[#F4CADA]/60"
+            className="inline-flex items-center gap-2 rounded-full border t-border t-soft px-4 py-2.5 text-xs font-semibold t-primary-text transition-opacity hover:opacity-85"
           >
             <DownloadCloud className="h-4 w-4" />
-            <span>Tarik dari Lynk.id</span>
+            <span>Impor Produk / Lynk</span>
           </button>
 
           <button
             type="button"
             onClick={handleOpenCreate}
-            className="inline-flex items-center gap-2 rounded-full bg-[#99325A] px-5 py-2.5 text-xs font-semibold text-white shadow-md transition-colors hover:bg-[#BC3469]"
+            className="inline-flex items-center gap-2 rounded-full t-primary-bg px-5 py-2.5 text-xs font-semibold text-white shadow-md transition-opacity hover:opacity-90"
           >
             <Plus className="h-4 w-4" />
             <span>Tambah Produk</span>
@@ -280,8 +280,8 @@ export const ProductManager: React.FC<ProductManagerProps> = ({
       </div>
 
       {/* Product List & Filters */}
-      <div className="rounded-3xl border border-[#F4CADA] bg-white p-5 sm:p-6 soft-plum-shadow">
-        <div className="flex flex-col gap-3 border-b border-[#F4CADA]/70 pb-4 lg:flex-row lg:items-center lg:justify-between">
+      <div className="rounded-3xl border t-border bg-white p-5 sm:p-6 soft-plum-shadow">
+        <div className="flex flex-col gap-3 border-b t-border pb-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-wrap items-center gap-2">
             {(
               [
@@ -296,8 +296,8 @@ export const ProductManager: React.FC<ProductManagerProps> = ({
                 onClick={() => setStatusFilter(tab.key)}
                 className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all ${
                   statusFilter === tab.key
-                    ? 'bg-[#99325A] text-white'
-                    : 'bg-[#FFF4F8] text-[#3E2333]/80 border border-[#F4CADA] hover:border-[#BC3469]'
+                    ? 't-primary-bg text-white'
+                    : 't-soft t-text border t-border hover:opacity-85'
                 }`}
               >
                 {tab.label}
@@ -308,7 +308,7 @@ export const ProductManager: React.FC<ProductManagerProps> = ({
               value={categoryFilter}
               onChange={(e) => setCategoryFilter(e.target.value)}
               aria-label="Filter kategori"
-              className="rounded-full border border-[#F4CADA] bg-[#FFFAF9] px-3.5 py-1.5 text-xs font-semibold text-[#3E2333] focus:border-[#BC3469] focus:outline-none"
+              className="rounded-full border t-input px-3.5 py-1.5 text-xs font-semibold"
             >
               {categories.map((cat) => (
                 <option key={cat} value={cat}>
@@ -319,35 +319,35 @@ export const ProductManager: React.FC<ProductManagerProps> = ({
           </div>
 
           <div className="relative w-full lg:w-72">
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#99325A]/60" />
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 t-primary-text opacity-60" />
             <input
               type="search"
               value={listSearch}
               onChange={(e) => setListSearch(e.target.value)}
               placeholder="Cari nama, kategori, atau link..."
-              className="w-full rounded-full border border-[#F4CADA] bg-[#FFFAF9] py-2 pl-10 pr-4 text-xs text-[#3E2333] focus:border-[#BC3469] focus:bg-white focus:outline-none"
+              className="w-full rounded-full border t-input py-2 pl-10 pr-4 text-xs"
             />
           </div>
         </div>
 
         {filteredProducts.length === 0 ? (
           <div className="py-14 text-center">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#FFF0F5] text-[#BC3469] border border-[#F4CADA]">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl t-soft t-accent-text border t-border">
               <ShoppingBag className="h-6 w-6" />
             </div>
-            <p className="mt-4 font-editorial text-xl font-bold text-[#3E2333]">
+            <p className="mt-4 font-editorial text-xl font-bold t-text">
               {products.length === 0
                 ? 'Belum ada produk di etalase'
                 : 'Tidak ada produk yang cocok'}
             </p>
-            <p className="mt-1 text-xs text-[#3E2333]/70">
+            <p className="mt-1 text-xs opacity-70">
               {products.length === 0
-                ? 'Klik "Tambah Produk" atau "Tarik dari Lynk.id" untuk mengisi halaman publik.'
+                ? 'Klik "Tambah Produk" atau "Impor Produk" untuk mengisi halaman publik.'
                 : 'Ubah filter atau kata kunci pencarianmu.'}
             </p>
           </div>
         ) : (
-          <div className="mt-4 divide-y divide-[#F4CADA]/60">
+          <div className="mt-4 divide-y divide-[var(--theme-border)]/60">
             {filteredProducts.map((product, index) => (
               <div
                 key={product.id}
@@ -360,7 +360,7 @@ export const ProductManager: React.FC<ProductManagerProps> = ({
                         type="button"
                         disabled={index === 0}
                         onClick={() => handleMove(index, -1)}
-                        className="rounded-md border border-[#F4CADA] p-1 text-[#99325A] hover:bg-[#FFF0F5] disabled:opacity-30"
+                        className="rounded-md border t-border p-1 t-primary-text hover:t-soft disabled:opacity-30"
                         title="Naikkan urutan"
                       >
                         <ArrowUp className="h-3 w-3" />
@@ -369,7 +369,7 @@ export const ProductManager: React.FC<ProductManagerProps> = ({
                         type="button"
                         disabled={index === products.length - 1}
                         onClick={() => handleMove(index, 1)}
-                        className="rounded-md border border-[#F4CADA] p-1 text-[#99325A] hover:bg-[#FFF0F5] disabled:opacity-30"
+                        className="rounded-md border t-border p-1 t-primary-text hover:t-soft disabled:opacity-30"
                         title="Turunkan urutan"
                       >
                         <ArrowDown className="h-3 w-3" />
@@ -378,14 +378,14 @@ export const ProductManager: React.FC<ProductManagerProps> = ({
                   ) : null}
 
                   {product.thumbnailUrl || (product.galleryUrls && product.galleryUrls.length > 0) ? (
-                    <div className="relative h-16 w-24 shrink-0 overflow-hidden rounded-xl border border-[#F4CADA] bg-[#FFF4F8]">
+                    <div className="relative h-16 w-24 shrink-0 overflow-hidden rounded-xl border t-border t-soft">
                       <img
                         src={product.thumbnailUrl || product.galleryUrls?.[0]}
                         alt={product.name}
                         className="h-full w-full object-cover"
                       />
                       {(product.galleryUrls?.length || 0) > 0 ? (
-                        <span className="absolute bottom-1 right-1 rounded-full bg-[#3E2333]/85 px-1.5 py-0.5 text-[9px] font-semibold text-white">
+                        <span className="absolute bottom-1 right-1 rounded-full bg-slate-900/85 px-1.5 py-0.5 text-[9px] font-semibold text-white">
                           +{(product.galleryUrls?.length || 0)} foto
                         </span>
                       ) : null}
@@ -394,18 +394,18 @@ export const ProductManager: React.FC<ProductManagerProps> = ({
 
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h4 className="font-editorial text-lg font-bold text-[#3E2333]">
+                      <h4 className="font-editorial text-lg font-bold t-text">
                         {product.name}
                       </h4>
-                      <span className="rounded-full border border-[#F4CADA] bg-[#FFF0F5] px-2.5 py-0.5 text-[11px] font-semibold text-[#99325A]">
+                      <span className="rounded-full border t-border t-soft px-2.5 py-0.5 text-[11px] font-semibold t-primary-text">
                         {product.category}
                       </span>
-                      <span className="inline-flex items-center gap-1 rounded-full bg-[#FFFAF9] border border-[#F4CADA] px-2 py-0.5 text-[10px] font-medium text-[#3E2333]/70">
-                        <FileSpreadsheet className="h-2.5 w-2.5 text-[#BC3469]" />
+                      <span className="inline-flex items-center gap-1 rounded-full t-bg border t-border px-2 py-0.5 text-[10px] font-medium opacity-75">
+                        <FileSpreadsheet className="h-2.5 w-2.5 t-accent-text" />
                         {product.fileFormat || 'Excel (.xlsx)'}
                       </span>
                       {product.badge ? (
-                        <span className="rounded-full bg-[#BC3469] px-2.5 py-0.5 text-[10px] font-semibold text-white">
+                        <span className="rounded-full t-accent-bg px-2.5 py-0.5 text-[10px] font-semibold text-white">
                           {product.badge}
                         </span>
                       ) : null}
@@ -415,26 +415,26 @@ export const ProductManager: React.FC<ProductManagerProps> = ({
                         </span>
                       ) : null}
                       {!product.isVisible ? (
-                        <span className="rounded-full bg-[#3E2333]/10 px-2.5 py-0.5 text-[10px] font-semibold text-[#3E2333]/70">
+                        <span className="rounded-full bg-slate-200/70 px-2.5 py-0.5 text-[10px] font-semibold text-slate-600">
                           Tersembunyi
                         </span>
                       ) : null}
                     </div>
 
-                    <p className="mt-1 max-w-2xl text-xs leading-relaxed text-[#3E2333]/75 line-clamp-2">
+                    <p className="mt-1 max-w-2xl text-xs leading-relaxed opacity-75 line-clamp-2">
                       {product.description}
                     </p>
 
                     <div className="mt-2 flex flex-wrap items-center gap-2.5 text-xs">
-                      <span className="font-semibold text-[#BC3469]">
+                      <span className="font-semibold t-accent-text">
                         {product.price !== null ? formatRupiah(product.price) : 'Tanpa harga'}
                       </span>
-                      <span className="text-[#3E2333]/30">•</span>
+                      <span className="opacity-30">•</span>
                       <a
                         href={normalizeExternalUrl(product.lynkUrl, defaultLynkUrl)}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 font-formula text-[11px] text-[#99325A] hover:underline truncate max-w-xs"
+                        className="inline-flex items-center gap-1 font-formula text-[11px] t-primary-text hover:underline truncate max-w-xs"
                       >
                         <span className="truncate">{product.lynkUrl}</span>
                         <ArrowUpRight className="h-3 w-3 shrink-0" />
@@ -454,7 +454,7 @@ export const ProductManager: React.FC<ProductManagerProps> = ({
                           setDemoDrafts((prev) => ({ ...prev, [product.id]: e.target.value }))
                         }
                         placeholder="Tempel link Google Sheets / Excel demo di sini..."
-                        className="min-w-0 flex-1 rounded-xl border border-[#99E2D8] bg-white px-3 py-1.5 text-xs text-[#3E2333] placeholder:text-[#3E2333]/45 focus:border-[#0E8A7C] focus:outline-none"
+                        className="min-w-0 flex-1 rounded-xl border border-[#99E2D8] bg-white px-3 py-1.5 text-xs text-slate-800 placeholder:text-slate-400 focus:border-[#0E8A7C] focus:outline-none"
                       />
                       <button
                         type="button"
@@ -474,10 +474,10 @@ export const ProductManager: React.FC<ProductManagerProps> = ({
                   <button
                     type="button"
                     onClick={() => handleToggleVisibility(product)}
-                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
+                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-opacity hover:opacity-85 ${
                       product.isVisible
-                        ? 'border border-[#F4CADA] bg-[#FFF4F8] text-[#99325A] hover:bg-[#F4CADA]/60'
-                        : 'border border-[#3E2333]/20 bg-white text-[#3E2333]/75 hover:bg-[#FFF0F5]'
+                        ? 'border t-border t-soft t-primary-text'
+                        : 'border t-border bg-white opacity-75'
                     }`}
                     title={product.isVisible ? 'Sembunyikan dari publik' : 'Tampilkan di publik'}
                   >
@@ -497,7 +497,7 @@ export const ProductManager: React.FC<ProductManagerProps> = ({
                   <button
                     type="button"
                     onClick={() => handleOpenEdit(product)}
-                    className="inline-flex items-center gap-1 rounded-full border border-[#99325A]/25 bg-white px-3 py-1.5 text-xs font-semibold text-[#99325A] hover:bg-[#FFF0F5]"
+                    className="inline-flex items-center gap-1 rounded-full border t-border bg-white px-3 py-1.5 text-xs font-semibold t-primary-text hover:t-soft"
                   >
                     <Edit3 className="h-3.5 w-3.5" />
                     <span>Edit</span>
@@ -506,7 +506,7 @@ export const ProductManager: React.FC<ProductManagerProps> = ({
                   <button
                     type="button"
                     onClick={() => handleDuplicate(product)}
-                    className="inline-flex items-center gap-1 rounded-full border border-[#F4CADA] bg-white p-1.5 text-[#3E2333]/70 hover:bg-[#FFF0F5] hover:text-[#99325A]"
+                    className="inline-flex items-center gap-1 rounded-full border t-border bg-white p-1.5 opacity-75 hover:t-soft hover:t-primary-text hover:opacity-100"
                     title="Duplikat produk"
                   >
                     <Copy className="h-3.5 w-3.5" />

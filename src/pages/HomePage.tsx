@@ -110,7 +110,7 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
     return list;
   }, [visibleProducts, selectedCategory, searchQuery, sortBy]);
 
-  const tiktokHref = normalizeExternalUrl(settings.tiktokUrl, 'https://www.tiktok.com/');
+  const tiktokHref = settings.tiktokUrl?.trim() ? normalizeExternalUrl(settings.tiktokUrl) : '';
   const lynkHref = normalizeExternalUrl(settings.lynkUrl, 'https://lynk.id');
   const whatsappHref = resolveWhatsAppUrl(
     settings.whatsappUrl,
@@ -120,6 +120,7 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
   const instagramHref = settings.instagramUrl?.trim()
     ? normalizeExternalUrl(settings.instagramUrl, 'https://www.instagram.com/')
     : '';
+  const primaryContactHref = whatsappHref || tiktokHref || instagramHref || '#tentang';
   const projectsLabel = settings.projectsCountLabel?.trim() || '150+';
   const currentYear = new Date().getFullYear();
 
@@ -162,27 +163,48 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
             <a href="#tentang" className="hover:opacity-75 transition-opacity">
               Tentang
             </a>
-            <a
-              href={lynkHref}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 text-[#0E8A7C] hover:opacity-80 transition-opacity"
-            >
-              <span>Lynk.id</span>
-              <ArrowUpRight className="h-3.5 w-3.5" />
-            </a>
           </nav>
 
-          <a
-            href={tiktokHref}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-full t-primary-bg px-4 py-2 text-xs font-semibold text-white shadow-xs transition-opacity hover:opacity-90"
-          >
-            <TikTokIcon className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Konsultasi</span>
-            <span>{settings.tiktokHandle}</span>
-          </a>
+          {tiktokHref ? (
+            <a
+              href={tiktokHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-full t-primary-bg px-4 py-2 text-xs font-semibold text-white shadow-xs transition-opacity hover:opacity-90"
+            >
+              <TikTokIcon className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Konsultasi</span>
+              <span>{settings.tiktokHandle || 'TikTok'}</span>
+            </a>
+          ) : whatsappHref ? (
+            <a
+              href={whatsappHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#128C7E] px-4 py-2 text-xs font-semibold text-white shadow-xs transition-opacity hover:opacity-90"
+            >
+              <WhatsAppIcon className="h-3.5 w-3.5" />
+              <span>{settings.whatsappLabel || 'WhatsApp'}</span>
+            </a>
+          ) : instagramHref ? (
+            <a
+              href={instagramHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-full t-primary-bg px-4 py-2 text-xs font-semibold text-white shadow-xs transition-opacity hover:opacity-90"
+            >
+              <InstagramIcon className="h-3.5 w-3.5" />
+              <span>{settings.instagramHandle || 'Instagram'}</span>
+            </a>
+          ) : (
+            <a
+              href="#tentang"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-full t-primary-bg px-4 py-2 text-xs font-semibold text-white shadow-xs transition-opacity hover:opacity-90"
+            >
+              <MessageCircle className="h-3.5 w-3.5" />
+              <span>Konsultasi</span>
+            </a>
+          )}
         </div>
       </header>
 
@@ -226,9 +248,9 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
                   </a>
 
                   <a
-                    href={tiktokHref}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                    href={tiktokHref || primaryContactHref}
+                    target={(tiktokHref || primaryContactHref).startsWith('#') ? undefined : '_blank'}
+                    rel={(tiktokHref || primaryContactHref).startsWith('#') ? undefined : 'noopener noreferrer'}
                     className="inline-flex items-center gap-2 rounded-full border t-border bg-white px-6 py-3.5 text-sm font-semibold t-primary-text shadow-2xs transition-all duration-300 hover:-translate-y-0.5"
                   >
                     <MessageCircle className="h-4 w-4" />
@@ -359,9 +381,9 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
                       Responsif di HP &amp; laptop
                     </span>
                     <a
-                      href={tiktokHref}
-                      target="_blank"
-                      rel="noopener noreferrer"
+                      href={primaryContactHref}
+                      target={primaryContactHref.startsWith('#') ? undefined : '_blank'}
+                      rel={primaryContactHref.startsWith('#') ? undefined : 'noopener noreferrer'}
                       className="inline-flex items-center gap-1 text-[#0E8A7C] hover:opacity-80"
                     >
                       <span>Konsultasi</span>
@@ -490,12 +512,16 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
                   {settings.emptyStateDescription}
                 </p>
                 <a
-                  href={lynkHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                  href={primaryContactHref}
+                  target={primaryContactHref.startsWith('#') ? undefined : '_blank'}
+                  rel={primaryContactHref.startsWith('#') ? undefined : 'noopener noreferrer'}
                   className="mt-5 inline-flex items-center gap-2 rounded-full t-primary-bg px-5 py-2.5 text-xs font-semibold text-white"
                 >
-                  <span>{settings.emptyStateCta}</span>
+                  <span>
+                    {settings.emptyStateCta && !/lynk/i.test(settings.emptyStateCta)
+                      ? settings.emptyStateCta
+                      : 'Konsultasi Sekarang'}
+                  </span>
                   <ArrowUpRight className="h-3.5 w-3.5" />
                 </a>
               </div>
@@ -524,28 +550,40 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
                       Diskusi Kebutuhan Custom
                     </p>
                     <p className="mt-1.5 text-sm leading-relaxed text-[#553848]">
-                      Ceritakan kebutuhanmu langsung lewat TikTok{' '}
-                      <span className="font-bold t-primary-text">{settings.tiktokHandle}</span>.
+                      Ceritakan kebutuhanmu langsung melalui kontak resmi kami di bawah ini:
                     </p>
                     <div className="mt-4 flex flex-wrap gap-2">
-                      <a
-                        href={tiktokHref}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 rounded-full t-primary-bg px-4 py-2 text-xs font-semibold text-white hover:opacity-90"
-                      >
-                        <TikTokIcon className="h-3.5 w-3.5" />
-                        <span>{settings.aboutCtaText}</span>
-                      </a>
                       {whatsappHref ? (
                         <a
                           href={whatsappHref}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 rounded-full border border-[#A7F3D0] bg-[#ECFDF5] px-4 py-2 text-xs font-semibold text-[#047857]"
+                          className="inline-flex items-center gap-1.5 rounded-full border border-[#A7F3D0] bg-[#ECFDF5] px-4 py-2 text-xs font-semibold text-[#047857] hover:bg-[#D1FAE5]"
                         >
                           <WhatsAppIcon className="h-3.5 w-3.5" />
                           <span>{settings.whatsappLabel || 'WhatsApp'}</span>
+                        </a>
+                      ) : null}
+                      {tiktokHref ? (
+                        <a
+                          href={tiktokHref}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 rounded-full t-primary-bg px-4 py-2 text-xs font-semibold text-white hover:opacity-90"
+                        >
+                          <TikTokIcon className="h-3.5 w-3.5" />
+                          <span>{settings.aboutCtaText || settings.tiktokHandle || 'TikTok'}</span>
+                        </a>
+                      ) : null}
+                      {instagramHref ? (
+                        <a
+                          href={instagramHref}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 rounded-full border border-[#FBCFE8] bg-[#FDF2F8] px-4 py-2 text-xs font-semibold text-[#BE185D] hover:bg-[#FCE7F3]"
+                        >
+                          <InstagramIcon className="h-3.5 w-3.5" />
+                          <span>{settings.instagramHandle || 'Instagram'}</span>
                         </a>
                       ) : null}
                     </div>
@@ -602,7 +640,7 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
               </div>
             </div>
 
-            {/* Social Media Buttons (WA, TikTok, IG, Lynk.id) */}
+            {/* Social Media & Contact Person Buttons (WA, TikTok, IG) */}
             <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
               {whatsappHref ? (
                 <a
@@ -617,16 +655,18 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
                 </a>
               ) : null}
 
-              <a
-                href={tiktokHref}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-full border t-border t-soft px-3.5 py-1.5 t-primary-text hover:opacity-85"
-                title="TikTok"
-              >
-                <TikTokIcon className="h-3.5 w-3.5" />
-                <span>{settings.tiktokHandle || 'TikTok'}</span>
-              </a>
+              {tiktokHref ? (
+                <a
+                  href={tiktokHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-full border t-border t-soft px-3.5 py-1.5 t-primary-text hover:opacity-85"
+                  title="TikTok"
+                >
+                  <TikTokIcon className="h-3.5 w-3.5" />
+                  <span>{settings.tiktokHandle || 'TikTok'}</span>
+                </a>
+              ) : null}
 
               {instagramHref ? (
                 <a
@@ -640,17 +680,6 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
                   <span>{settings.instagramHandle || 'Instagram'}</span>
                 </a>
               ) : null}
-
-              <a
-                href={lynkHref}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-full border border-[#99E2D8] bg-[#F0FDFA] px-3.5 py-1.5 text-[#0E8A7C] hover:opacity-85"
-                title="Lynk.id"
-              >
-                <ShoppingBag className="h-3.5 w-3.5" />
-                <span>Lynk.id</span>
-              </a>
             </div>
           </div>
         </div>
