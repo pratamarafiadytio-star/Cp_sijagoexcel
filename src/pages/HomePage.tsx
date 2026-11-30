@@ -91,8 +91,8 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
     return list;
   }, [visibleProducts, selectedCategory, searchQuery, sortBy]);
 
-  const tiktokHref = normalizeExternalUrl(settings.tiktokUrl, 'https://www.tiktok.com/@rings016');
-  const lynkHref = normalizeExternalUrl(settings.lynkUrl, 'https://lynk.id/firdasf01');
+  const tiktokHref = normalizeExternalUrl(settings.tiktokUrl, 'https://www.tiktok.com/');
+  const lynkHref = normalizeExternalUrl(settings.lynkUrl, 'https://lynk.id');
   const whatsappHref = resolveWhatsAppUrl(
     settings.whatsappUrl,
     `Halo ${settings.brandName || 'Excel Lovers'}, saya ingin konsultasi seputar template & layanannya.`,

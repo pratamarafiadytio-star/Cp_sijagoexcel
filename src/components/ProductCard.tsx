@@ -29,7 +29,7 @@ interface ProductCardProps {
 
 export const ProductCard: React.FC<ProductCardProps> = ({
   product,
-  defaultLynkUrl = 'https://lynk.id/firdasf01',
+  defaultLynkUrl = 'https://lynk.id',
   isPreview = false,
   onInspect,
   onOpenDemo,

@@ -12,6 +12,7 @@ import type {
 import { deriveCheckoutUrl, sanitizeHttpUrl, sanitizeWhatsAppUrl } from './lynkParser.js';
 import { env, hashPinScrypt, verifyStoredPin } from './env.js';
 import { SupabaseRestRepository } from './supabaseRepo.js';
+import { createDefaultDatabase as buildDefaultDatabase } from './defaults.js';
 
 const DATA_DIR = path.resolve(process.cwd(), 'data');
 const DB_FILE = path.join(DATA_DIR, 'db.json');
@@ -37,167 +38,7 @@ function sanitizeMediaList(urls: unknown): string[] {
 }
 
 export function createDefaultDatabase(): SiteDatabase {
-  const timestamp = nowIso();
-  return {
-    version: 1,
-    settings: {
-      brandName: 'Excel Lovers',
-      heroBadge: 'Pengolahan Data & Jasa Pembuatan Website',
-      heroTitlePrefix: 'Data rapi,',
-      heroTitleItalic: 'kerja ringan.',
-      heroDescription:
-        'Excel Lovers × Daysheet.id membantu pengolahan data harian melalui template spreadsheet siap pakai serta jasa pembuatan website profil usaha, etalase katalog, hingga sistem admin yang rapi.',
-      heroPrimaryCta: 'Lihat etalase',
-      heroSecondaryCta: 'Diskusi di TikTok',
-      heroMetricLabel: 'Pemasukan Bulanan',
-      heroMetricValue: 'Rp 18.450.000',
-      heroMetricGrowth: '+24,6%',
-      aboutEyebrow: 'Tentang Excel Lovers',
-      aboutTitle: 'Punya kendala spreadsheet atau butuh dibuatkan website usaha?',
-      aboutDescription:
-        'Ceritakan kebutuhan yang sering kamu temui sehari-hari—mulai dari pencatatan kas & stok di Excel sampai pembuatan website katalog produk, company profile, dan panel admin yang mudah dipakai. Percakapan kita lanjutkan santai lewat TikTok.',
-      aboutCtaText: 'Bahas kebutuhan lewat TikTok',
-      showcaseEyebrow: 'Etalase Produk & Jasa',
-      showcaseTitle: 'Template & layanan siap pakai untuk usahamu',
-      showcaseDescription:
-        'Pilih template pengolahan data atau jasa pembuatan website sesuai kebutuhan. Klik beli atau detail untuk melihat pratinjau lengkap dan melanjutkan lewat Lynk.id.',
-      emptyStateTitle: 'Etalase website sedang disiapkan',
-      emptyStateDescription:
-        'Belum ada produk yang ditampilkan di halaman ini. Kamu tetap bisa membuka toko utama kami di Lynk.id untuk melihat seluruh koleksi digital.',
-      emptyStateCta: 'Buka Toko di Lynk.id',
-      tiktokHandle: '@rings016',
-      tiktokUrl: 'https://www.tiktok.com/@rings016',
-      whatsappLabel: 'WhatsApp Admin',
-      whatsappUrl: 'https://wa.me/6281234567890',
-      instagramHandle: '@sijagoexcel',
-      instagramUrl: 'https://www.instagram.com/',
-      lynkUsername: 'firdasf01',
-      lynkUrl: 'https://lynk.id/firdasf01',
-      footerNote:
-        'Membantu merapikan catatan kas, stok barang, rekap penjualan, serta membangun website yang rapi untuk mendukung usahamu.',
-      projectsCountLabel: '150+',
-      serviceSpreadsheetTitle: 'Pengolahan Data & Spreadsheet',
-      serviceSpreadsheetDesc:
-        'Catatan kas harian, tracker stok otomatis, dan rekap penjualan bulanan berbasis Excel atau Google Sheets yang ringan dipakai.',
-      serviceWebsiteTitle: 'Jasa Pembuatan Website',
-      serviceWebsiteDesc:
-        'Website profil usaha, etalase produk digital/fisik, landing page promosi, lengkap dengan panel admin agar mudah kamu kelola sendiri.',
-      theme: {
-        fontPreset: 'editorial',
-        primaryColor: '#99325A',
-        accentColor: '#BC3469',
-        borderColor: '#F4CADA',
-        backgroundColor: '#FFFAF9',
-        textColor: '#3E2333',
-        showGridLines: true,
-      },
-      updatedAt: timestamp,
-    },
-    painPoints: [
-      {
-        id: 'pp-1',
-        title: 'Input berulang yang menyita waktu',
-        description:
-          'Harus menyalin angka yang sama ke banyak sheet? Susun satu lembar input utama agar rekap lain otomatis terisi.',
-        isVisible: true,
-        sortOrder: 1,
-      },
-      {
-        id: 'pp-2',
-        title: 'Laporan keuangan & stok sulit dipantau',
-        description:
-          'Data menumpuk tapi susah lihat untung-rugi dan sisa stok? Tampilkan ringkasan saldo serta peringatan restock yang langsung jelas.',
-        isVisible: true,
-        sortOrder: 2,
-      },
-      {
-        id: 'pp-3',
-        title: 'Butuh website katalog & panel admin yang rapi',
-        description:
-          'Ingin punya website resmi untuk menampilkan produk, terima pesanan, dan ubah isi halaman sendiri tanpa ribet? Kami buatkan sampai siap pakai.',
-        isVisible: true,
-        sortOrder: 3,
-      },
-    ],
-    products: [
-      {
-        id: 'prod-kas-harian',
-        name: 'Template Rekap Kas Harian',
-        description:
-          'Catat uang masuk dan keluar setiap hari, lalu lihat saldo akhir bulan dalam satu lembar Excel.',
-        price: 25000,
-        lynkUrl: 'https://lynk.id/firdasf01',
-        category: 'Keuangan',
-        badge: 'Populer',
-        formulaTag: '',
-        fileFormat: 'Excel (.xlsx)',
-        thumbnailUrl: '/covers/kas-harian.jpg',
-        galleryUrls: [],
-        isVisible: true,
-        sortOrder: 1,
-        createdAt: timestamp,
-        updatedAt: timestamp,
-      },
-      {
-        id: 'prod-pantau-stok',
-        name: 'Tracker Stok & Restock Barang',
-        description:
-          'Pantau stok masuk, keluar, dan peringatan stok menipis otomatis agar jualan tidak mendadak kehabisan barang.',
-        price: 35000,
-        lynkUrl: 'https://lynk.id/firdasf01',
-        category: 'Stok',
-        badge: 'Rekomendasi',
-        formulaTag: '',
-        fileFormat: 'Excel (.xlsx)',
-        thumbnailUrl: '/covers/tracker-stok.jpg',
-        galleryUrls: [],
-        isVisible: true,
-        sortOrder: 2,
-        createdAt: timestamp,
-        updatedAt: timestamp,
-      },
-      {
-        id: 'prod-rekap-penjualan',
-        name: 'Dashboard Rekap Penjualan Bulanan',
-        description:
-          'Rangkum omzet per produk, channel, dan tren bulanan lengkap dengan grafik otomatis yang siap dipresentasikan.',
-        price: 49000,
-        lynkUrl: 'https://lynk.id/firdasf01',
-        category: 'Penjualan',
-        badge: '',
-        formulaTag: '',
-        fileFormat: 'Excel (.xlsx)',
-        thumbnailUrl: '/covers/rekap-penjualan.jpg',
-        galleryUrls: [],
-        isVisible: true,
-        sortOrder: 3,
-        createdAt: timestamp,
-        updatedAt: timestamp,
-      },
-      {
-        id: 'prod-jasa-website',
-        name: 'Jasa Pembuatan Website Usaha & Etalase',
-        description:
-          'Pembuatan website company profile, landing page, atau etalase katalog lengkap dengan panel admin agar mudah tambah produk dan ubah konten sendiri.',
-        price: null,
-        lynkUrl: 'https://lynk.id/firdasf01',
-        category: 'Jasa Website',
-        badge: 'Layanan Custom',
-        formulaTag: '',
-        fileFormat: 'Website Custom',
-        thumbnailUrl: '/covers/jasa-website.jpg',
-        galleryUrls: [],
-        isVisible: true,
-        sortOrder: 4,
-        createdAt: timestamp,
-        updatedAt: timestamp,
-      },
-    ],
-    admin: {
-      ownerName: env.ownerName,
-      pin: env.ownerPin,
-    },
-  };
+  return buildDefaultDatabase(env.ownerName, env.ownerPin);
 }
 
 /**
@@ -312,7 +153,7 @@ class JsonDatabaseRepository {
       if (typeof sanitizedPatch.tiktokUrl === 'string') {
         sanitizedPatch.tiktokUrl = sanitizeHttpUrl(
           sanitizedPatch.tiktokUrl,
-          'https://www.tiktok.com/@rings016',
+          'https://www.tiktok.com/',
         );
       }
       if (typeof sanitizedPatch.instagramUrl === 'string') {
@@ -326,7 +167,7 @@ class JsonDatabaseRepository {
       if (typeof sanitizedPatch.lynkUrl === 'string') {
         sanitizedPatch.lynkUrl = sanitizeHttpUrl(
           sanitizedPatch.lynkUrl,
-          'https://lynk.id/firdasf01',
+          'https://lynk.id',
         );
       }
       db.settings = {
@@ -674,7 +515,11 @@ class HybridDatabaseRepository {
   }
 
   async verifyPin(pin: string): Promise<{ ok: boolean; ownerName: string }> {
-    return (await this.active()).verifyPin(pin);
+    const driver = await this.resolveDriver();
+    if (driver === 'supabase' && this.supabaseRepo) {
+      return this.supabaseRepo.verifyPin(pin, env.ownerPin);
+    }
+    return this.jsonRepo.verifyPin(pin);
   }
 
   async updateAdminConfig(input: { ownerName?: string; newPin?: string }): Promise<{ ownerName: string }> {

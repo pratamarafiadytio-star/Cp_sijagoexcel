@@ -1,4 +1,3 @@
-import crypto from 'node:crypto';
 import type {
   PainPoint,
   Product,
@@ -8,7 +7,7 @@ import type {
   SiteSettings,
 } from '../src/types/site.js';
 import { deriveCheckoutUrl, sanitizeHttpUrl, sanitizeWhatsAppUrl } from './lynkParser.js';
-import { env, hashPinSha256, verifyStoredPin } from './env.js';
+import { hashPinSha256Async, verifyEdgePin } from './edgeCrypto.js';
 
 function nowIso(): string {
   return new Date().toISOString();
@@ -284,27 +283,31 @@ export class SupabaseRestRepository {
     return rows?.[0]?.pin_hash ? String(rows[0].pin_hash) : this.fallbackFactory().admin.pin;
   }
 
-  async verifyPin(pin: string): Promise<{ ok: boolean; ownerName: string }> {
+  async verifyPin(pin: string, envFallbackPin = ''): Promise<{ ok: boolean; ownerName: string }> {
+    const defaults = this.fallbackFactory();
     const rows = await this.request<Record<string, unknown>[]>(
       '/admin_config?id=eq.1&select=owner_name,pin_hash&limit=1',
     );
-    const currentPin = rows?.[0]?.pin_hash ? String(rows[0].pin_hash) : env.ownerPin;
-    const ownerName = rows?.[0]?.owner_name ? String(rows[0].owner_name) : env.ownerName;
-    const ok = verifyStoredPin(pin, currentPin) || verifyStoredPin(pin, env.ownerPin);
+    const currentPin = rows?.[0]?.pin_hash ? String(rows[0].pin_hash) : envFallbackPin || defaults.admin.pin;
+    const ownerName = rows?.[0]?.owner_name ? String(rows[0].owner_name) : defaults.admin.ownerName;
+    const ok =
+      (await verifyEdgePin(pin, currentPin)) ||
+      (envFallbackPin ? await verifyEdgePin(pin, envFallbackPin) : false);
     return { ok, ownerName };
   }
 
   async updateAdminConfig(input: { ownerName?: string; newPin?: string }): Promise<{ ownerName: string }> {
+    const defaults = this.fallbackFactory();
     const patch: Record<string, unknown> = { id: 1, updated_at: nowIso() };
     if (input.ownerName?.trim()) patch.owner_name = input.ownerName.trim();
-    if (input.newPin?.trim()) patch.pin_hash = hashPinSha256(input.newPin.trim());
+    if (input.newPin?.trim()) patch.pin_hash = await hashPinSha256Async(input.newPin.trim());
 
     const rows = await this.request<Record<string, unknown>[]>('/admin_config?on_conflict=id', {
       method: 'POST',
       headers: { Prefer: 'resolution=merge-duplicates,return=representation' },
       body: JSON.stringify(patch),
     });
-    return { ownerName: String(rows?.[0]?.owner_name ?? input.ownerName ?? env.ownerName) };
+    return { ownerName: String(rows?.[0]?.owner_name ?? input.ownerName ?? defaults.admin.ownerName) };
   }
 
   async updateSettings(patch: Partial<SiteSettings>): Promise<SiteSettings> {
@@ -363,7 +366,7 @@ export class SupabaseRestRepository {
     );
     const fallbackLynk = settingsRows?.[0]?.lynk_url
       ? String(settingsRows[0].lynk_url)
-      : 'https://lynk.id/firdasf01';
+      : 'https://lynk.id';
 
     const safeLynk = sanitizeHttpUrl(input.lynkUrl, fallbackLynk);
     const safeCheckout = input.checkoutUrl?.trim()
@@ -407,7 +410,7 @@ export class SupabaseRestRepository {
     const raw = await this.fetchAllRaw();
     const existingNames = new Set(raw.products.map((p) => p.name.trim().toLowerCase()));
     let maxOrder = raw.products.reduce((acc, p) => Math.max(acc, p.sortOrder), 0);
-    const fallbackLynk = raw.settings.lynkUrl || 'https://lynk.id/firdasf01';
+    const fallbackLynk = raw.settings.lynkUrl || 'https://lynk.id';
 
     const toInsert: Record<string, unknown>[] = [];
     let skipped = 0;

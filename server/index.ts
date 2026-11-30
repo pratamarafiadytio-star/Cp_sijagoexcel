@@ -308,7 +308,7 @@ app.delete('/api/uploads/:filename', requireAdmin, async (req, res) => {
 app.post('/api/lynk/pull', requireAdmin, async (req, res) => {
   try {
     const site = await dbRepo.getPublicPayload();
-    const defaultUrl = site.settings.lynkUrl || 'https://lynk.id/firdasf01';
+    const defaultUrl = site.settings.lynkUrl || 'https://lynk.id';
     const mode = req.body?.mode === 'paste' ? 'paste' : 'remote';
 
     if (mode === 'paste') {

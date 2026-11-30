@@ -27,14 +27,14 @@ create table if not exists public.site_settings (
   empty_state_title text not null default 'Etalase website sedang disiapkan',
   empty_state_description text not null default 'Belum ada produk yang ditampilkan di halaman ini. Kamu tetap bisa membuka toko utama kami di Lynk.id untuk melihat seluruh koleksi digital.',
   empty_state_cta text not null default 'Buka Toko di Lynk.id',
-  tiktok_handle text not null default '@rings016',
-  tiktok_url text not null default 'https://www.tiktok.com/@rings016',
+  tiktok_handle text not null default '@akunmu',
+  tiktok_url text not null default 'https://www.tiktok.com/',
   whatsapp_label text not null default 'WhatsApp',
-  whatsapp_url text not null default 'https://wa.me/6281234567890',
-  instagram_handle text not null default '@sijagoexcel',
+  whatsapp_url text not null default '',
+  instagram_handle text not null default '@akunmu',
   instagram_url text not null default 'https://www.instagram.com/',
-  lynk_username text not null default 'firdasf01',
-  lynk_url text not null default 'https://lynk.id/firdasf01',
+  lynk_username text not null default 'toko',
+  lynk_url text not null default 'https://lynk.id',
   footer_note text not null default 'Membantu merapikan catatan kas, stok barang, rekap penjualan, serta membangun website yang rapi untuk mendukung usahamu.',
   projects_count_label text not null default '150+',
   service_spreadsheet_title text not null default 'Pengolahan Data & Spreadsheet',
@@ -184,7 +184,7 @@ set search_path = public
 as $$
   select jsonb_build_object(
     'version', 1,
-    'ownerName', coalesce((select owner_name from public.admin_config where id = 1), 'Firda'),
+    'ownerName', coalesce((select owner_name from public.admin_config where id = 1), 'Admin'),
     'settings', (select row_to_json(s)::jsonb from public.site_settings s where id = 1),
     'painPoints', coalesce(
       (select jsonb_agg(row_to_json(pp)::jsonb order by pp.sort_order asc) from public.pain_points pp),
@@ -279,7 +279,7 @@ begin
   perform public._assert_admin_token(p_token);
   return jsonb_build_object(
     'version', 1,
-    'ownerName', coalesce((select owner_name from public.admin_config where id = 1), 'Firda'),
+    'ownerName', coalesce((select owner_name from public.admin_config where id = 1), 'Admin'),
     'settings', (select row_to_json(s)::jsonb from public.site_settings s where id = 1),
     'painPoints', coalesce(
       (select jsonb_agg(row_to_json(pp)::jsonb order by pp.sort_order asc) from public.pain_points pp),
@@ -519,7 +519,7 @@ begin
   where id = 1
   returning owner_name into v_owner;
 
-  return jsonb_build_object('ownerName', coalesce(v_owner, 'Firda'));
+  return jsonb_build_object('ownerName', coalesce(v_owner, 'Admin'));
 end;
 $$;
 
@@ -551,8 +551,8 @@ insert into public.products (id, name, description, price, lynk_url, checkout_ur
     'Template Rekap Kas Harian',
     'Catat uang masuk dan keluar setiap hari, lalu lihat saldo akhir bulan dalam satu lembar Excel.',
     25000,
-    'https://lynk.id/firdasf01',
-    'https://lynk.id/firdasf01',
+    'https://lynk.id',
+    'https://lynk.id',
     '',
     'Keuangan',
     'Populer',
@@ -567,8 +567,8 @@ insert into public.products (id, name, description, price, lynk_url, checkout_ur
     'Tracker Stok & Restock Barang',
     'Pantau stok masuk, keluar, dan peringatan stok menipis otomatis agar jualan tidak mendadak kehabisan barang.',
     35000,
-    'https://lynk.id/firdasf01',
-    'https://lynk.id/firdasf01',
+    'https://lynk.id',
+    'https://lynk.id',
     '',
     'Stok',
     'Rekomendasi',
@@ -583,8 +583,8 @@ insert into public.products (id, name, description, price, lynk_url, checkout_ur
     'Dashboard Rekap Penjualan Bulanan',
     'Rangkum omzet per produk, channel, dan tren bulanan lengkap dengan grafik otomatis yang siap dipresentasikan.',
     49000,
-    'https://lynk.id/firdasf01',
-    'https://lynk.id/firdasf01',
+    'https://lynk.id',
+    'https://lynk.id',
     '',
     'Penjualan',
     '',
@@ -599,8 +599,8 @@ insert into public.products (id, name, description, price, lynk_url, checkout_ur
     'Jasa Pembuatan Website Usaha & Etalase',
     'Pembuatan website company profile, landing page, atau etalase katalog lengkap dengan panel admin agar mudah tambah produk dan ubah konten sendiri.',
     null,
-    'https://lynk.id/firdasf01',
-    'https://lynk.id/firdasf01',
+    'https://lynk.id',
+    'https://lynk.id',
     '',
     'Jasa Website',
     'Layanan Custom',

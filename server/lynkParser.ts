@@ -145,7 +145,7 @@ export async function fetchGoogleSheetTabs(
   }
 }
 
-export function sanitizeHttpUrl(raw: string, fallback = 'https://lynk.id/firdasf01'): string {
+export function sanitizeHttpUrl(raw: string, fallback = 'https://lynk.id'): string {
   const trimmed = raw.trim();
   if (!trimmed) return fallback;
   if (

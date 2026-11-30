@@ -42,6 +42,13 @@ function getOfflineDb(): PublicSitePayload {
   return loadCache() ?? { ...FALLBACK_PAYLOAD };
 }
 
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').trim().replace(/\/+$/, '');
+
+export function apiUrl(path: string): string {
+  if (!API_BASE_URL) return path;
+  return `${API_BASE_URL}${path.startsWith('/') ? path : `/${path}`}`;
+}
+
 export function publicAssetUrl(rawPath: string | undefined): string {
   const trimmed = rawPath?.trim() || '';
   if (!trimmed) return '';
@@ -65,7 +72,7 @@ export function formatRupiah(price: number | null | undefined): string {
   }).format(price);
 }
 
-export function normalizeExternalUrl(raw: string, fallback = 'https://lynk.id/firdasf01'): string {
+export function normalizeExternalUrl(raw: string, fallback = 'https://lynk.id'): string {
   const trimmed = raw.trim();
   if (!trimmed) return fallback;
   if (/^(javascript|data|vbscript):/i.test(trimmed)) return fallback;
@@ -112,7 +119,7 @@ export function resolveWhatsAppUrl(raw: string | undefined, defaultMessage?: str
 export function resolveProductCheckoutUrl(
   checkoutUrl: string | undefined,
   lynkUrl: string,
-  fallback = 'https://lynk.id/firdasf01',
+  fallback = 'https://lynk.id',
 ): string {
   if (checkoutUrl && checkoutUrl.trim()) {
     return normalizeExternalUrl(checkoutUrl, fallback);
@@ -170,7 +177,7 @@ function loadCache(): PublicSitePayload | null {
 
 export const FALLBACK_PAYLOAD: PublicSitePayload = {
   version: 1,
-  ownerName: 'Firda',
+  ownerName: 'Admin',
   settings: {
     brandName: 'Excel Lovers',
     heroBadge: 'Pengolahan Data & Jasa Pembuatan Website',
@@ -196,14 +203,14 @@ export const FALLBACK_PAYLOAD: PublicSitePayload = {
     emptyStateDescription:
       'Belum ada produk yang ditampilkan di halaman ini. Kamu tetap bisa membuka toko utama kami di Lynk.id untuk melihat seluruh koleksi digital.',
     emptyStateCta: 'Buka Toko di Lynk.id',
-    tiktokHandle: '@rings016',
-    tiktokUrl: 'https://www.tiktok.com/@rings016',
+    tiktokHandle: '@akunmu',
+    tiktokUrl: 'https://www.tiktok.com/',
     whatsappLabel: 'WhatsApp Admin',
-    whatsappUrl: 'https://wa.me/6281234567890',
-    instagramHandle: '@sijagoexcel',
+    whatsappUrl: '',
+    instagramHandle: '@akunmu',
     instagramUrl: 'https://www.instagram.com/',
-    lynkUsername: 'firdasf01',
-    lynkUrl: 'https://lynk.id/firdasf01',
+    lynkUsername: 'toko',
+    lynkUrl: 'https://lynk.id',
     footerNote:
       'Membantu merapikan catatan kas, stok barang, rekap penjualan, serta membangun website yang rapi untuk mendukung usahamu.',
     projectsCountLabel: '150+',
@@ -260,8 +267,8 @@ export const FALLBACK_PAYLOAD: PublicSitePayload = {
       description:
         'Catat uang masuk dan keluar setiap hari, lalu lihat saldo akhir bulan dalam satu lembar Excel.',
       price: 25000,
-      lynkUrl: 'https://lynk.id/firdasf01',
-      checkoutUrl: 'https://lynk.id/firdasf01',
+      lynkUrl: 'https://lynk.id',
+      checkoutUrl: 'https://lynk.id',
       category: 'Keuangan',
       badge: 'Populer',
       formulaTag: '',
@@ -279,8 +286,8 @@ export const FALLBACK_PAYLOAD: PublicSitePayload = {
       description:
         'Rangkum omzet per produk, channel, dan tren bulanan lengkap dengan grafik otomatis yang siap dipresentasikan.',
       price: 49000,
-      lynkUrl: 'https://lynk.id/firdasf01',
-      checkoutUrl: 'https://lynk.id/firdasf01',
+      lynkUrl: 'https://lynk.id',
+      checkoutUrl: 'https://lynk.id',
       category: 'Penjualan',
       badge: '',
       formulaTag: '',
@@ -298,8 +305,8 @@ export const FALLBACK_PAYLOAD: PublicSitePayload = {
       description:
         'Pantau stok masuk, keluar, dan peringatan stok menipis otomatis agar jualan tidak mendadak kehabisan barang.',
       price: 35000,
-      lynkUrl: 'https://lynk.id/firdasf01',
-      checkoutUrl: 'https://lynk.id/firdasf01',
+      lynkUrl: 'https://lynk.id',
+      checkoutUrl: 'https://lynk.id',
       category: 'Stok',
       badge: 'Rekomendasi',
       formulaTag: '',
@@ -317,8 +324,8 @@ export const FALLBACK_PAYLOAD: PublicSitePayload = {
       description:
         'Pembuatan website company profile, landing page, atau etalase katalog lengkap dengan panel admin agar mudah tambah produk dan ubah konten sendiri.',
       price: null,
-      lynkUrl: 'https://lynk.id/firdasf01',
-      checkoutUrl: 'https://lynk.id/firdasf01',
+      lynkUrl: 'https://lynk.id',
+      checkoutUrl: 'https://lynk.id',
       category: 'Jasa Website',
       badge: 'Layanan Custom',
       formulaTag: '',
@@ -344,7 +351,7 @@ async function apiFetch<T>(url: string, init?: RequestInit): Promise<T> {
   const token = getStoredAdminToken();
   let res: Response;
   try {
-    res = await fetch(url, {
+    res = await fetch(apiUrl(url), {
       headers: {
         'Content-Type': 'application/json',
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
@@ -443,10 +450,10 @@ export async function verifyOwnerPin(
   pin: string,
 ): Promise<{ ok: boolean; ownerName: string; token?: string }> {
   const cleanPin = pin.trim();
-  if (!cleanPin) return { ok: false, ownerName: getOfflineDb().ownerName || 'Firda' };
+  if (!cleanPin) return { ok: false, ownerName: getOfflineDb().ownerName || 'Admin' };
 
   try {
-    const res = await fetch('/api/admin/verify', {
+    const res = await fetch(apiUrl('/api/admin/verify'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ pin: cleanPin }),
@@ -463,7 +470,7 @@ export async function verifyOwnerPin(
     }
 
     if (res.status !== 404 && res.status !== 405 && contentType.includes('application/json')) {
-      return { ok: false, ownerName: getOfflineDb().ownerName || 'Firda' };
+      return { ok: false, ownerName: getOfflineDb().ownerName || 'Admin' };
     }
   } catch {
     // No Express server reachable -> try Supabase RPC next
@@ -481,7 +488,7 @@ export async function verifyOwnerPin(
       }
       return rpcRes;
     } catch {
-      // Fallback to static SHA-256 only if verify_owner_pin RPC isn't installed in Supabase yet
+      // Fallback only if verify_owner_pin RPC isn't installed in Supabase yet
     }
   }
 
@@ -500,7 +507,7 @@ export async function verifyOwnerPin(
     // ignore
   }
 
-  return { ok: false, ownerName: getOfflineDb().ownerName || 'Firda' };
+  return { ok: false, ownerName: getOfflineDb().ownerName || 'Admin' };
 }
 
 export async function updateAdminConfig(input: {
@@ -751,7 +758,7 @@ export async function reorderProducts(orderedIds: string[]): Promise<Product[]> 
 
 export async function fetchDemoSheets(productId: string): Promise<DemoSheetTab[]> {
   try {
-    const res = await fetch(`/api/demo/${encodeURIComponent(productId)}/sheets`, {
+    const res = await fetch(apiUrl(`/api/demo/${encodeURIComponent(productId)}/sheets`), {
       cache: 'no-store',
     });
     const contentType = res.headers.get('content-type') || '';
@@ -765,12 +772,14 @@ export async function fetchDemoSheets(productId: string): Promise<DemoSheetTab[]
 
 export async function resolveDemoEmbedUrl(productId: string, gid?: string): Promise<string> {
   try {
-    const res = await fetch('/api/health', { cache: 'no-store' });
+    const res = await fetch(apiUrl('/api/health'), { cache: 'no-store' });
     const contentType = res.headers.get('content-type') || '';
     if (res.ok && contentType.includes('application/json')) {
-      return gid
-        ? `/api/demo/${encodeURIComponent(productId)}?gid=${encodeURIComponent(gid)}`
-        : `/api/demo/${encodeURIComponent(productId)}`;
+      return apiUrl(
+        gid
+          ? `/api/demo/${encodeURIComponent(productId)}?gid=${encodeURIComponent(gid)}`
+          : `/api/demo/${encodeURIComponent(productId)}`,
+      );
     }
   } catch {
     // static hosting fallback

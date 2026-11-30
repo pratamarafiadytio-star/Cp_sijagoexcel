@@ -109,7 +109,7 @@ export function mapProductRow(row: Record<string, unknown>, idx: number): Produc
     name: String(row.name ?? ''),
     description: String(row.description ?? ''),
     price: row.price === null || row.price === undefined ? null : Number(row.price),
-    lynkUrl: String(row.lynk_url ?? 'https://lynk.id/firdasf01'),
+    lynkUrl: String(row.lynk_url ?? 'https://lynk.id'),
     checkoutUrl: row.checkout_url ? String(row.checkout_url) : String(row.lynk_url ?? ''),
     demoUrl: demoUrl || undefined,
     hasDemo: Boolean(row.has_demo ?? demoUrl.trim()),
