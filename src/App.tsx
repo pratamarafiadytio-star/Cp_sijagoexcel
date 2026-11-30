@@ -51,11 +51,15 @@ export const App: React.FC = () => {
   }, [siteData.settings.theme]);
 
   useEffect(() => {
-    const onPopState = () => {
+    const syncRoute = () => {
       setRouteIsAdmin(isAdminPath(window.location.pathname));
     };
-    window.addEventListener('popstate', onPopState);
-    return () => window.removeEventListener('popstate', onPopState);
+    window.addEventListener('popstate', syncRoute);
+    window.addEventListener('hashchange', syncRoute);
+    return () => {
+      window.removeEventListener('popstate', syncRoute);
+      window.removeEventListener('hashchange', syncRoute);
+    };
   }, []);
 
   const navigate = (toAdmin: boolean) => {

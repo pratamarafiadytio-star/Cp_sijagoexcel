@@ -10,8 +10,30 @@ import type {
 
 const LOCAL_CACHE_KEY = 'si_jago_excel_site_cache_v1';
 const ADMIN_TOKEN_KEY = 'si_jago_excel_admin_token_v1';
+const OFFLINE_PIN_HASH_KEY = 'si_jago_excel_offline_pin_hash_v1';
+const DEFAULT_OFFLINE_PIN_HASH =
+  '158a323a7ba44870f23d96f1516dd70aa48e9a72db4ebb026b0a89e212a208ab';
 
 export type StorageMode = 'api' | 'offline-cache';
+
+class ApiUnavailableError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'ApiUnavailableError';
+  }
+}
+
+async function hashPinSha256(pin: string): Promise<string> {
+  const bytes = new TextEncoder().encode(pin.trim());
+  const digest = await crypto.subtle.digest('SHA-256', bytes);
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+function getOfflineDb(): PublicSitePayload {
+  return loadCache() ?? { ...FALLBACK_PAYLOAD };
+}
 
 export function publicAssetUrl(rawPath: string | undefined): string {
   const trimmed = rawPath?.trim() || '';
@@ -313,14 +335,25 @@ export class UnauthorizedError extends Error {
 
 async function apiFetch<T>(url: string, init?: RequestInit): Promise<T> {
   const token = getStoredAdminToken();
-  const res = await fetch(url, {
-    headers: {
-      'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...(init?.headers ?? {}),
-    },
-    ...init,
-  });
+  let res: Response;
+  try {
+    res = await fetch(url, {
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(init?.headers ?? {}),
+      },
+      ...init,
+    });
+  } catch (err) {
+    throw new ApiUnavailableError(err instanceof Error ? err.message : 'Backend tidak terhubung');
+  }
+
+  const contentType = res.headers.get('content-type') || '';
+  if ((res.status === 404 || res.status === 405) && !contentType.includes('application/json')) {
+    throw new ApiUnavailableError(`Endpoint ${url} tidak tersedia pada hosting statis`);
+  }
+
   if (!res.ok) {
     const errBody = await res.json().catch(() => ({}));
     const msg = errBody.error || errBody.message || `Request failed (${res.status})`;
@@ -329,6 +362,10 @@ async function apiFetch<T>(url: string, init?: RequestInit): Promise<T> {
       throw new UnauthorizedError(msg);
     }
     throw new Error(msg);
+  }
+
+  if (!contentType.includes('application/json')) {
+    throw new ApiUnavailableError(`Respons non-JSON dari ${url}`);
   }
   return (await res.json()) as T;
 }
@@ -356,60 +393,134 @@ export async function fetchAdminSiteData(): Promise<{ data: PublicSitePayload; m
 export async function verifyOwnerPin(
   pin: string,
 ): Promise<{ ok: boolean; ownerName: string; token?: string }> {
-  const res = await fetch('/api/admin/verify', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ pin }),
-  });
-  if (!res.ok) {
-    return { ok: false, ownerName: 'Firda' };
+  const cleanPin = pin.trim();
+  if (!cleanPin) return { ok: false, ownerName: getOfflineDb().ownerName || 'Firda' };
+
+  try {
+    const res = await fetch('/api/admin/verify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ pin: cleanPin }),
+    });
+    const contentType = res.headers.get('content-type') || '';
+
+    // Live backend response (200 / 401 / 429 / JSON error) is always authoritative
+    if (res.ok && contentType.includes('application/json')) {
+      const data = (await res.json()) as { ok: boolean; ownerName: string; token?: string };
+      if (data.ok && data.token) {
+        setStoredAdminToken(data.token);
+      }
+      return data;
+    }
+
+    if (res.status !== 404 && res.status !== 405 && contentType.includes('application/json')) {
+      return { ok: false, ownerName: getOfflineDb().ownerName || 'Firda' };
+    }
+  } catch {
+    // No backend server reachable (e.g. GitHub Pages static mode) -> verify via local SHA-256 hash below
   }
-  const data = (await res.json()) as { ok: boolean; ownerName: string; token?: string };
-  if (data.ok && data.token) {
-    setStoredAdminToken(data.token);
+
+  // Static hosting / offline fallback verification using SHA-256 (never rejects real backend 401)
+  try {
+    const expectedHash = localStorage.getItem(OFFLINE_PIN_HASH_KEY) || DEFAULT_OFFLINE_PIN_HASH;
+    const enteredHash = await hashPinSha256(cleanPin);
+    if (enteredHash === expectedHash) {
+      const token = `offline-${Date.now()}`;
+      setStoredAdminToken(token);
+      return { ok: true, ownerName: getOfflineDb().ownerName || 'Firda', token };
+    }
+  } catch {
+    // ignore WebCrypto fallback issues
   }
-  return data;
+
+  return { ok: false, ownerName: getOfflineDb().ownerName || 'Firda' };
 }
 
 export async function updateAdminConfig(input: {
   ownerName?: string;
   newPin?: string;
 }): Promise<{ ownerName: string }> {
-  const data = await apiFetch<{ ownerName: string; token?: string }>('/api/admin/config', {
-    method: 'PUT',
-    body: JSON.stringify(input),
-  });
-  if (data.token) {
-    setStoredAdminToken(data.token);
+  try {
+    const data = await apiFetch<{ ownerName: string; token?: string }>('/api/admin/config', {
+      method: 'PUT',
+      body: JSON.stringify(input),
+    });
+    if (data.token) {
+      setStoredAdminToken(data.token);
+    }
+    return { ownerName: data.ownerName };
+  } catch (err) {
+    if (!(err instanceof ApiUnavailableError)) throw err;
+    const current = getOfflineDb();
+    const nextOwner = input.ownerName?.trim() || current.ownerName;
+    if (input.newPin?.trim()) {
+      const hashed = await hashPinSha256(input.newPin.trim());
+      localStorage.setItem(OFFLINE_PIN_HASH_KEY, hashed);
+    }
+    saveCache({ ...current, ownerName: nextOwner });
+    return { ownerName: nextOwner };
   }
-  return { ownerName: data.ownerName };
 }
 
 export async function updateSiteSettings(patch: Partial<SiteSettings>): Promise<SiteSettings> {
-  const updated = await apiFetch<SiteSettings>('/api/settings', {
-    method: 'PUT',
-    body: JSON.stringify(patch),
-  });
-  const cached = loadCache();
-  if (cached) saveCache({ ...cached, settings: updated });
-  return updated;
+  try {
+    const updated = await apiFetch<SiteSettings>('/api/settings', {
+      method: 'PUT',
+      body: JSON.stringify(patch),
+    });
+    const cached = loadCache();
+    if (cached) saveCache({ ...cached, settings: updated });
+    return updated;
+  } catch (err) {
+    if (!(err instanceof ApiUnavailableError)) throw err;
+    const current = getOfflineDb();
+    const updated: SiteSettings = {
+      ...current.settings,
+      ...patch,
+      updatedAt: new Date().toISOString(),
+    };
+    saveCache({ ...current, settings: updated });
+    return updated;
+  }
 }
 
 export async function updatePainPoints(painPoints: PainPoint[]): Promise<PainPoint[]> {
-  const res = await apiFetch<{ painPoints: PainPoint[] }>('/api/pain-points', {
-    method: 'PUT',
-    body: JSON.stringify({ painPoints }),
-  });
-  const cached = loadCache();
-  if (cached) saveCache({ ...cached, painPoints: res.painPoints });
-  return res.painPoints;
+  try {
+    const res = await apiFetch<{ painPoints: PainPoint[] }>('/api/pain-points', {
+      method: 'PUT',
+      body: JSON.stringify({ painPoints }),
+    });
+    const cached = loadCache();
+    if (cached) saveCache({ ...cached, painPoints: res.painPoints });
+    return res.painPoints;
+  } catch (err) {
+    if (!(err instanceof ApiUnavailableError)) throw err;
+    const current = getOfflineDb();
+    saveCache({ ...current, painPoints });
+    return painPoints;
+  }
 }
 
 export async function createProduct(input: ProductDraft): Promise<Product> {
-  return apiFetch<Product>('/api/products', {
-    method: 'POST',
-    body: JSON.stringify(input),
-  });
+  try {
+    return await apiFetch<Product>('/api/products', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    });
+  } catch (err) {
+    if (!(err instanceof ApiUnavailableError)) throw err;
+    const current = getOfflineDb();
+    const now = new Date().toISOString();
+    const created: Product = {
+      ...input,
+      id: `prod-${Date.now()}`,
+      sortOrder: current.products.length + 1,
+      createdAt: now,
+      updatedAt: now,
+    };
+    saveCache({ ...current, products: [...current.products, created] });
+    return created;
+  }
 }
 
 function readFileAsDataUrl(file: File): Promise<string> {
@@ -429,11 +540,16 @@ export async function uploadProductImages(files: File[]): Promise<string[]> {
       dataUrl: await readFileAsDataUrl(file),
     })),
   );
-  const res = await apiFetch<{ urls: string[] }>('/api/uploads', {
-    method: 'POST',
-    body: JSON.stringify({ files: encoded }),
-  });
-  return res.urls;
+  try {
+    const res = await apiFetch<{ urls: string[] }>('/api/uploads', {
+      method: 'POST',
+      body: JSON.stringify({ files: encoded }),
+    });
+    return res.urls;
+  } catch (err) {
+    if (!(err instanceof ApiUnavailableError)) throw err;
+    return encoded.map((item) => item.dataUrl);
+  }
 }
 
 export async function bulkImportProducts(
@@ -461,24 +577,62 @@ export async function updateProduct(
   id: string,
   patch: Partial<Omit<Product, 'id' | 'createdAt'>>,
 ): Promise<Product> {
-  return apiFetch<Product>(`/api/products/${encodeURIComponent(id)}`, {
-    method: 'PUT',
-    body: JSON.stringify(patch),
-  });
+  try {
+    return await apiFetch<Product>(`/api/products/${encodeURIComponent(id)}`, {
+      method: 'PUT',
+      body: JSON.stringify(patch),
+    });
+  } catch (err) {
+    if (!(err instanceof ApiUnavailableError)) throw err;
+    const current = getOfflineDb();
+    let updatedItem: Product | null = null;
+    const nextProducts = current.products.map((p) => {
+      if (p.id !== id) return p;
+      updatedItem = { ...p, ...patch, updatedAt: new Date().toISOString() };
+      return updatedItem;
+    });
+    if (!updatedItem) throw new Error('Produk tidak ditemukan');
+    saveCache({ ...current, products: nextProducts });
+    return updatedItem;
+  }
 }
 
 export async function deleteProduct(id: string): Promise<void> {
-  await apiFetch<{ ok: boolean }>(`/api/products/${encodeURIComponent(id)}`, {
-    method: 'DELETE',
-  });
+  try {
+    await apiFetch<{ ok: boolean }>(`/api/products/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    });
+  } catch (err) {
+    if (!(err instanceof ApiUnavailableError)) throw err;
+    const current = getOfflineDb();
+    saveCache({ ...current, products: current.products.filter((p) => p.id !== id) });
+  }
 }
 
 export async function reorderProducts(orderedIds: string[]): Promise<Product[]> {
-  const res = await apiFetch<{ products: Product[] }>('/api/products/reorder', {
-    method: 'PUT',
-    body: JSON.stringify({ orderedIds }),
-  });
-  return res.products;
+  try {
+    const res = await apiFetch<{ products: Product[] }>('/api/products/reorder', {
+      method: 'PUT',
+      body: JSON.stringify({ orderedIds }),
+    });
+    return res.products;
+  } catch (err) {
+    if (!(err instanceof ApiUnavailableError)) throw err;
+    const current = getOfflineDb();
+    const map = new Map(current.products.map((p) => [p.id, p]));
+    const next: Product[] = [];
+    orderedIds.forEach((id) => {
+      const found = map.get(id);
+      if (found) {
+        next.push(found);
+        map.delete(id);
+      }
+    });
+    for (const leftover of map.values()) next.push(leftover);
+    const reordered = next.map((p, idx) => ({ ...p, sortOrder: idx + 1 }));
+    saveCache({ ...current, products: reordered });
+    return reordered;
+  }
 }
 
 export async function fetchDemoSheets(productId: string): Promise<DemoSheetTab[]> {
@@ -495,20 +649,44 @@ export async function fetchDemoSheets(productId: string): Promise<DemoSheetTab[]
 }
 
 export async function exportDatabase(): Promise<PublicSitePayload> {
-  return apiFetch<PublicSitePayload>('/api/db/export');
+  try {
+    return await apiFetch<PublicSitePayload>('/api/db/export');
+  } catch (err) {
+    if (!(err instanceof ApiUnavailableError)) throw err;
+    return getOfflineDb();
+  }
 }
 
 export async function importDatabase(payload: Partial<PublicSitePayload>): Promise<PublicSitePayload> {
-  return apiFetch<PublicSitePayload>('/api/db/import', {
-    method: 'POST',
-    body: JSON.stringify(payload),
-  });
+  try {
+    return await apiFetch<PublicSitePayload>('/api/db/import', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  } catch (err) {
+    if (!(err instanceof ApiUnavailableError)) throw err;
+    const current = getOfflineDb();
+    const next: PublicSitePayload = {
+      ...current,
+      settings: payload.settings ? { ...current.settings, ...payload.settings } : current.settings,
+      painPoints: Array.isArray(payload.painPoints) ? payload.painPoints : current.painPoints,
+      products: Array.isArray(payload.products) ? payload.products : current.products,
+    };
+    saveCache(next);
+    return next;
+  }
 }
 
 export async function resetDatabase(): Promise<PublicSitePayload> {
-  return apiFetch<PublicSitePayload>('/api/db/reset', {
-    method: 'POST',
-  });
+  try {
+    return await apiFetch<PublicSitePayload>('/api/db/reset', {
+      method: 'POST',
+    });
+  } catch (err) {
+    if (!(err instanceof ApiUnavailableError)) throw err;
+    saveCache(FALLBACK_PAYLOAD);
+    return FALLBACK_PAYLOAD;
+  }
 }
 
 export interface DatabaseHealthStatus {
