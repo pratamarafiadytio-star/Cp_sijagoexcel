@@ -150,8 +150,7 @@ export function sanitizeHttpUrl(raw: string, fallback = 'https://lynk.id'): stri
   if (!trimmed) return fallback;
   if (
     trimmed.startsWith('/api/uploads/') ||
-    trimmed.startsWith('/uploads/') ||
-    trimmed.startsWith('/covers/')
+    trimmed.startsWith('/uploads/')
   ) {
     return trimmed;
   }

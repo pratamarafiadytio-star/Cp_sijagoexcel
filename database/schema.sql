@@ -557,7 +557,7 @@ insert into public.products (id, name, description, price, lynk_url, checkout_ur
     'Keuangan',
     'Populer',
     'Excel (.xlsx)',
-    '/covers/kas-harian.jpg',
+    '',
     '[]'::jsonb,
     true,
     1
@@ -573,7 +573,7 @@ insert into public.products (id, name, description, price, lynk_url, checkout_ur
     'Stok',
     'Rekomendasi',
     'Excel (.xlsx)',
-    '/covers/tracker-stok.jpg',
+    '',
     '[]'::jsonb,
     true,
     2
@@ -589,7 +589,7 @@ insert into public.products (id, name, description, price, lynk_url, checkout_ur
     'Penjualan',
     '',
     'Excel (.xlsx)',
-    '/covers/rekap-penjualan.jpg',
+    '',
     '[]'::jsonb,
     true,
     3
@@ -605,7 +605,7 @@ insert into public.products (id, name, description, price, lynk_url, checkout_ur
     'Jasa Website',
     'Layanan Custom',
     'Website Custom',
-    '/covers/jasa-website.jpg',
+    '',
     '[]'::jsonb,
     true,
     4
