@@ -1,4 +1,5 @@
 import React from 'react';
+import { publicAssetUrl } from '../services/siteApi';
 
 interface ExcelLoversLogoProps {
   className?: string;
@@ -7,7 +8,7 @@ interface ExcelLoversLogoProps {
 export const ExcelLoversLogo: React.FC<ExcelLoversLogoProps> = ({ className = 'h-7' }) => {
   return (
     <img
-      src="/excel-lovers-logo.png"
+      src={publicAssetUrl('/excel-lovers-logo.png')}
       alt="Excel Lovers"
       draggable={false}
       className={`inline-block w-auto shrink-0 select-none object-contain ${className}`}

@@ -11,9 +11,19 @@ import { HomePage } from './pages/HomePage';
 import { AdminPage } from './pages/AdminPage';
 import { applyThemeToDocument } from './utils/theme';
 
+function stripBasePath(pathname: string): string {
+  const base = (import.meta.env.BASE_URL || '/').replace(/\/+$/, '');
+  let clean = pathname;
+  if (base && base !== '/' && clean.startsWith(base)) {
+    clean = clean.slice(base.length) || '/';
+  }
+  return clean.replace(/\/+$/, '') || '/';
+}
+
 function isAdminPath(pathname: string): boolean {
-  const normalized = pathname.replace(/\/+$/, '');
-  return normalized === '/kelola' || normalized === '/admin';
+  const clean = stripBasePath(pathname);
+  const hash = window.location.hash.replace(/^#/, '').replace(/\/+$/, '');
+  return clean === '/kelola' || clean === '/admin' || hash === '/kelola' || hash === '/admin';
 }
 
 export const App: React.FC = () => {
@@ -49,7 +59,8 @@ export const App: React.FC = () => {
   }, []);
 
   const navigate = (toAdmin: boolean) => {
-    const nextPath = toAdmin ? '/admin' : '/';
+    const base = (import.meta.env.BASE_URL || '/').replace(/\/+$/, '');
+    const nextPath = toAdmin ? `${base}/admin` : `${base}/`;
     if (window.location.pathname !== nextPath) {
       window.history.pushState({}, '', nextPath);
     }

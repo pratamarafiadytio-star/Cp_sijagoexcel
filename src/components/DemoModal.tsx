@@ -19,6 +19,7 @@ import {
   fetchDemoSheets,
   formatRupiah,
   normalizeExternalUrl,
+  publicAssetUrl,
   resolveProductCheckoutUrl,
 } from '../services/siteApi';
 
@@ -116,7 +117,7 @@ export const DemoModal: React.FC<DemoModalProps> = ({ product, defaultLynkUrl, o
           <div className="flex items-center gap-3 min-w-0">
             {product.thumbnailUrl ? (
               <img
-                src={product.thumbnailUrl}
+                src={publicAssetUrl(product.thumbnailUrl)}
                 alt={product.name}
                 className="h-10 w-14 shrink-0 rounded-xl border t-border object-cover shadow-2xs"
               />

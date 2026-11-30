@@ -13,6 +13,19 @@ const ADMIN_TOKEN_KEY = 'si_jago_excel_admin_token_v1';
 
 export type StorageMode = 'api' | 'offline-cache';
 
+export function publicAssetUrl(rawPath: string | undefined): string {
+  const trimmed = rawPath?.trim() || '';
+  if (!trimmed) return '';
+  if (/^(https?:|data:|blob:)/i.test(trimmed)) return trimmed;
+  if (trimmed.startsWith('/api/')) return trimmed;
+  const base = import.meta.env.BASE_URL || '/';
+  const normalizedBase = base.endsWith('/') ? base : `${base}/`;
+  if (trimmed.startsWith('/')) {
+    return `${normalizedBase}${trimmed.slice(1)}`;
+  }
+  return trimmed;
+}
+
 export function formatRupiah(price: number | null | undefined): string {
   if (price === null || price === undefined || Number.isNaN(price)) return '';
   if (price === 0) return 'Gratis';
@@ -219,6 +232,7 @@ export const FALLBACK_PAYLOAD: PublicSitePayload = {
         'Catat uang masuk dan keluar setiap hari, lalu lihat saldo akhir bulan dalam satu lembar Excel.',
       price: 25000,
       lynkUrl: 'https://lynk.id/firdasf01',
+      checkoutUrl: 'https://lynk.id/firdasf01',
       category: 'Keuangan',
       badge: 'Populer',
       formulaTag: '',
@@ -227,6 +241,63 @@ export const FALLBACK_PAYLOAD: PublicSitePayload = {
       galleryUrls: [],
       isVisible: true,
       sortOrder: 1,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    },
+    {
+      id: 'prod-rekap-penjualan',
+      name: 'Dashboard Rekap Penjualan Bulanan',
+      description:
+        'Rangkum omzet per produk, channel, dan tren bulanan lengkap dengan grafik otomatis yang siap dipresentasikan.',
+      price: 49000,
+      lynkUrl: 'https://lynk.id/firdasf01',
+      checkoutUrl: 'https://lynk.id/firdasf01',
+      category: 'Penjualan',
+      badge: '',
+      formulaTag: '',
+      fileFormat: 'Excel (.xlsx)',
+      thumbnailUrl: '/covers/rekap-penjualan.jpg',
+      galleryUrls: [],
+      isVisible: true,
+      sortOrder: 2,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    },
+    {
+      id: 'prod-pantau-stok',
+      name: 'Tracker Stok & Restock Barang',
+      description:
+        'Pantau stok masuk, keluar, dan peringatan stok menipis otomatis agar jualan tidak mendadak kehabisan barang.',
+      price: 35000,
+      lynkUrl: 'https://lynk.id/firdasf01',
+      checkoutUrl: 'https://lynk.id/firdasf01',
+      category: 'Stok',
+      badge: 'Rekomendasi',
+      formulaTag: '',
+      fileFormat: 'Excel (.xlsx)',
+      thumbnailUrl: '/covers/tracker-stok.jpg',
+      galleryUrls: [],
+      isVisible: true,
+      sortOrder: 3,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    },
+    {
+      id: 'prod-jasa-website',
+      name: 'Jasa Pembuatan Website Usaha & Etalase',
+      description:
+        'Pembuatan website company profile, landing page, atau etalase katalog lengkap dengan panel admin agar mudah tambah produk dan ubah konten sendiri.',
+      price: null,
+      lynkUrl: 'https://lynk.id/firdasf01',
+      checkoutUrl: 'https://lynk.id/firdasf01',
+      category: 'Jasa Website',
+      badge: 'Layanan Custom',
+      formulaTag: '',
+      fileFormat: 'Website Custom',
+      thumbnailUrl: '/covers/jasa-website.jpg',
+      galleryUrls: [],
+      isVisible: true,
+      sortOrder: 4,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     },

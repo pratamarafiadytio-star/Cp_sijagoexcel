@@ -17,6 +17,7 @@ import type { Product } from '../types/site';
 import {
   formatRupiah,
   normalizeExternalUrl,
+  publicAssetUrl,
   resolveProductCheckoutUrl,
 } from '../services/siteApi';
 
@@ -33,9 +34,11 @@ export function collectProductPhotos(product: Product): string[] {
   const seen = new Set<string>();
   for (const item of raw) {
     const trimmed = typeof item === 'string' ? item.trim() : '';
-    if (!trimmed || seen.has(trimmed)) continue;
-    seen.add(trimmed);
-    unique.push(trimmed);
+    if (!trimmed) continue;
+    const resolved = publicAssetUrl(trimmed);
+    if (!resolved || seen.has(resolved)) continue;
+    seen.add(resolved);
+    unique.push(resolved);
   }
   return unique;
 }
