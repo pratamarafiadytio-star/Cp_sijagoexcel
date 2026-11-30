@@ -128,7 +128,8 @@ class JsonDatabaseRepository {
 
   async verifyPin(pin: string): Promise<{ ok: boolean; ownerName: string }> {
     const db = await this.ensureInitialized();
-    const ok = verifyStoredPin(pin, db.admin.pin) || verifyStoredPin(pin, env.ownerPin);
+    const activePin = db.admin.pin?.trim() || env.ownerPin;
+    const ok = activePin ? verifyStoredPin(pin, activePin) : false;
     return {
       ok,
       ownerName: db.admin.ownerName,

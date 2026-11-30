@@ -293,11 +293,10 @@ export class SupabaseRestRepository {
     const rows = await this.request<Record<string, unknown>[]>(
       '/admin_config?id=eq.1&select=owner_name,pin_hash&limit=1',
     );
-    const currentPin = rows?.[0]?.pin_hash ? String(rows[0].pin_hash) : envFallbackPin || defaults.admin.pin;
+    const dbPin = rows?.[0]?.pin_hash ? String(rows[0].pin_hash).trim() : '';
+    const activePin = dbPin || envFallbackPin || defaults.admin.pin;
     const ownerName = rows?.[0]?.owner_name ? String(rows[0].owner_name) : defaults.admin.ownerName;
-    const ok =
-      (await verifyEdgePin(pin, currentPin)) ||
-      (envFallbackPin ? await verifyEdgePin(pin, envFallbackPin) : false);
+    const ok = activePin ? await verifyEdgePin(pin, activePin) : false;
     return { ok, ownerName };
   }
 

@@ -3,11 +3,11 @@ import {
   AlertCircle,
   ArrowLeft,
   CheckCircle2,
-  Database,
   ExternalLink,
   Eye,
   EyeOff,
   FileText,
+  KeyRound,
   Lock,
   LogOut,
   Menu,
@@ -128,9 +128,9 @@ export const AdminPage: React.FC<AdminPageProps> = ({
     },
     {
       id: 'database',
-      label: 'Database & Keamanan',
-      desc: 'Supabase, backup & PIN',
-      icon: <Database className="h-4 w-4" />,
+      label: 'Akun & Password',
+      desc: 'Ubah nama & password masuk',
+      icon: <KeyRound className="h-4 w-4" />,
     },
   ];
 
@@ -458,7 +458,6 @@ export const AdminPage: React.FC<AdminPageProps> = ({
           {activeTab === 'database' ? (
             <DatabaseSettingsTab
               ownerName={data.ownerName}
-              storageMode={storageMode}
               onRefresh={onRefresh}
               onNotify={showToast}
               onAuthExpired={handleAuthExpired}

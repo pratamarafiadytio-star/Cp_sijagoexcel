@@ -522,6 +522,10 @@ begin
   where id = 1
   returning owner_name into v_owner;
 
+  if coalesce(trim(p_new_pin), '') <> '' then
+    delete from public.admin_sessions where token <> trim(p_token);
+  end if;
+
   return jsonb_build_object('ownerName', coalesce(v_owner, 'Admin'));
 end;
 $$;
