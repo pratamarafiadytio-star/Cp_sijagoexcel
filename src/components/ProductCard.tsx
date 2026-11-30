@@ -46,8 +46,13 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   const isWebsiteService =
     /website|web|landing/i.test(fileFormat) || /website|web|landing/i.test(product.category || '');
   const FormatIcon = isWebsiteService ? Globe : FileSpreadsheet;
-  const photos = collectProductPhotos(product);
+  const [failedUrls, setFailedUrls] = useState<string[]>([]);
+  const photos = collectProductPhotos(product).filter((url) => !failedUrls.includes(url));
   const [activePhotoIdx, setActivePhotoIdx] = useState(0);
+
+  const handleImageError = (brokenUrl: string) => {
+    setFailedUrls((prev) => (prev.includes(brokenUrl) ? prev : [...prev, brokenUrl]));
+  };
 
   const safeIdx = Math.min(activePhotoIdx, Math.max(0, photos.length - 1));
   const activePhoto = photos[safeIdx];
@@ -72,6 +77,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
               alt={product.name}
               className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
               loading="lazy"
+              onError={() => handleImageError(activePhoto)}
             />
 
             {product.badge ? (
@@ -124,6 +130,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                       src={url}
                       alt={`${product.name} preview ${idx + 1}`}
                       className="h-full w-full object-cover"
+                      onError={() => handleImageError(url)}
                     />
                   </button>
                 );

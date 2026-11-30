@@ -51,14 +51,16 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
   onOpenDemo,
 }) => {
   const [activeIndex, setActiveIndex] = useState(0);
+  const [failedUrls, setFailedUrls] = useState<string[]>([]);
 
   useEffect(() => {
     setActiveIndex(0);
+    setFailedUrls([]);
   }, [product?.id]);
 
   if (!product) return null;
 
-  const photos = collectProductPhotos(product);
+  const photos = collectProductPhotos(product).filter((url) => !failedUrls.includes(url));
   const hasPhotos = photos.length > 0;
   const safeIndex = Math.min(activeIndex, Math.max(0, photos.length - 1));
   const currentPhoto = photos[safeIndex];
@@ -115,6 +117,11 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                   src={currentPhoto}
                   alt={`${product.name} — foto ${safeIndex + 1}`}
                   className="max-h-[380px] w-full object-contain bg-[#FFF4F8]"
+                  onError={() =>
+                    setFailedUrls((prev) =>
+                      prev.includes(currentPhoto) ? prev : [...prev, currentPhoto],
+                    )
+                  }
                 />
 
                 {photos.length > 1 ? (
