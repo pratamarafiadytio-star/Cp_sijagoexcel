@@ -1,19 +1,27 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
+  Award,
   BarChart3,
   CheckCircle2,
+  Cloud,
   Eye,
   FileText,
   Globe,
+  HardDrive,
   KeyRound,
+  ListOrdered,
+  MessageCircle,
   MousePointerClick,
   PackageCheck,
   Palette,
+  Play,
   RefreshCw,
+  Share2,
+  ShieldCheck,
   ShoppingBag,
-  Sparkles,
   TrendingUp,
+  Zap,
 } from 'lucide-react';
 import type { AnalyticsSummary, Product, SiteSettings } from '../../types/site';
 import {
@@ -206,13 +214,15 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
 
   const checklist = [
     {
-      label: '🛍️ Katalog Template Publik',
+      icon: <ShoppingBag className="h-3.5 w-3.5" />,
+      label: 'Katalog Template Publik',
       detail: `${visibleCount} tampil di web (${hiddenCount} disembunyikan)`,
       ready: visibleCount > 0,
       tab: 'products' as AdminDashboardTargetTab,
     },
     {
-      label: '💬 WhatsApp Mengambang & CP',
+      icon: <MessageCircle className="h-3.5 w-3.5" />,
+      label: 'WhatsApp Mengambang & CP',
       detail: settings.whatsappUrl?.trim()
         ? `Aktif (${settings.whatsappUrl.trim()})`
         : 'Nomor WA belum diisi — klik untuk pasang',
@@ -220,7 +230,8 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
       tab: 'content' as AdminDashboardTargetTab,
     },
     {
-      label: '📱 Kontak TikTok & Instagram',
+      icon: <Share2 className="h-3.5 w-3.5" />,
+      label: 'Kontak TikTok & Instagram',
       detail:
         settings.tiktokUrl?.trim() || settings.instagramUrl?.trim()
           ? `TikTok: ${settings.tiktokHandle || '-'} • IG: ${settings.instagramHandle || '-'}`
@@ -229,7 +240,8 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
       tab: 'content' as AdminDashboardTargetTab,
     },
     {
-      label: '🧪 Demo Spreadsheet Interaktif',
+      icon: <Play className="h-3.5 w-3.5" />,
+      label: 'Demo Spreadsheet Interaktif',
       detail:
         demoCount > 0
           ? `${demoCount} template sudah punya link demo`
@@ -238,14 +250,13 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
       tab: 'products' as AdminDashboardTargetTab,
     },
     {
-      label: '🎨 Tema, Font & Garis Grid',
+      icon: <Palette className="h-3.5 w-3.5" />,
+      label: 'Tema, Font & Garis Grid',
       detail: `${activeFontLabel} • Grid ${activeTheme.showGridLines ? 'Aktif' : 'Nonaktif'}`,
       ready: true,
       tab: 'theme' as AdminDashboardTargetTab,
     },
   ];
-
-  const rankEmojis = ['🥇', '🥈', '🥉'];
 
   return (
     <div className="space-y-6">
@@ -258,20 +269,24 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="font-editorial text-xl font-bold t-primary-text">
-                📊 Dashboard &amp; Laporan Toko ✨
+                Dashboard &amp; Laporan Toko
               </h2>
-              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 ring-1 ring-emerald-200">
-                <Sparkles className="h-3 w-3" />
+              <span className="inline-flex items-center gap-1 rounded-full border t-border t-soft px-2.5 py-0.5 text-[11px] font-bold t-primary-text">
+                <ShieldCheck className="h-3 w-3 t-accent-text" />
                 IP Unik Aktif
               </span>
-              <span
-                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
-                  storageMode === 'api'
-                    ? 'bg-sky-50 text-sky-700 ring-1 ring-sky-200'
-                    : 'bg-amber-50 text-amber-700 ring-1 ring-amber-200'
-                }`}
-              >
-                {storageMode === 'api' ? '☁️ Cloud Sinkron' : '💾 Mode Lokal'}
+              <span className="inline-flex items-center gap-1 rounded-full border t-border t-bg px-2.5 py-0.5 text-[11px] font-bold t-text opacity-85">
+                {storageMode === 'api' ? (
+                  <>
+                    <Cloud className="h-3 w-3 t-accent-text" />
+                    <span>Cloud Sinkron</span>
+                  </>
+                ) : (
+                  <>
+                    <HardDrive className="h-3 w-3 t-accent-text" />
+                    <span>Mode Lokal</span>
+                  </>
+                )}
               </span>
             </div>
             <p className="mt-1 text-xs leading-relaxed opacity-75">
@@ -289,7 +304,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
           className="cute-pill inline-flex shrink-0 items-center justify-center gap-2 rounded-full border t-border t-soft px-4 py-2 text-xs font-bold t-primary-text hover:opacity-85 disabled:opacity-60"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`} />
-          {refreshing ? 'Memuat...' : '🔄 Segarkan Data'}
+          <span>{refreshing ? 'Memuat...' : 'Segarkan Data'}</span>
         </button>
       </div>
 
@@ -298,9 +313,9 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
         <div className="cute-card p-5">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-bold uppercase tracking-wider opacity-70">
-              🌐 Total Views Web
+              Total Views Web
             </span>
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl t-soft t-primary-text">
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl border t-border t-soft t-primary-text">
               <Globe className="h-4 w-4" />
             </span>
           </div>
@@ -313,9 +328,9 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
         <div className="cute-card p-5">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-bold uppercase tracking-wider opacity-70">
-              👀 Views Template
+              Views Template
             </span>
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-sky-50 text-sky-700">
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl border t-border t-soft t-primary-text">
               <Eye className="h-4 w-4" />
             </span>
           </div>
@@ -328,9 +343,9 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
         <div className="cute-card p-5">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-bold uppercase tracking-wider opacity-70">
-              🖱️ Klik Beli / Link
+              Klik Beli / Link
             </span>
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl border t-border t-soft t-accent-text">
               <MousePointerClick className="h-4 w-4" />
             </span>
           </div>
@@ -338,16 +353,16 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
             {loading ? '...' : summary.totalUniqueProductClicks.toLocaleString('id-ID')}
           </p>
           <p className="mt-1 text-[11px] opacity-70">
-            Rasio klik dari web: <span className="font-bold text-emerald-700">{overallCtr}</span>
+            Rasio klik dari web: <span className="font-bold t-primary-text">{overallCtr}</span>
           </p>
         </div>
 
         <div className="cute-card p-5">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-bold uppercase tracking-wider opacity-70">
-              🛍️ Etalase &amp; Demo
+              Etalase &amp; Demo
             </span>
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-50 text-amber-700">
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl border t-border t-soft t-primary-text">
               <PackageCheck className="h-4 w-4" />
             </span>
           </div>
@@ -366,13 +381,18 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
         {/* Top 3 Templates */}
         <div className="cute-card p-5 sm:p-6 lg:col-span-6">
           <div className="flex items-center justify-between border-b t-border pb-3">
-            <div>
-              <h3 className="font-editorial text-lg font-bold t-primary-text">
-                🏆 Peringkat Template Teratas
-              </h3>
-              <p className="text-xs opacity-70">
-                3 template dengan minat klik &amp; views IP unik tertinggi
-              </p>
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border t-border t-soft t-primary-text">
+                <Award className="h-4 w-4" />
+              </span>
+              <div>
+                <h3 className="font-editorial text-lg font-bold t-primary-text">
+                  Peringkat Template Teratas
+                </h3>
+                <p className="text-xs opacity-70">
+                  3 template dengan minat klik &amp; views IP unik tertinggi
+                </p>
+              </div>
             </div>
             <button
               type="button"
@@ -393,8 +413,14 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                   className="flex items-center justify-between gap-3 rounded-2xl border t-border t-bg px-3.5 py-2.5"
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <span className="text-lg shrink-0" aria-hidden="true">
-                      {rankEmojis[idx] || '⭐'}
+                    <span
+                      className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[11px] font-bold ${
+                        idx === 0
+                          ? 't-gradient-btn shadow-2xs'
+                          : 'border t-border t-soft t-primary-text'
+                      }`}
+                    >
+                      0{idx + 1}
                     </span>
                     <div className="min-w-0">
                       <p className="truncate text-xs font-bold t-text">{item.product.name}</p>
@@ -404,12 +430,14 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2 shrink-0 text-[11px]">
-                    <span className="rounded-full t-soft px-2.5 py-0.5 font-semibold t-primary-text">
-                      👀 {item.uniqueViews}
+                  <div className="flex items-center gap-1.5 shrink-0 text-[11px]">
+                    <span className="inline-flex items-center gap-1 rounded-full border t-border t-surface px-2.5 py-0.5 font-semibold t-text">
+                      <Eye className="h-3 w-3 t-primary-text" />
+                      {item.uniqueViews}
                     </span>
-                    <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 font-bold text-emerald-700">
-                      🖱️ {item.uniqueClicks}
+                    <span className="inline-flex items-center gap-1 rounded-full border t-border t-soft px-2.5 py-0.5 font-bold t-primary-text">
+                      <MousePointerClick className="h-3 w-3 t-accent-text" />
+                      {item.uniqueClicks}
                     </span>
                   </div>
                 </div>
@@ -420,13 +448,18 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
 
         {/* Storefront Readiness Checklist */}
         <div className="cute-card p-5 sm:p-6 lg:col-span-6">
-          <div className="border-b t-border pb-3">
-            <h3 className="font-editorial text-lg font-bold t-primary-text">
-              ✅ Checklist Kelengkapan Website
-            </h3>
-            <p className="text-xs opacity-70">
-              Pantau cepat bagian website yang sudah aktif atau masih perlu dilengkapi
-            </p>
+          <div className="flex items-center gap-2.5 border-b t-border pb-3">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border t-border t-soft t-primary-text">
+              <CheckCircle2 className="h-4 w-4" />
+            </span>
+            <div>
+              <h3 className="font-editorial text-lg font-bold t-primary-text">
+                Checklist Kelengkapan Website
+              </h3>
+              <p className="text-xs opacity-70">
+                Pantau cepat bagian website yang sudah aktif atau masih perlu dilengkapi
+              </p>
+            </div>
           </div>
 
           <div className="mt-4 space-y-2">
@@ -437,15 +470,20 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                 onClick={() => onNavigateTab(item.tab)}
                 className="flex w-full items-center justify-between gap-3 rounded-2xl border t-border t-bg px-3.5 py-2.5 text-left transition hover:t-soft"
               >
-                <div className="min-w-0">
-                  <p className="text-xs font-bold t-text">{item.label}</p>
-                  <p className="truncate text-[11px] opacity-70">{item.detail}</p>
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border t-border t-surface t-primary-text">
+                    {item.icon}
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold t-text">{item.label}</p>
+                    <p className="truncate text-[11px] opacity-70">{item.detail}</p>
+                  </div>
                 </div>
                 <span
                   className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
                     item.ready
-                      ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200'
-                      : 'bg-amber-50 text-amber-700 ring-1 ring-amber-200'
+                      ? 'border t-border t-soft t-primary-text'
+                      : 'border border-amber-300 bg-amber-50 text-amber-800'
                   }`}
                 >
                   <CheckCircle2 className="h-3 w-3" />
@@ -463,7 +501,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
           <div>
             <h3 className="flex items-center gap-2 font-editorial text-lg font-bold t-primary-text">
               <TrendingUp className="h-4 w-4" />
-              📈 Laporan Lengkap Per Template (IP Unik)
+              <span>Laporan Lengkap Per Template (IP Unik)</span>
             </h3>
             <p className="mt-0.5 text-xs opacity-70">
               Memantau berapa kali setiap template dilihat detailnya, diklik tombol beli/lihat,
@@ -475,22 +513,35 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
             <span className="mr-1 text-[11px] font-semibold opacity-65">Urutkan:</span>
             {(
               [
-                { id: 'clicks', label: '🖱️ Klik Terbanyak' },
-                { id: 'views', label: '👀 Views Terbanyak' },
-                { id: 'order', label: '📋 Urutan Katalog' },
+                {
+                  id: 'clicks',
+                  label: 'Klik Terbanyak',
+                  icon: <MousePointerClick className="h-3 w-3" />,
+                },
+                {
+                  id: 'views',
+                  label: 'Views Terbanyak',
+                  icon: <Eye className="h-3 w-3" />,
+                },
+                {
+                  id: 'order',
+                  label: 'Urutan Katalog',
+                  icon: <ListOrdered className="h-3 w-3" />,
+                },
               ] as const
             ).map((option) => (
               <button
                 key={option.id}
                 type="button"
                 onClick={() => setSortBy(option.id)}
-                className={`cute-pill rounded-full px-3 py-1 text-[11px] font-bold ${
+                className={`cute-pill inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold ${
                   sortBy === option.id
                     ? 't-primary-bg text-white shadow-sm'
-                    : 't-soft t-text hover:opacity-85'
+                    : 'border t-border t-soft t-text hover:opacity-85'
                 }`}
               >
-                {option.label}
+                {option.icon}
+                <span>{option.label}</span>
               </button>
             ))}
           </div>
@@ -515,9 +566,9 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                   <tr className="border-b t-border text-[11px] font-bold uppercase tracking-wider opacity-65">
                     <th className="py-2.5 pr-2 w-8">#</th>
                     <th className="py-2.5 pr-4">Template</th>
-                    <th className="px-3 py-2.5 text-right">👀 Views</th>
-                    <th className="px-3 py-2.5 text-right">🖱️ Klik</th>
-                    <th className="px-3 py-2.5 text-right">🎯 Rasio</th>
+                    <th className="px-3 py-2.5 text-right">Views</th>
+                    <th className="px-3 py-2.5 text-right">Klik</th>
+                    <th className="px-3 py-2.5 text-right">Rasio</th>
                     <th className="pl-4 py-2.5">Perbandingan Trafik</th>
                   </tr>
                 </thead>
@@ -537,15 +588,16 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                             <span
                               className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
                                 row.product.isVisible
-                                  ? 'bg-emerald-50 text-emerald-700'
+                                  ? 'border t-border t-soft t-primary-text'
                                   : 'bg-stone-100 text-stone-500'
                               }`}
                             >
                               {row.product.isVisible ? 'Tampil' : 'Tersembunyi'}
                             </span>
                             {row.product.hasDemo || row.product.demoUrl ? (
-                              <span className="rounded-full bg-sky-50 px-2 py-0.5 text-[10px] font-bold text-sky-700">
-                                🧪 Demo
+                              <span className="inline-flex items-center gap-1 rounded-full border t-border t-bg px-2 py-0.5 text-[10px] font-bold t-accent-text">
+                                <Play className="h-2.5 w-2.5 fill-current" />
+                                Demo
                               </span>
                             ) : null}
                           </div>
@@ -562,12 +614,12 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                           {row.uniqueViews.toLocaleString('id-ID')}
                         </td>
 
-                        <td className="px-3 py-3.5 text-right font-bold text-emerald-700">
+                        <td className="px-3 py-3.5 text-right font-bold t-primary-text">
                           {row.uniqueClicks.toLocaleString('id-ID')}
                         </td>
 
                         <td className="px-3 py-3.5 text-right">
-                          <span className="inline-flex rounded-full t-soft px-2.5 py-0.5 text-xs font-bold t-primary-text">
+                          <span className="inline-flex rounded-full border t-border t-soft px-2.5 py-0.5 text-xs font-bold t-primary-text">
                             {row.ctr}%
                           </span>
                         </td>
@@ -580,7 +632,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                               </span>
                               <div className="h-2 flex-1 overflow-hidden rounded-full t-soft">
                                 <div
-                                  className="h-full rounded-full bg-sky-500 transition-all"
+                                  className="h-full rounded-full t-accent-bg opacity-65 transition-all"
                                   style={{
                                     width: `${Math.max(viewPercent, row.uniqueViews > 0 ? 4 : 0)}%`,
                                   }}
@@ -622,8 +674,9 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
 
       {/* Quick Shortcuts ordered from most important to least important */}
       <div className="cute-card p-5 sm:p-6">
-        <p className="text-[11px] font-bold uppercase tracking-wider opacity-65">
-          ⚡ Akses Cepat Pengelolaan (Urutan Prioritas)
+        <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider opacity-70">
+          <Zap className="h-3.5 w-3.5 t-accent-text" />
+          <span>Akses Cepat Pengelolaan (Urutan Prioritas)</span>
         </p>
         <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <button
@@ -632,11 +685,11 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
             className="cute-pill group flex items-center justify-between rounded-2xl border t-border t-bg p-3.5 text-left transition hover:t-soft"
           >
             <div className="flex items-center gap-3">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl t-surface t-primary-text shadow-sm">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl border t-border t-surface t-primary-text shadow-2xs">
                 <ShoppingBag className="h-4 w-4" />
               </span>
               <div>
-                <p className="text-xs font-bold t-text">🛍️ Kelola Produk</p>
+                <p className="text-xs font-bold t-text">Kelola Produk</p>
                 <p className="text-[11px] opacity-65">Tambah, harga &amp; demo</p>
               </div>
             </div>
@@ -649,11 +702,11 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
             className="cute-pill group flex items-center justify-between rounded-2xl border t-border t-bg p-3.5 text-left transition hover:t-soft"
           >
             <div className="flex items-center gap-3">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl t-surface t-primary-text shadow-sm">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl border t-border t-surface t-primary-text shadow-2xs">
                 <FileText className="h-4 w-4" />
               </span>
               <div>
-                <p className="text-xs font-bold t-text">💬 Isi Halaman &amp; CP</p>
+                <p className="text-xs font-bold t-text">Isi Halaman &amp; CP</p>
                 <p className="text-[11px] opacity-65">Teks, WA, TikTok &amp; IG</p>
               </div>
             </div>
@@ -666,11 +719,11 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
             className="cute-pill group flex items-center justify-between rounded-2xl border t-border t-bg p-3.5 text-left transition hover:t-soft"
           >
             <div className="flex items-center gap-3">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl t-surface t-primary-text shadow-sm">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl border t-border t-surface t-primary-text shadow-2xs">
                 <Palette className="h-4 w-4" />
               </span>
               <div>
-                <p className="text-xs font-bold t-text">🎨 Tema &amp; Font</p>
+                <p className="text-xs font-bold t-text">Tema &amp; Font</p>
                 <p className="text-[11px] opacity-65">Atur warna web &amp; admin</p>
               </div>
             </div>
@@ -683,11 +736,11 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
             className="cute-pill group flex items-center justify-between rounded-2xl border t-border t-bg p-3.5 text-left transition hover:t-soft"
           >
             <div className="flex items-center gap-3">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl t-surface t-primary-text shadow-sm">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl border t-border t-surface t-primary-text shadow-2xs">
                 <KeyRound className="h-4 w-4" />
               </span>
               <div>
-                <p className="text-xs font-bold t-text">🔐 Akun &amp; Password</p>
+                <p className="text-xs font-bold t-text">Akun &amp; Password</p>
                 <p className="text-[11px] opacity-65">Ganti password masuk</p>
               </div>
             </div>

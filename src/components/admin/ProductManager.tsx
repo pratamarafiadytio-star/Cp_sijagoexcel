@@ -10,8 +10,10 @@ import {
   Eye,
   EyeOff,
   FileSpreadsheet,
+  Info,
   Link2,
   Plus,
+  Play,
   Search,
   ShoppingBag,
   Trash2,
@@ -251,34 +253,38 @@ export const ProductManager: React.FC<ProductManagerProps> = ({
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-wrap items-center gap-2.5">
             <div className="rounded-2xl border t-border t-soft px-3.5 py-2.5">
-              <span className="block text-[10px] font-bold uppercase tracking-wider t-primary-text">
-                🛍️ Total Produk
+              <span className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider t-primary-text">
+                <ShoppingBag className="h-3 w-3" />
+                Total Produk
               </span>
-              <span className="font-editorial text-2xl font-bold t-text">
+              <span className="mt-0.5 block font-editorial text-2xl font-bold t-text">
                 {products.length}
               </span>
             </div>
             <div className="rounded-2xl border t-border t-bg px-3.5 py-2.5">
-              <span className="block text-[10px] font-bold uppercase tracking-wider t-accent-text">
-                ✨ Tampil Publik
+              <span className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider t-accent-text">
+                <Eye className="h-3 w-3" />
+                Tampil Publik
               </span>
-              <span className="font-editorial text-2xl font-bold t-accent-text">
+              <span className="mt-0.5 block font-editorial text-2xl font-bold t-accent-text">
                 {visibleCount}
               </span>
             </div>
             <div className="rounded-2xl border t-border t-bg px-3.5 py-2.5">
-              <span className="block text-[10px] font-bold uppercase tracking-wider opacity-60">
-                🙈 Sembunyi
+              <span className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider opacity-65">
+                <EyeOff className="h-3 w-3" />
+                Tersembunyi
               </span>
-              <span className="font-editorial text-2xl font-bold opacity-75">
+              <span className="mt-0.5 block font-editorial text-2xl font-bold opacity-75">
                 {hiddenCount}
               </span>
             </div>
-            <div className="rounded-2xl border border-[#99E2D8] bg-[#F2FBF9] px-3.5 py-2.5 text-[#0E8A7C]">
-              <span className="block text-[10px] font-bold uppercase tracking-wider">
-                🧪 Demo Aktif
+            <div className="rounded-2xl border t-border t-soft px-3.5 py-2.5 t-primary-text">
+              <span className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider">
+                <Play className="h-3 w-3 fill-current" />
+                Demo Aktif
               </span>
-              <span className="font-editorial text-2xl font-bold">
+              <span className="mt-0.5 block font-editorial text-2xl font-bold t-text">
                 {demoCount}
               </span>
             </div>
@@ -291,7 +297,7 @@ export const ProductManager: React.FC<ProductManagerProps> = ({
               className="cute-pill inline-flex items-center gap-2 rounded-full border t-border t-soft px-4 py-2.5 text-xs font-semibold t-primary-text hover:opacity-85"
             >
               <DownloadCloud className="h-4 w-4" />
-              <span>📥 Impor Produk</span>
+              <span>Impor Produk</span>
             </button>
 
             <button
@@ -305,10 +311,13 @@ export const ProductManager: React.FC<ProductManagerProps> = ({
           </div>
         </div>
 
-        <p className="rounded-2xl border t-border t-bg px-3.5 py-2 text-[11px] leading-relaxed opacity-75">
-          💡 <strong>Panduan cepat:</strong> Klik tombol <strong>↑ / ↓</strong> di kiri produk
-          untuk mengubah urutan etalase, klik <strong>Tampil / Sembunyi</strong> untuk menyembunyikan
-          sementara, atau tempel <strong>Link Demo Google Sheets</strong> langsung di setiap produk.
+        <p className="flex items-start gap-2 rounded-2xl border t-border t-bg px-3.5 py-2.5 text-[11px] leading-relaxed opacity-80">
+          <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 t-primary-text" />
+          <span>
+            <strong>Panduan singkat:</strong> Gunakan panah <strong>↑ / ↓</strong> di kiri produk
+            untuk mengatur urutan etalase, klik <strong>Tampil / Sembunyi</strong> untuk mengatur
+            visibilitas, atau tempel <strong>Link Demo Google Sheets</strong> langsung di setiap baris.
+          </span>
         </p>
       </div>
 

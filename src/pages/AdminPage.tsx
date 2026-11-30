@@ -109,47 +109,47 @@ export const AdminPage: React.FC<AdminPageProps> = ({
   // Ordered from highest operational priority to occasional setup & security
   const navGroups: Array<{ title: string; items: NavItem[] }> = [
     {
-      title: '📊 Utama & Laporan',
+      title: 'Utama & Laporan',
       items: [
         {
           id: 'dashboard',
-          label: 'Dashboard ✨',
-          desc: 'Analitik IP unik, top produk & ceklis web',
+          label: 'Dashboard',
+          desc: 'Analitik IP unik, top produk & ceklis',
           icon: <BarChart3 className="h-4 w-4" />,
         },
         {
           id: 'products',
-          label: 'Kelola Produk 🛍️',
-          desc: 'Tambah, foto, harga, urutan & link demo',
+          label: 'Kelola Produk',
+          desc: 'Tambah, foto, harga, urutan & demo',
           icon: <ShoppingBag className="h-4 w-4" />,
           badge: data.products.length,
         },
       ],
     },
     {
-      title: '✍️ Konten & Kontak CP',
+      title: 'Konten & Kontak CP',
       items: [
         {
           id: 'content',
-          label: 'Isi Halaman & CP 💬',
-          desc: 'Teks halaman, WA mengambang, TikTok & IG',
+          label: 'Isi Halaman & CP',
+          desc: 'Teks halaman, WA, TikTok & Instagram',
           icon: <FileText className="h-4 w-4" />,
         },
       ],
     },
     {
-      title: '🎨 Tampilan & Keamanan',
+      title: 'Tampilan & Keamanan',
       items: [
         {
           id: 'theme',
-          label: 'Tema, Font & Warna 🎨',
-          desc: 'Atur warna web & panel admin sekaligus',
+          label: 'Tema, Font & Warna',
+          desc: 'Atur warna web & panel admin live',
           icon: <Palette className="h-4 w-4" />,
         },
         {
           id: 'database',
-          label: 'Akun & Password 🔐',
-          desc: 'Ubah nama pemilik & ganti password login',
+          label: 'Akun & Password',
+          desc: 'Ubah nama pemilik & password login',
           icon: <KeyRound className="h-4 w-4" />,
         },
       ],
@@ -206,9 +206,9 @@ export const AdminPage: React.FC<AdminPageProps> = ({
               <Lock className="h-4 w-4" />
             </span>
             <div>
-              <h1 className="font-editorial text-xl font-bold t-text">Login Panel Admin 🔐</h1>
+              <h1 className="font-editorial text-xl font-bold t-text">Login Panel Admin</h1>
               <p className="text-xs opacity-70">
-                Masukkan password / PIN pemilik untuk mengelola toko, tema &amp; statistik ✨
+                Masukkan password / PIN pemilik untuk mengelola toko, tema &amp; statistik
               </p>
             </div>
           </div>
@@ -363,9 +363,9 @@ export const AdminPage: React.FC<AdminPageProps> = ({
               <User className="h-4 w-4" />
             </span>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-xs font-bold t-text">👋 {data.ownerName}</p>
-              <p className="flex items-center gap-1 text-[10px] text-[#0E8A7C] font-semibold">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
+              <p className="truncate text-xs font-bold t-text">{data.ownerName}</p>
+              <p className="flex items-center gap-1 text-[10px] t-primary-text font-semibold">
+                <span className="h-1.5 w-1.5 rounded-full t-accent-bg" />
                 Admin Pemilik Aktif
               </p>
             </div>

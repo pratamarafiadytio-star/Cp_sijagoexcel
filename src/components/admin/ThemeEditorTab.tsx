@@ -73,7 +73,7 @@ export const ThemeEditorTab: React.FC<ThemeEditorTabProps> = ({
         <div>
           <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider t-accent-text">
             <Sparkles className="h-3.5 w-3.5" />
-            🎨 Kustomisasi Tampilan Website &amp; Panel Admin ✨
+            Kustomisasi Tampilan Website &amp; Panel Admin
           </span>
           <p className="mt-1 text-xs sm:text-sm t-text opacity-85">
             Pilih gaya font, palet warna, atau garis grid — langsung terlihat di halaman publik
@@ -88,7 +88,7 @@ export const ThemeEditorTab: React.FC<ThemeEditorTabProps> = ({
             className="cute-pill inline-flex items-center gap-1.5 rounded-full border t-border t-surface px-4 py-2.5 text-xs font-semibold t-text hover:t-soft"
           >
             <RotateCcw className="h-3.5 w-3.5" />
-            <span>🔄 Reset Bawaan</span>
+            <span>Reset Bawaan</span>
           </button>
 
           <button
@@ -114,7 +114,7 @@ export const ThemeEditorTab: React.FC<ThemeEditorTabProps> = ({
               </span>
               <div>
                 <h3 className="font-editorial text-lg font-bold t-text">
-                  🔤 1. Pilihan Gaya Font Website &amp; Admin
+                  1. Pilihan Gaya Font Website &amp; Admin
                 </h3>
                 <p className="text-xs opacity-65">
                   Berlaku untuk seluruh judul dan isi teks di halaman publik maupun panel admin.
@@ -169,7 +169,7 @@ export const ThemeEditorTab: React.FC<ThemeEditorTabProps> = ({
               </span>
               <div>
                 <h3 className="font-editorial text-lg font-bold t-text">
-                  🖌️ 2. Palet Warna &amp; Warna Garis (Border / Grid)
+                  2. Palet Warna &amp; Warna Garis (Border / Grid)
                 </h3>
                 <p className="text-xs opacity-65">
                   Pilih palet cepat atau sesuaikan warna garis, tombol, aksen, dan latar sesukamu.

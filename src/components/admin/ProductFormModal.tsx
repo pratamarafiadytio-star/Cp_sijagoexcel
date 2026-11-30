@@ -802,7 +802,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#0E8A7C]">
                       <Lock className="h-3.5 w-3.5" />
-                      🔒 Kunci Otomatis Semua Sel Rumus (Anti Diubah Pengunjung)
+                      Kunci Otomatis Semua Sel Rumus (Anti Diubah Pengunjung)
                     </span>
                     <button
                       type="button"

@@ -103,11 +103,11 @@ export const PageContentEditor: React.FC<PageContentEditorProps> = ({
     'mt-1.5 w-full rounded-2xl border t-input px-4 py-2.5 text-sm';
 
   const sections: Array<{ id: ContentSection; label: string; icon: React.ReactNode }> = [
-    { id: 'hero', label: '✨ Pembuka (Hero)', icon: <Layout className="h-3.5 w-3.5" /> },
-    { id: 'showcase', label: '🛍️ Etalase & Katalog', icon: <ShoppingBag className="h-3.5 w-3.5" /> },
-    { id: 'about', label: '💡 Tentang & Kendala', icon: <MessageSquareHeart className="h-3.5 w-3.5" /> },
-    { id: 'contact', label: '💬 Kontak & CP (WA, TikTok, IG)', icon: <MessageCircle className="h-3.5 w-3.5" /> },
-    { id: 'brand', label: '🏷️ Identitas Brand & Default', icon: <LinkIcon className="h-3.5 w-3.5" /> },
+    { id: 'hero', label: 'Pembuka (Hero)', icon: <Layout className="h-3.5 w-3.5" /> },
+    { id: 'showcase', label: 'Etalase & Katalog', icon: <ShoppingBag className="h-3.5 w-3.5" /> },
+    { id: 'about', label: 'Tentang & Kendala', icon: <MessageSquareHeart className="h-3.5 w-3.5" /> },
+    { id: 'contact', label: 'Kontak & CP (WA, TikTok, IG)', icon: <MessageCircle className="h-3.5 w-3.5" /> },
+    { id: 'brand', label: 'Identitas Brand & Default', icon: <LinkIcon className="h-3.5 w-3.5" /> },
   ];
 
   return (
@@ -117,7 +117,7 @@ export const PageContentEditor: React.FC<PageContentEditorProps> = ({
         <div>
           <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider t-accent-text">
             <Sparkles className="h-3.5 w-3.5" />
-            ✍️ Editor Konten &amp; Kontak Halaman Publik
+            Editor Konten &amp; Kontak Halaman Publik
           </span>
           <p className="mt-1 text-xs sm:text-sm t-text opacity-85">
             Atur seluruh teks landing page, daftar kendala, nomor WhatsApp mengambang, TikTok, dan
