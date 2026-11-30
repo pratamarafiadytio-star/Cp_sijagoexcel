@@ -88,7 +88,7 @@ async function requireAdmin(req: Request, res: Response, next: NextFunction): Pr
     const token = bearer || headerToken;
     const currentPin = await dbRepo.getPin();
 
-    if (!token || !verifyAdminToken(token, currentPin)) {
+    if (!currentPin || !token || !verifyAdminToken(token, currentPin)) {
       res.status(401).json({ error: 'Sesi admin belum aktif atau sudah kedaluwarsa. Silakan masukkan PIN lagi.' });
       return;
     }

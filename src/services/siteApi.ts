@@ -20,8 +20,6 @@ import {
 const LOCAL_CACHE_KEY = 'si_jago_excel_site_cache_v1';
 const ADMIN_TOKEN_KEY = 'si_jago_excel_admin_token_v1';
 const OFFLINE_PIN_HASH_KEY = 'si_jago_excel_offline_pin_hash_v1';
-const DEFAULT_OFFLINE_PIN_HASH =
-  '158a323a7ba44870f23d96f1516dd70aa48e9a72db4ebb026b0a89e212a208ab';
 
 export type StorageMode = 'api' | 'offline-cache';
 
@@ -488,12 +486,15 @@ export async function verifyOwnerPin(
   }
 
   try {
-    const expectedHash = localStorage.getItem(OFFLINE_PIN_HASH_KEY) || DEFAULT_OFFLINE_PIN_HASH;
-    const enteredHash = await hashPinSha256(cleanPin);
-    if (enteredHash === expectedHash) {
-      const token = `offline-${Date.now()}`;
-      setStoredAdminToken(token);
-      return { ok: true, ownerName: getOfflineDb().ownerName || 'Firda', token };
+    const envHash = (import.meta.env.VITE_OFFLINE_PIN_HASH || '').trim().toLowerCase();
+    const expectedHash = localStorage.getItem(OFFLINE_PIN_HASH_KEY) || envHash;
+    if (expectedHash) {
+      const enteredHash = await hashPinSha256(cleanPin);
+      if (enteredHash === expectedHash) {
+        const token = `offline-${Date.now()}`;
+        setStoredAdminToken(token);
+        return { ok: true, ownerName: getOfflineDb().ownerName || 'Admin', token };
+      }
     }
   } catch {
     // ignore

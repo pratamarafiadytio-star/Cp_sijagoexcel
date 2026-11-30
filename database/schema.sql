@@ -78,8 +78,8 @@ create table if not exists public.products (
 -- 4. Konfigurasi Akses Pemilik (/admin & /kelola)
 create table if not exists public.admin_config (
   id integer primary key default 1 check (id = 1),
-  owner_name text not null default 'Firda',
-  pin_hash text not null default '2026',
+  owner_name text not null default 'Admin',
+  pin_hash text not null default '',
   updated_at timestamptz not null default now()
 );
 
@@ -253,10 +253,10 @@ begin
   where id = 1
   limit 1;
 
-  v_owner := coalesce(v_owner, 'Firda');
-  v_stored := coalesce(v_stored, '2026');
+  v_owner := coalesce(v_owner, 'Admin');
+  v_stored := coalesce(trim(v_stored), '');
 
-  if not public._check_pin_match(p_pin, v_stored) then
+  if v_stored = '' or not public._check_pin_match(p_pin, v_stored) then
     return jsonb_build_object('ok', false, 'ownerName', v_owner);
   end if;
 
