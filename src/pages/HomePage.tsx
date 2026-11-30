@@ -3,13 +3,16 @@ import {
   ArrowRight,
   ArrowUpRight,
   Award,
+  Check,
   CheckCircle2,
+  ChevronDown,
   FileSpreadsheet,
   Globe,
   MessageCircle,
   Search,
   ShoppingBag,
   Sparkles,
+  Tag,
 } from 'lucide-react';
 import type { Product, PublicSitePayload } from '../types/site';
 import { SpreadsheetIllustration } from '../components/SpreadsheetIllustration';
@@ -42,6 +45,8 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [sortBy, setSortBy] = useState<SortOption>('default');
   const [currentPage, setCurrentPage] = useState<number>(1);
+  const [categoryMenuOpen, setCategoryMenuOpen] = useState(false);
+  const categoryMenuRef = useRef<HTMLDivElement | null>(null);
   const etalaseSectionRef = useRef<HTMLElement | null>(null);
   const [activeProduct, setActiveProduct] = useState<Product | null>(null);
   const [demoProduct, setDemoProduct] = useState<Product | null>(null);
@@ -49,6 +54,27 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
   useEffect(() => {
     void trackAnalyticsEvent('web_view');
   }, []);
+
+  useEffect(() => {
+    if (!categoryMenuOpen) return;
+    const handlePointerDown = (event: MouseEvent) => {
+      if (
+        categoryMenuRef.current &&
+        !categoryMenuRef.current.contains(event.target as Node)
+      ) {
+        setCategoryMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setCategoryMenuOpen(false);
+    };
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [categoryMenuOpen]);
 
   const handleInspectProduct = (product: Product) => {
     void trackAnalyticsEvent('product_view', product.id);
@@ -450,61 +476,118 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
 
             {visibleProducts.length > 0 ? (
               <>
-                <ScrollReveal delayMs={60}>
-                  <div className="mt-7 flex flex-col gap-3 rounded-2xl border t-border t-bg p-3 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="flex flex-wrap gap-1.5">
-                      {categories.map((cat) => {
-                        const active = selectedCategory === cat;
-                        const count =
-                          cat === 'Semua' ? visibleProducts.length : categoryCounts.get(cat) || 0;
-                        return (
-                          <button
-                            key={cat}
-                            type="button"
-                            onClick={() => setSelectedCategory(cat)}
-                            className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all ${active
-                              ? 't-primary-bg text-white shadow-xs'
-                              : 'border t-border t-surface t-text hover:opacity-80'
-                              }`}
-                          >
-                            <span>{cat}</span>
-                            <span
-                              className={`rounded-full px-1.5 text-[10px] ${active ? 'bg-white/20 text-white' : 't-soft t-primary-text'
-                                }`}
-                            >
-                              {count}
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
+                <div className="relative z-20 mt-7 flex flex-col gap-2.5 rounded-3xl border t-border t-bg p-3 sm:flex-row sm:items-center sm:justify-between shadow-2xs">
+                  {/* Cute Category Dropdown */}
+                  <div ref={categoryMenuRef} className="relative w-full sm:w-auto sm:min-w-[250px]">
+                    <button
+                      type="button"
+                      onClick={() => setCategoryMenuOpen((prev) => !prev)}
+                      aria-haspopup="listbox"
+                      aria-expanded={categoryMenuOpen}
+                      className="cute-pill flex w-full items-center justify-between gap-2.5 rounded-full border t-border t-surface px-4 py-2 text-xs font-semibold t-text shadow-2xs hover:t-soft"
+                    >
+                      <span className="flex items-center gap-2 min-w-0">
+                        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full t-soft t-primary-text">
+                          <Tag className="h-3 w-3" />
+                        </span>
+                        <span className="truncate">
+                          {selectedCategory === 'Semua' ? 'Semua Kategori' : selectedCategory}
+                        </span>
+                      </span>
 
-                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                      <div className="relative w-full sm:w-52">
-                        <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 opacity-55" />
-                        <input
-                          type="search"
-                          value={searchQuery}
-                          onChange={(e) => setSearchQuery(e.target.value)}
-                          placeholder="Cari produk..."
-                          className="w-full rounded-full border t-border t-surface py-1.5 pl-8 pr-3 text-xs t-text focus:outline-none"
+                      <span className="flex items-center gap-1.5 shrink-0">
+                        <span className="rounded-full t-primary-bg px-2 py-0.5 text-[10px] font-bold text-white">
+                          {selectedCategory === 'Semua'
+                            ? visibleProducts.length
+                            : categoryCounts.get(selectedCategory) || 0}
+                        </span>
+                        <ChevronDown
+                          className={`h-3.5 w-3.5 t-primary-text transition-transform duration-200 ${
+                            categoryMenuOpen ? 'rotate-180' : ''
+                          }`}
                         />
-                      </div>
+                      </span>
+                    </button>
 
-                      <select
-                        value={sortBy}
-                        onChange={(e) => setSortBy(e.target.value as SortOption)}
-                        aria-label="Urutkan produk"
-                        className="rounded-full border t-border t-surface px-3 py-1.5 text-xs font-semibold t-text focus:outline-none"
+                    {categoryMenuOpen ? (
+                      <div
+                        role="listbox"
+                        aria-label="Pilih kategori template"
+                        className="cute-card absolute left-0 right-0 z-30 mt-2 max-h-72 overflow-y-auto p-1.5 backdrop-blur-md sm:w-72"
                       >
-                        <option value="default">Urutan Rekomendasi</option>
-                        <option value="price-asc">Harga Termurah</option>
-                        <option value="price-desc">Harga Termahal</option>
-                        <option value="name">Nama (A–Z)</option>
-                      </select>
-                    </div>
+                        {categories.map((cat) => {
+                          const active = selectedCategory === cat;
+                          const count =
+                            cat === 'Semua' ? visibleProducts.length : categoryCounts.get(cat) || 0;
+                          const label = cat === 'Semua' ? 'Semua Kategori' : cat;
+                          return (
+                            <button
+                              key={cat}
+                              type="button"
+                              role="option"
+                              aria-selected={active}
+                              onClick={() => {
+                                setSelectedCategory(cat);
+                                setCategoryMenuOpen(false);
+                              }}
+                              className={`flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-xs font-semibold transition-colors ${
+                                active
+                                  ? 't-soft t-primary-text'
+                                  : 't-text opacity-85 hover:t-bg hover:opacity-100'
+                              }`}
+                            >
+                              <span className="flex items-center gap-2 min-w-0">
+                                <span
+                                  className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full ${
+                                    active ? 't-primary-bg text-white' : 'border t-border t-surface'
+                                  }`}
+                                >
+                                  {active ? <Check className="h-2.5 w-2.5" /> : null}
+                                </span>
+                                <span className="truncate">{label}</span>
+                              </span>
+                              <span
+                                className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                                  active
+                                    ? 't-primary-bg text-white'
+                                    : 't-soft t-primary-text'
+                                }`}
+                              >
+                                {count}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    ) : null}
                   </div>
-                </ScrollReveal>
+
+                  {/* Search & Sort Controls */}
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-end flex-1">
+                    <div className="relative w-full sm:max-w-xs">
+                      <Search className="pointer-events-none absolute left-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 t-primary-text opacity-60" />
+                      <input
+                        type="search"
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        placeholder="Cari template atau layanan..."
+                        className="w-full rounded-full border t-border t-surface py-2 pl-9 pr-4 text-xs t-text focus:border-[var(--theme-accent)] focus:outline-none"
+                      />
+                    </div>
+
+                    <select
+                      value={sortBy}
+                      onChange={(e) => setSortBy(e.target.value as SortOption)}
+                      aria-label="Urutkan produk"
+                      className="rounded-full border t-border t-surface px-4 py-2 text-xs font-semibold t-text focus:border-[var(--theme-accent)] focus:outline-none cursor-pointer"
+                    >
+                      <option value="default">Urutan Rekomendasi</option>
+                      <option value="price-asc">Harga Termurah</option>
+                      <option value="price-desc">Harga Termahal</option>
+                      <option value="name">Nama (A–Z)</option>
+                    </select>
+                  </div>
+                </div>
 
                 {filteredProducts.length > 0 ? (
                   <>
