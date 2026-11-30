@@ -378,28 +378,16 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
         <section id="etalase" className="bg-white py-14 sm:py-20">
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
             <ScrollReveal>
-              <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
-                <div className="max-w-xl">
-                  <span className="inline-block rounded-full border t-border t-soft px-3.5 py-1 text-xs font-bold uppercase tracking-wider t-primary-text">
-                    {settings.showcaseEyebrow}
-                  </span>
-                  <h2 className="mt-2.5 font-editorial text-3xl font-bold tracking-tight t-text sm:text-4xl">
-                    {settings.showcaseTitle}
-                  </h2>
-                  <p className="mt-2.5 max-w-2xl text-[15px] leading-[1.7] text-[#553848] sm:text-base">
-                    {settings.showcaseDescription}
-                  </p>
-                </div>
-
-                <a
-                  href={lynkHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-full border t-border t-soft px-4 py-2 text-xs font-semibold t-primary-text hover:opacity-80 md:self-auto"
-                >
-                  <span>Lynk.id ({settings.lynkUsername})</span>
-                  <ArrowUpRight className="h-3.5 w-3.5" />
-                </a>
+              <div className="max-w-xl">
+                <span className="inline-block rounded-full border t-border t-soft px-3.5 py-1 text-xs font-bold uppercase tracking-wider t-primary-text">
+                  {settings.showcaseEyebrow}
+                </span>
+                <h2 className="mt-2.5 font-editorial text-3xl font-bold tracking-tight t-text sm:text-4xl">
+                  {settings.showcaseTitle}
+                </h2>
+                <p className="mt-2.5 max-w-2xl text-[15px] leading-[1.7] text-[#553848] sm:text-base">
+                  {settings.showcaseDescription}
+                </p>
               </div>
             </ScrollReveal>
 
@@ -611,7 +599,6 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
                     Daysheet.id
                   </a>
                 </p>
-                <p className="mt-0.5 max-w-md text-[11px] opacity-75">{settings.footerNote}</p>
               </div>
             </div>
 
