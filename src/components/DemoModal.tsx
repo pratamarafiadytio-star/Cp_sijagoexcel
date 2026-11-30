@@ -22,6 +22,7 @@ import {
   publicAssetUrl,
   resolveDemoEmbedUrl,
   resolveProductCheckoutUrl,
+  trackAnalyticsEvent,
 } from '../services/siteApi';
 
 interface DemoModalProps {
@@ -198,6 +199,9 @@ export const DemoModal: React.FC<DemoModalProps> = ({ product, defaultLynkUrl, o
               href={productHref}
               target="_blank"
               rel="noopener noreferrer"
+              onClick={() => {
+                void trackAnalyticsEvent('product_click', product.id);
+              }}
               className="hidden sm:inline-flex items-center gap-1 rounded-full border t-border t-soft px-3.5 py-2 text-xs font-semibold t-primary-text hover:opacity-80"
             >
               <span>Lihat</span>
@@ -208,6 +212,9 @@ export const DemoModal: React.FC<DemoModalProps> = ({ product, defaultLynkUrl, o
               href={checkoutHref}
               target="_blank"
               rel="noopener noreferrer"
+              onClick={() => {
+                void trackAnalyticsEvent('product_click', product.id);
+              }}
               className="inline-flex items-center gap-1.5 rounded-full t-primary-bg px-4 py-2 text-xs font-semibold text-white shadow-xs transition-opacity hover:opacity-90"
             >
               <ShoppingCart className="h-3.5 w-3.5" />

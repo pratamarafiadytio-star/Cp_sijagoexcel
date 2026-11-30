@@ -1,4 +1,6 @@
 import type {
+  AnalyticsEventType,
+  AnalyticsSummary,
   DemoSheetTab,
   LynkPullResult,
   PainPoint,
@@ -930,4 +932,128 @@ export async function syncLocalToSupabase(): Promise<{ ok: boolean; message: str
   return apiFetch<{ ok: boolean; message: string }>('/api/db/sync-supabase', {
     method: 'POST',
   });
+}
+
+const SESSION_ANALYTICS_PREFIX = 'si_jago_excel_tracked_';
+const OFFLINE_ANALYTICS_KEY = 'si_jago_excel_offline_analytics_v1';
+
+function recordOfflineAnalytics(eventType: AnalyticsEventType, productId = ''): void {
+  try {
+    const raw = localStorage.getItem(OFFLINE_ANALYTICS_KEY);
+    const data = raw
+      ? (JSON.parse(raw) as {
+          webViews: number;
+          views: Record<string, number>;
+          clicks: Record<string, number>;
+        })
+      : { webViews: 0, views: {}, clicks: {} };
+    if (eventType === 'web_view') data.webViews += 1;
+    else if (eventType === 'product_view' && productId) {
+      data.views[productId] = (data.views[productId] || 0) + 1;
+    } else if (eventType === 'product_click' && productId) {
+      data.clicks[productId] = (data.clicks[productId] || 0) + 1;
+    }
+    localStorage.setItem(OFFLINE_ANALYTICS_KEY, JSON.stringify(data));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export async function trackAnalyticsEvent(
+  eventType: AnalyticsEventType,
+  productId = '',
+): Promise<void> {
+  const cleanId = eventType === 'web_view' ? '' : productId.trim();
+  if (eventType !== 'web_view' && !cleanId) return;
+
+  // Avoid duplicate network requests within the same tab session (server/Supabase also enforces unique per IP)
+  const sessionKey = `${SESSION_ANALYTICS_PREFIX}${eventType}_${cleanId}`;
+  try {
+    if (sessionStorage.getItem(sessionKey)) return;
+    sessionStorage.setItem(sessionKey, '1');
+  } catch {
+    // ignore sessionStorage errors
+  }
+
+  recordOfflineAnalytics(eventType, cleanId);
+
+  if (shouldTryBackendApi()) {
+    try {
+      const res = await fetch(apiUrl('/api/analytics/track'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ eventType, productId: cleanId }),
+        keepalive: true,
+      });
+      if (res.ok) return;
+      if (res.status === 404 || res.status === 405) {
+        backendApiAvailable = false;
+      }
+    } catch {
+      backendApiAvailable = false;
+    }
+  }
+
+  if (isSupabaseClientConfigured()) {
+    try {
+      await supabaseRpc('track_analytics_event', {
+        p_event_type: eventType,
+        p_product_id: cleanId,
+      });
+    } catch {
+      // ignore tracking errors silently so UX stays smooth
+    }
+  }
+}
+
+export async function fetchAdminAnalytics(): Promise<AnalyticsSummary> {
+  try {
+    return await apiFetch<AnalyticsSummary>('/api/admin/analytics');
+  } catch (err) {
+    if (!(err instanceof ApiUnavailableError)) throw err;
+
+    if (isSupabaseClientConfigured()) {
+      try {
+        return await callSupabaseAdmin<AnalyticsSummary>('get_admin_analytics', {});
+      } catch (rpcErr) {
+        if (rpcErr instanceof UnauthorizedError) throw rpcErr;
+      }
+    }
+
+    const offline = getOfflineDb();
+    try {
+      const raw = localStorage.getItem(OFFLINE_ANALYTICS_KEY);
+      const parsed = raw
+        ? (JSON.parse(raw) as {
+            webViews: number;
+            views: Record<string, number>;
+            clicks: Record<string, number>;
+          })
+        : { webViews: 0, views: {}, clicks: {} };
+      let totalViews = 0;
+      let totalClicks = 0;
+      const products = offline.products.map((p) => {
+        const v = parsed.views[p.id] || 0;
+        const c = parsed.clicks[p.id] || 0;
+        totalViews += v;
+        totalClicks += c;
+        return { productId: p.id, uniqueViews: v, uniqueClicks: c };
+      });
+      return {
+        totalUniqueWebViews: parsed.webViews || 0,
+        totalUniqueProductViews: totalViews,
+        totalUniqueProductClicks: totalClicks,
+        products,
+        updatedAt: new Date().toISOString(),
+      };
+    } catch {
+      return {
+        totalUniqueWebViews: 0,
+        totalUniqueProductViews: 0,
+        totalUniqueProductClicks: 0,
+        products: [],
+        updatedAt: new Date().toISOString(),
+      };
+    }
+  }
 }

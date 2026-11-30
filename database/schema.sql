@@ -530,6 +530,127 @@ begin
 end;
 $$;
 
+-- Tabel Analitik Pengunjung & Template Berbasis IP Unik
+create table if not exists public.analytics_uniques (
+  id bigint generated always as identity primary key,
+  event_type text not null check (event_type in ('web_view', 'product_view', 'product_click')),
+  product_id text not null default '',
+  ip_hash text not null,
+  created_at timestamptz not null default now(),
+  unique (event_type, product_id, ip_hash)
+);
+
+create index if not exists idx_analytics_event_product
+  on public.analytics_uniques (event_type, product_id);
+
+alter table public.analytics_uniques enable row level security;
+revoke all on public.analytics_uniques from anon, authenticated;
+
+-- RPC Publik: catat hit unik berdasarkan IP pengunjung (1 IP = maks 1 per jenis & produk)
+create or replace function public.track_analytics_event(
+  p_event_type text,
+  p_product_id text default '',
+  p_ip_hash text default ''
+)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_type text := trim(coalesce(p_event_type, ''));
+  v_prod text := trim(coalesce(p_product_id, ''));
+  v_hash text := trim(coalesce(p_ip_hash, ''));
+  v_hdrs jsonb;
+  v_raw_ip text;
+begin
+  if v_type not in ('web_view', 'product_view', 'product_click') then
+    return;
+  end if;
+  if v_type = 'web_view' then
+    v_prod := '';
+  elsif v_prod = '' then
+    return;
+  end if;
+
+  if v_hash = '' then
+    begin
+      v_hdrs := coalesce(current_setting('request.headers', true), '{}')::jsonb;
+    exception when others then
+      v_hdrs := '{}'::jsonb;
+    end;
+    v_raw_ip := coalesce(
+      nullif(trim(v_hdrs->>'cf-connecting-ip'), ''),
+      nullif(trim(split_part(coalesce(v_hdrs->>'x-forwarded-for', ''), ',', 1)), ''),
+      nullif(trim(v_hdrs->>'x-real-ip'), ''),
+      nullif(trim(v_hdrs->>'user-agent'), ''),
+      'anonymous'
+    );
+    v_hash := encode(sha256(convert_to(v_raw_ip, 'UTF8')), 'hex');
+  end if;
+
+  insert into public.analytics_uniques (event_type, product_id, ip_hash)
+  values (v_type, v_prod, v_hash)
+  on conflict (event_type, product_id, ip_hash) do nothing;
+end;
+$$;
+
+-- RPC Admin: ambil ringkasan total unique web views serta views & klik unik per template
+create or replace function public.get_admin_analytics(p_token text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_web_views integer := 0;
+  v_prod_views integer := 0;
+  v_prod_clicks integer := 0;
+  v_products jsonb := '[]'::jsonb;
+begin
+  perform public._assert_admin_token(p_token);
+
+  select count(*)::integer into v_web_views
+  from public.analytics_uniques
+  where event_type = 'web_view';
+
+  select count(*)::integer into v_prod_views
+  from public.analytics_uniques
+  where event_type = 'product_view';
+
+  select count(*)::integer into v_prod_clicks
+  from public.analytics_uniques
+  where event_type = 'product_click';
+
+  select coalesce(
+    jsonb_agg(
+      jsonb_build_object(
+        'productId', p.id,
+        'uniqueViews', coalesce((
+          select count(*)::integer from public.analytics_uniques a
+          where a.event_type = 'product_view' and a.product_id = p.id
+        ), 0),
+        'uniqueClicks', coalesce((
+          select count(*)::integer from public.analytics_uniques a
+          where a.event_type = 'product_click' and a.product_id = p.id
+        ), 0)
+      )
+      order by p.sort_order asc, p.created_at asc
+    ),
+    '[]'::jsonb
+  ) into v_products
+  from public.products p;
+
+  return jsonb_build_object(
+    'totalUniqueWebViews', v_web_views,
+    'totalUniqueProductViews', v_prod_views,
+    'totalUniqueProductClicks', v_prod_clicks,
+    'products', v_products,
+    'updatedAt', now()
+  );
+end;
+$$;
+
 -- Izinkan client anonim memanggil RPC (keamanan mutlak diverifikasi di dalam fungsi)
 grant execute on function public.get_public_site() to anon, authenticated;
 grant execute on function public.get_demo_embed_url(text) to anon, authenticated;
@@ -541,6 +662,8 @@ grant execute on function public.admin_upsert_product(text, jsonb) to anon, auth
 grant execute on function public.admin_delete_product(text, text) to anon, authenticated;
 grant execute on function public.admin_reorder_products(text, jsonb) to anon, authenticated;
 grant execute on function public.admin_update_config(text, text, text) to anon, authenticated;
+grant execute on function public.track_analytics_event(text, text, text) to anon, authenticated;
+grant execute on function public.get_admin_analytics(text) to anon, authenticated;
 
 -- Seed Data Awal
 insert into public.site_settings (id) values (1) on conflict (id) do nothing;

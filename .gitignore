@@ -4,5 +4,6 @@ dist
 .env.*
 !.env.example
 data/db.json
+data/analytics.json
 data/uploads
 data/*.tmp

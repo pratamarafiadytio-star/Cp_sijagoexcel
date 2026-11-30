@@ -16,6 +16,7 @@ import {
   formatRupiah,
   normalizeExternalUrl,
   resolveProductCheckoutUrl,
+  trackAnalyticsEvent,
 } from '../services/siteApi';
 import { collectProductPhotos } from './ProductDetailModal';
 
@@ -256,6 +257,9 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                   href={productHref}
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={() => {
+                    void trackAnalyticsEvent('product_click', product.id);
+                  }}
                   className="inline-flex items-center gap-1 rounded-full border t-border t-soft px-2.5 py-1.5 text-[11px] font-semibold t-primary-text transition-opacity hover:opacity-80"
                   title="Buka halaman produk di Lynk.id"
                 >
@@ -266,6 +270,9 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                   href={checkoutHref}
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={() => {
+                    void trackAnalyticsEvent('product_click', product.id);
+                  }}
                   className="inline-flex items-center gap-1 rounded-full t-primary-bg px-3 py-1.5 text-[11px] font-semibold text-white shadow-xs transition-opacity hover:opacity-90"
                   title="Checkout langsung di Lynk.id"
                 >

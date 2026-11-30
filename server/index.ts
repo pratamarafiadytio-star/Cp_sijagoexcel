@@ -137,6 +137,40 @@ app.get('/api/admin/site', requireAdmin, async (_req, res) => {
   }
 });
 
+// Track unique IP visitor web views, template views, and template clicks
+app.post('/api/analytics/track', async (req, res) => {
+  try {
+    const eventType = req.body?.eventType;
+    const productId = typeof req.body?.productId === 'string' ? req.body.productId.trim() : '';
+    if (eventType !== 'web_view' && eventType !== 'product_view' && eventType !== 'product_click') {
+      return res.status(400).json({ ok: false });
+    }
+    const cfIp = typeof req.headers['cf-connecting-ip'] === 'string' ? req.headers['cf-connecting-ip'] : '';
+    const fwdIp =
+      typeof req.headers['x-forwarded-for'] === 'string'
+        ? req.headers['x-forwarded-for'].split(',')[0]?.trim() || ''
+        : '';
+    const realIp = typeof req.headers['x-real-ip'] === 'string' ? req.headers['x-real-ip'] : '';
+    const rawIp = cfIp || fwdIp || realIp || req.ip || req.socket.remoteAddress || 'unknown';
+    const ipHash = crypto.createHash('sha256').update(rawIp).digest('hex');
+
+    await dbRepo.trackAnalytics(eventType, productId, ipHash);
+    return res.json({ ok: true });
+  } catch {
+    return res.json({ ok: false });
+  }
+});
+
+// Get unique IP analytics summary for Admin Dashboard
+app.get('/api/admin/analytics', requireAdmin, async (_req, res) => {
+  try {
+    const summary = await dbRepo.getAnalyticsSummary();
+    res.json(summary);
+  } catch (error) {
+    res.status(500).json({ error: 'Gagal memuat laporan statistik', detail: String(error) });
+  }
+});
+
 // Discover sheet tabs server-side for locked interactive switcher without leaking raw sheet URL
 app.get('/api/demo/:id/sheets', async (req, res) => {
   try {

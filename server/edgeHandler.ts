@@ -1,6 +1,7 @@
 import { createDefaultDatabase } from './defaults.js';
 import {
   createEdgeAdminToken,
+  sha256Hex,
   verifyEdgeAdminToken,
   verifyEdgePin,
 } from './edgeCrypto.js';
@@ -179,6 +180,27 @@ export async function handleEdgeApiRequest(request: Request, env: EdgeEnv): Prom
       return jsonResponse(payload, 200, cors);
     }
 
+    // 2b. Public unique-IP analytics tracking
+    if (pathname === '/api/analytics/track' && request.method === 'POST') {
+      const body = await readJsonBody<{ eventType?: unknown; productId?: unknown }>(request);
+      const eventType = body.eventType;
+      const productId = typeof body.productId === 'string' ? body.productId.trim() : '';
+      if (
+        eventType !== 'web_view' &&
+        eventType !== 'product_view' &&
+        eventType !== 'product_click'
+      ) {
+        return jsonResponse({ ok: false }, 400, cors);
+      }
+      const cfIp = request.headers.get('cf-connecting-ip') || '';
+      const fwdIp = (request.headers.get('x-forwarded-for') || '').split(',')[0]?.trim() || '';
+      const realIp = request.headers.get('x-real-ip') || '';
+      const rawIp = cfIp || fwdIp || realIp || request.headers.get('user-agent') || 'anonymous';
+      const ipHash = await sha256Hex(rawIp);
+      await repo.trackAnalytics(eventType, productId, ipHash);
+      return jsonResponse({ ok: true }, 200, cors);
+    }
+
     // 3. Protected demo sheet tabs discovery
     const sheetsMatch = pathname.match(/^\/api\/demo\/([^/]+)\/sheets$/);
     if (sheetsMatch && request.method === 'GET') {
@@ -247,6 +269,12 @@ export async function handleEdgeApiRequest(request: Request, env: EdgeEnv): Prom
     if (pathname === '/api/admin/site' && request.method === 'GET') {
       const payload = await repo.getAdminPayload();
       return jsonResponse(payload, 200, cors);
+    }
+
+    // 6b. Admin analytics summary (unique IP web views, template views & clicks)
+    if (pathname === '/api/admin/analytics' && request.method === 'GET') {
+      const summary = await repo.getAnalyticsSummary();
+      return jsonResponse(summary, 200, cors);
     }
 
     // 7. Update owner / PIN

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
   ArrowUpRight,
@@ -21,7 +21,11 @@ import { ScrollReveal } from '../components/ScrollReveal';
 import { DaySheetLogo } from '../components/DaySheetLogo';
 import { ExcelLoversLogo } from '../components/ExcelLoversLogo';
 import { InstagramIcon, TikTokIcon, WhatsAppIcon } from '../components/SocialIcons';
-import { normalizeExternalUrl, resolveWhatsAppUrl } from '../services/siteApi';
+import {
+  normalizeExternalUrl,
+  resolveWhatsAppUrl,
+  trackAnalyticsEvent,
+} from '../services/siteApi';
 import { resolveTheme } from '../utils/theme';
 
 interface HomePageProps {
@@ -37,6 +41,21 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
   const [sortBy, setSortBy] = useState<SortOption>('default');
   const [activeProduct, setActiveProduct] = useState<Product | null>(null);
   const [demoProduct, setDemoProduct] = useState<Product | null>(null);
+
+  useEffect(() => {
+    void trackAnalyticsEvent('web_view');
+  }, []);
+
+  const handleInspectProduct = (product: Product) => {
+    void trackAnalyticsEvent('product_view', product.id);
+    setActiveProduct(product);
+  };
+
+  const handleOpenDemo = (product: Product) => {
+    void trackAnalyticsEvent('product_view', product.id);
+    void trackAnalyticsEvent('product_click', product.id);
+    setDemoProduct(product);
+  };
 
   const theme = useMemo(() => resolveTheme(settings.theme), [settings.theme]);
 
@@ -449,8 +468,8 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
                         <ProductCard
                           product={product}
                           defaultLynkUrl={lynkHref}
-                          onInspect={setActiveProduct}
-                          onOpenDemo={setDemoProduct}
+                          onInspect={handleInspectProduct}
+                          onOpenDemo={handleOpenDemo}
                         />
                       </ScrollReveal>
                     ))}

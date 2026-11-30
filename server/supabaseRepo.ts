@@ -1,4 +1,6 @@
 import type {
+  AnalyticsEventType,
+  AnalyticsSummary,
   PainPoint,
   Product,
   ProductDraft,
@@ -633,5 +635,83 @@ export class SupabaseRestRepository {
     const fresh = this.fallbackFactory();
     await this.syncFromDatabase(fresh);
     return this.getAdminPayload();
+  }
+
+  async trackAnalytics(
+    eventType: AnalyticsEventType,
+    productId: string,
+    ipHash: string,
+  ): Promise<void> {
+    if (!ipHash) return;
+    if (eventType !== 'web_view' && !productId) return;
+    try {
+      await this.request('/analytics_uniques?on_conflict=event_type,product_id,ip_hash', {
+        method: 'POST',
+        headers: { Prefer: 'resolution=ignore-duplicates' },
+        body: JSON.stringify({
+          event_type: eventType,
+          product_id: eventType === 'web_view' ? '' : productId,
+          ip_hash: ipHash,
+        }),
+      });
+    } catch {
+      // ignore if analytics_uniques table has not been applied yet
+    }
+  }
+
+  async getAnalyticsSummary(): Promise<AnalyticsSummary> {
+    try {
+      const [events, productRows] = await Promise.all([
+        this.request<Array<{ event_type: string; product_id: string }>>(
+          '/analytics_uniques?select=event_type,product_id&limit=50000',
+        ),
+        this.request<Array<{ id: string }>>('/products?select=id&order=sort_order.asc,created_at.asc'),
+      ]);
+
+      let webViews = 0;
+      let totalProdViews = 0;
+      let totalProdClicks = 0;
+      const statsMap = new Map<string, { views: number; clicks: number }>();
+
+      for (const p of productRows || []) {
+        statsMap.set(String(p.id), { views: 0, clicks: 0 });
+      }
+
+      for (const ev of events || []) {
+        if (ev.event_type === 'web_view') {
+          webViews += 1;
+        } else if (ev.event_type === 'product_view') {
+          totalProdViews += 1;
+          const cur = statsMap.get(ev.product_id) ?? { views: 0, clicks: 0 };
+          cur.views += 1;
+          statsMap.set(ev.product_id, cur);
+        } else if (ev.event_type === 'product_click') {
+          totalProdClicks += 1;
+          const cur = statsMap.get(ev.product_id) ?? { views: 0, clicks: 0 };
+          cur.clicks += 1;
+          statsMap.set(ev.product_id, cur);
+        }
+      }
+
+      return {
+        totalUniqueWebViews: webViews,
+        totalUniqueProductViews: totalProdViews,
+        totalUniqueProductClicks: totalProdClicks,
+        products: Array.from(statsMap.entries()).map(([productId, val]) => ({
+          productId,
+          uniqueViews: val.views,
+          uniqueClicks: val.clicks,
+        })),
+        updatedAt: nowIso(),
+      };
+    } catch {
+      return {
+        totalUniqueWebViews: 0,
+        totalUniqueProductViews: 0,
+        totalUniqueProductClicks: 0,
+        products: [],
+        updatedAt: nowIso(),
+      };
+    }
   }
 }

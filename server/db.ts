@@ -2,6 +2,8 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import type {
+  AnalyticsEventType,
+  AnalyticsSummary,
   PainPoint,
   Product,
   ProductDraft,
@@ -16,6 +18,7 @@ import { createDefaultDatabase as buildDefaultDatabase } from './defaults.js';
 
 const DATA_DIR = path.resolve(process.cwd(), 'data');
 const DB_FILE = path.join(DATA_DIR, 'db.json');
+const ANALYTICS_FILE = path.join(DATA_DIR, 'analytics.json');
 
 function nowIso(): string {
   return new Date().toISOString();
@@ -429,6 +432,82 @@ class JsonDatabaseRepository {
   async readRaw(): Promise<SiteDatabase> {
     return this.ensureInitialized();
   }
+
+  private async readAnalyticsStore(): Promise<{
+    webViews: string[];
+    productViews: Record<string, string[]>;
+    productClicks: Record<string, string[]>;
+  }> {
+    try {
+      const raw = await fs.readFile(ANALYTICS_FILE, 'utf-8');
+      const parsed = JSON.parse(raw);
+      return {
+        webViews: Array.isArray(parsed.webViews) ? parsed.webViews : [],
+        productViews: parsed.productViews && typeof parsed.productViews === 'object' ? parsed.productViews : {},
+        productClicks: parsed.productClicks && typeof parsed.productClicks === 'object' ? parsed.productClicks : {},
+      };
+    } catch {
+      return { webViews: [], productViews: {}, productClicks: {} };
+    }
+  }
+
+  async trackAnalytics(
+    eventType: AnalyticsEventType,
+    productId: string,
+    ipHash: string,
+  ): Promise<void> {
+    if (!ipHash) return;
+    await fs.mkdir(DATA_DIR, { recursive: true });
+    const store = await this.readAnalyticsStore();
+    let changed = false;
+
+    if (eventType === 'web_view') {
+      if (!store.webViews.includes(ipHash)) {
+        store.webViews.push(ipHash);
+        changed = true;
+      }
+    } else if (eventType === 'product_view' && productId) {
+      const list = store.productViews[productId] || [];
+      if (!list.includes(ipHash)) {
+        store.productViews[productId] = [...list, ipHash];
+        changed = true;
+      }
+    } else if (eventType === 'product_click' && productId) {
+      const list = store.productClicks[productId] || [];
+      if (!list.includes(ipHash)) {
+        store.productClicks[productId] = [...list, ipHash];
+        changed = true;
+      }
+    }
+
+    if (changed) {
+      const tmp = `${ANALYTICS_FILE}.tmp`;
+      await fs.writeFile(tmp, JSON.stringify(store), 'utf-8');
+      await fs.rename(tmp, ANALYTICS_FILE);
+    }
+  }
+
+  async getAnalyticsSummary(): Promise<AnalyticsSummary> {
+    const [db, store] = await Promise.all([this.ensureInitialized(), this.readAnalyticsStore()]);
+    let totalProdViews = 0;
+    let totalProdClicks = 0;
+
+    const products = db.products.map((p) => {
+      const uniqueViews = (store.productViews[p.id] || []).length;
+      const uniqueClicks = (store.productClicks[p.id] || []).length;
+      totalProdViews += uniqueViews;
+      totalProdClicks += uniqueClicks;
+      return { productId: p.id, uniqueViews, uniqueClicks };
+    });
+
+    return {
+      totalUniqueWebViews: store.webViews.length,
+      totalUniqueProductViews: totalProdViews,
+      totalUniqueProductClicks: totalProdClicks,
+      products,
+      updatedAt: nowIso(),
+    };
+  }
 }
 
 export interface DatabaseStatusInfo {
@@ -578,6 +657,18 @@ class HybridDatabaseRepository {
 
   async resetToDefault(): Promise<PublicSitePayload> {
     return (await this.active()).resetToDefault();
+  }
+
+  async trackAnalytics(
+    eventType: AnalyticsEventType,
+    productId: string,
+    ipHash: string,
+  ): Promise<void> {
+    return (await this.active()).trackAnalytics(eventType, productId, ipHash);
+  }
+
+  async getAnalyticsSummary(): Promise<AnalyticsSummary> {
+    return (await this.active()).getAnalyticsSummary();
   }
 
   async syncLocalToSupabase(): Promise<{ ok: boolean; productsCount: number; painPointsCount: number }> {

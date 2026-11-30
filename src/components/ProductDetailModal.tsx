@@ -19,6 +19,7 @@ import {
   normalizeExternalUrl,
   publicAssetUrl,
   resolveProductCheckoutUrl,
+  trackAnalyticsEvent,
 } from '../services/siteApi';
 
 interface ProductDetailModalProps {
@@ -234,6 +235,9 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
               href={normalizeExternalUrl(product.lynkUrl, defaultLynkUrl)}
               target="_blank"
               rel="noopener noreferrer"
+              onClick={() => {
+                void trackAnalyticsEvent('product_click', product.id);
+              }}
               className="inline-flex items-center gap-1.5 rounded-full border t-border t-soft px-4 py-2.5 text-xs font-semibold t-primary-text transition-opacity hover:opacity-80"
             >
               <span>Lihat Produk</span>
@@ -247,6 +251,9 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
               )}
               target="_blank"
               rel="noopener noreferrer"
+              onClick={() => {
+                void trackAnalyticsEvent('product_click', product.id);
+              }}
               className="inline-flex items-center gap-2 rounded-full t-primary-bg px-5 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-md transition-opacity hover:opacity-90"
             >
               <ShoppingCart className="h-4 w-4" />

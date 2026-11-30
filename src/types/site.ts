@@ -128,3 +128,19 @@ export interface DemoSheetTab {
   gid: string;
   isDefault?: boolean;
 }
+
+export type AnalyticsEventType = 'web_view' | 'product_view' | 'product_click';
+
+export interface ProductAnalyticsItem {
+  productId: string;
+  uniqueViews: number;
+  uniqueClicks: number;
+}
+
+export interface AnalyticsSummary {
+  totalUniqueWebViews: number;
+  totalUniqueProductViews: number;
+  totalUniqueProductClicks: number;
+  products: ProductAnalyticsItem[];
+  updatedAt: string;
+}

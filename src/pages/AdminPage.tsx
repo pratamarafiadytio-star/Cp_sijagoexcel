@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import {
   AlertCircle,
   ArrowLeft,
+  BarChart3,
   CheckCircle2,
   ExternalLink,
   Eye,
@@ -23,6 +24,7 @@ import {
   type StorageMode,
   verifyOwnerPin,
 } from '../services/siteApi';
+import { DashboardTab } from '../components/admin/DashboardTab';
 import { ProductManager } from '../components/admin/ProductManager';
 import { PageContentEditor } from '../components/admin/PageContentEditor';
 import { DatabaseSettingsTab } from '../components/admin/DatabaseSettingsTab';
@@ -38,7 +40,7 @@ interface AdminPageProps {
   onNavigateHome: () => void;
 }
 
-type AdminTab = 'products' | 'content' | 'theme' | 'database';
+type AdminTab = 'dashboard' | 'products' | 'content' | 'theme' | 'database';
 
 export const AdminPage: React.FC<AdminPageProps> = ({
   data,
@@ -52,7 +54,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
   const [showPin, setShowPin] = useState(false);
   const [pinError, setPinError] = useState('');
   const [verifying, setVerifying] = useState(false);
-  const [activeTab, setActiveTab] = useState<AdminTab>('products');
+  const [activeTab, setActiveTab] = useState<AdminTab>('dashboard');
   const [sidebarOpen, setSidebarOpen] = useState<boolean>(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false);
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
@@ -96,40 +98,65 @@ export const AdminPage: React.FC<AdminPageProps> = ({
     setPinError('Sesi admin sudah berakhir. Masukkan PIN kembali untuk melanjutkan.');
   };
 
-  const navItems: Array<{
+  type NavItem = {
     id: AdminTab;
     label: string;
     desc: string;
     icon: React.ReactNode;
     badge?: number;
-  }> = [
+  };
+
+  // Ordered from highest operational priority to occasional setup & security
+  const navGroups: Array<{ title: string; items: NavItem[] }> = [
     {
-      id: 'products',
-      label: 'Kelola Produk',
-      desc: 'Produk, foto, Lynk.id & demo',
-      icon: <ShoppingBag className="h-4 w-4" />,
-      badge: data.products.length,
+      title: 'Utama & Laporan',
+      items: [
+        {
+          id: 'dashboard',
+          label: 'Dashboard',
+          desc: 'Views web & klik template',
+          icon: <BarChart3 className="h-4 w-4" />,
+        },
+        {
+          id: 'products',
+          label: 'Kelola Produk',
+          desc: 'Produk, foto, Lynk.id & demo',
+          icon: <ShoppingBag className="h-4 w-4" />,
+          badge: data.products.length,
+        },
+      ],
     },
     {
-      id: 'content',
-      label: 'Isi Halaman Publik',
-      desc: 'Teks, sosmed & video laptop',
-      icon: <FileText className="h-4 w-4" />,
+      title: 'Konten & Kontak',
+      items: [
+        {
+          id: 'content',
+          label: 'Isi Halaman Publik',
+          desc: 'Teks, WhatsApp & video laptop',
+          icon: <FileText className="h-4 w-4" />,
+        },
+      ],
     },
     {
-      id: 'theme',
-      label: 'Tampilan, Font & Warna',
-      desc: 'Gaya huruf, warna garis & tema',
-      icon: <Palette className="h-4 w-4" />,
-    },
-    {
-      id: 'database',
-      label: 'Akun & Password',
-      desc: 'Ubah nama & password masuk',
-      icon: <KeyRound className="h-4 w-4" />,
+      title: 'Pengaturan & Keamanan',
+      items: [
+        {
+          id: 'theme',
+          label: 'Tampilan, Font & Warna',
+          desc: 'Gaya huruf, warna garis & tema',
+          icon: <Palette className="h-4 w-4" />,
+        },
+        {
+          id: 'database',
+          label: 'Akun & Password',
+          desc: 'Ubah nama & password masuk',
+          icon: <KeyRound className="h-4 w-4" />,
+        },
+      ],
     },
   ];
 
+  const navItems = navGroups.flatMap((group) => group.items);
   const activeNav = navItems.find((item) => item.id === activeTab) || navItems[0];
 
   const handleSelectTab = (tab: AdminTab) => {
@@ -259,57 +286,64 @@ export const AdminPage: React.FC<AdminPageProps> = ({
           </button>
         </div>
 
-        {/* Navigation Items in Left Sidebar */}
-        <div className="flex-1 overflow-y-auto px-3.5 py-5">
-          <p className="px-3 text-[10px] font-bold uppercase tracking-wider text-[#99325A]/65">
-            Menu Pengelolaan
-          </p>
-          <nav className="mt-2.5 space-y-1.5">
-            {navItems.map((item) => {
-              const active = activeTab === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => handleSelectTab(item.id)}
-                  className={`flex w-full items-center justify-between gap-2.5 rounded-2xl border px-3.5 py-3 text-left transition-all ${
-                    active
-                      ? 'border-[#F4CADA] bg-gradient-to-r from-[#FFF0F5] via-[#FFF6F9] to-[#F0FDFA] text-[#99325A] shadow-2xs'
-                      : 'border-transparent text-[#3E2333]/75 hover:border-[#F4CADA]/60 hover:bg-[#FFFAF9] hover:text-[#3E2333]'
-                  }`}
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <span
-                      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl transition-colors ${
+        {/* Navigation Items in Left Sidebar (Ordered by priority with section sub-headings) */}
+        <div className="flex-1 overflow-y-auto px-3.5 py-5 space-y-5">
+          {navGroups.map((group, groupIndex) => (
+            <div
+              key={group.title}
+              className={groupIndex > 0 ? 'border-t border-[#F4CADA]/60 pt-4' : undefined}
+            >
+              <p className="px-3 text-[10px] font-bold uppercase tracking-wider text-[#99325A]/65">
+                {group.title}
+              </p>
+              <nav className="mt-2 space-y-1.5">
+                {group.items.map((item) => {
+                  const active = activeTab === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => handleSelectTab(item.id)}
+                      className={`flex w-full items-center justify-between gap-2.5 rounded-2xl border px-3.5 py-3 text-left transition-all ${
                         active
-                          ? 'bg-white text-[#BC3469] shadow-2xs border border-[#F4CADA]/70'
-                          : 'bg-[#FFF5F8] text-[#99325A]/70'
+                          ? 'border-[#F4CADA] bg-gradient-to-r from-[#FFF0F5] via-[#FFF6F9] to-[#F0FDFA] text-[#99325A] shadow-2xs'
+                          : 'border-transparent text-[#3E2333]/75 hover:border-[#F4CADA]/60 hover:bg-[#FFFAF9] hover:text-[#3E2333]'
                       }`}
                     >
-                      {item.icon}
-                    </span>
-                    <div className="min-w-0">
-                      <span className="block truncate text-xs font-bold">{item.label}</span>
-                      <span className="block truncate text-[10px] text-[#3E2333]/55">
-                        {item.desc}
-                      </span>
-                    </div>
-                  </div>
-                  {item.badge !== undefined ? (
-                    <span
-                      className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                        active
-                          ? 'bg-[#99325A] text-white'
-                          : 'bg-[#FFF0F5] text-[#99325A]'
-                      }`}
-                    >
-                      {item.badge}
-                    </span>
-                  ) : null}
-                </button>
-              );
-            })}
-          </nav>
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span
+                          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl transition-colors ${
+                            active
+                              ? 'bg-white text-[#BC3469] shadow-2xs border border-[#F4CADA]/70'
+                              : 'bg-[#FFF5F8] text-[#99325A]/70'
+                          }`}
+                        >
+                          {item.icon}
+                        </span>
+                        <div className="min-w-0">
+                          <span className="block truncate text-xs font-bold">{item.label}</span>
+                          <span className="block truncate text-[10px] text-[#3E2333]/55">
+                            {item.desc}
+                          </span>
+                        </div>
+                      </div>
+                      {item.badge !== undefined ? (
+                        <span
+                          className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                            active
+                              ? 'bg-[#99325A] text-white'
+                              : 'bg-[#FFF0F5] text-[#99325A]'
+                          }`}
+                        >
+                          {item.badge}
+                        </span>
+                      ) : null}
+                    </button>
+                  );
+                })}
+              </nav>
+            </div>
+          ))}
         </div>
 
         {/* Always-visible Sticky Sidebar Footer (Owner + View Site + Logout) */}
@@ -422,6 +456,15 @@ export const AdminPage: React.FC<AdminPageProps> = ({
 
         {/* Main Workspace Container */}
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6">
+          {activeTab === 'dashboard' ? (
+            <DashboardTab
+              products={data.products}
+              onNavigateTab={(tab) => handleSelectTab(tab)}
+              onNotify={showToast}
+              onAuthExpired={handleAuthExpired}
+            />
+          ) : null}
+
           {activeTab === 'products' ? (
             <ProductManager
               products={data.products}
