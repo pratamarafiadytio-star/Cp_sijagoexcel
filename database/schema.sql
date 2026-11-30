@@ -132,8 +132,408 @@ create policy "Public can read visible pain points"
   to anon, authenticated
   using (is_visible = true);
 
--- Cabut akses langsung tabel admin_config & kolom demo_url dari client anon
+-- Cabut akses langsung tabel sensitif dari client anon
 revoke all on public.admin_config from anon, authenticated;
+
+-- Tabel sesi admin untuk mode serverless (GitHub Pages -> Supabase RPC)
+create table if not exists public.admin_sessions (
+  token text primary key,
+  expires_at timestamptz not null,
+  created_at timestamptz not null default now()
+);
+alter table public.admin_sessions enable row level security;
+revoke all on public.admin_sessions from anon, authenticated;
+
+-- Helper internal: cocokkan PIN (mendukung plain default atau hash sha256:<hex>)
+create or replace function public._check_pin_match(p_candidate text, p_stored text)
+returns boolean
+language sql
+immutable
+as $$
+  select case
+    when coalesce(trim(p_candidate), '') = '' or coalesce(trim(p_stored), '') = '' then false
+    when p_stored like 'sha256:%' then
+      ('sha256:' || encode(sha256(convert_to(trim(p_candidate), 'UTF8')), 'hex')) = trim(p_stored)
+    else trim(p_candidate) = trim(p_stored)
+  end;
+$$;
+
+-- Helper internal: validasi token sesi admin
+create or replace function public._assert_admin_token(p_token text)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  delete from public.admin_sessions where expires_at <= now();
+  if coalesce(trim(p_token), '') = '' or not exists (
+    select 1 from public.admin_sessions where token = trim(p_token) and expires_at > now()
+  ) then
+    raise exception 'UNAUTHORIZED: Sesi admin tidak valid atau sudah berakhir.';
+  end if;
+end;
+$$;
+
+-- RPC Publik: ambil pengaturan, kendala, & produk aman TANPA demo_url
+create or replace function public.get_public_site()
+returns jsonb
+language sql
+security definer
+set search_path = public
+as $$
+  select jsonb_build_object(
+    'version', 1,
+    'ownerName', coalesce((select owner_name from public.admin_config where id = 1), 'Firda'),
+    'settings', (select row_to_json(s)::jsonb from public.site_settings s where id = 1),
+    'painPoints', coalesce(
+      (select jsonb_agg(row_to_json(pp)::jsonb order by pp.sort_order asc) from public.pain_points pp),
+      '[]'::jsonb
+    ),
+    'products', coalesce(
+      (
+        select jsonb_agg(
+          (row_to_json(p)::jsonb - 'demo_url') || jsonb_build_object('has_demo', coalesce(trim(p.demo_url), '') <> '')
+          order by p.sort_order asc, p.created_at asc
+        )
+        from public.products p
+      ),
+      '[]'::jsonb
+    )
+  );
+$$;
+
+-- RPC Publik: hasilkan embed demo minimal saat user klik Demo (tidak membocorkan url mentah di etalase)
+create or replace function public.get_demo_embed_url(p_product_id text)
+returns text
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_raw text;
+  v_sheet_id text;
+  v_gid text;
+begin
+  select demo_url into v_raw
+  from public.products
+  where id = p_product_id and is_visible = true
+  limit 1;
+
+  if coalesce(trim(v_raw), '') = '' then
+    return '';
+  end if;
+
+  if v_raw ~* 'docs\.google\.com/spreadsheets/d/([a-zA-Z0-9_-]+)' then
+    v_sheet_id := (regexp_match(v_raw, 'spreadsheets/d/([a-zA-Z0-9_-]+)'))[1];
+    v_gid := (regexp_match(v_raw, 'gid=(-?\d+)'))[1];
+    return 'https://docs.google.com/spreadsheets/d/' || v_sheet_id ||
+      '/edit?rm=minimal&ui=2&chrome=false&widget=false&headers=false' ||
+      case when v_gid is not null then '&gid=' || v_gid || '#gid=' || v_gid else '' end;
+  end if;
+
+  return trim(v_raw);
+end;
+$$;
+
+-- RPC Login Admin: verifikasi PIN di server PostgreSQL & terbitkan token sesi
+create or replace function public.verify_owner_pin(p_pin text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_owner text;
+  v_stored text;
+  v_token text;
+begin
+  select owner_name, pin_hash into v_owner, v_stored
+  from public.admin_config
+  where id = 1
+  limit 1;
+
+  v_owner := coalesce(v_owner, 'Firda');
+  v_stored := coalesce(v_stored, '2026');
+
+  if not public._check_pin_match(p_pin, v_stored) then
+    return jsonb_build_object('ok', false, 'ownerName', v_owner);
+  end if;
+
+  v_token := encode(sha256(convert_to(random()::text || clock_timestamp()::text || coalesce(p_pin, ''), 'UTF8')), 'hex');
+  insert into public.admin_sessions (token, expires_at)
+  values (v_token, now() + interval '7 days');
+
+  return jsonb_build_object('ok', true, 'ownerName', v_owner, 'token', v_token);
+end;
+$$;
+
+-- RPC Admin: ambil payload lengkap termasuk demo_url
+create or replace function public.get_admin_site(p_token text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  perform public._assert_admin_token(p_token);
+  return jsonb_build_object(
+    'version', 1,
+    'ownerName', coalesce((select owner_name from public.admin_config where id = 1), 'Firda'),
+    'settings', (select row_to_json(s)::jsonb from public.site_settings s where id = 1),
+    'painPoints', coalesce(
+      (select jsonb_agg(row_to_json(pp)::jsonb order by pp.sort_order asc) from public.pain_points pp),
+      '[]'::jsonb
+    ),
+    'products', coalesce(
+      (
+        select jsonb_agg(
+          row_to_json(p)::jsonb || jsonb_build_object('has_demo', coalesce(trim(p.demo_url), '') <> '')
+          order by p.sort_order asc, p.created_at asc
+        )
+        from public.products p
+      ),
+      '[]'::jsonb
+    )
+  );
+end;
+$$;
+
+-- RPC Admin: simpan pengaturan situs & tema
+create or replace function public.admin_save_settings(p_token text, p_settings jsonb)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_row public.site_settings;
+begin
+  perform public._assert_admin_token(p_token);
+
+  update public.site_settings set
+    brand_name = coalesce(p_settings->>'brandName', brand_name),
+    hero_badge = coalesce(p_settings->>'heroBadge', hero_badge),
+    hero_title_prefix = coalesce(p_settings->>'heroTitlePrefix', hero_title_prefix),
+    hero_title_italic = coalesce(p_settings->>'heroTitleItalic', hero_title_italic),
+    hero_description = coalesce(p_settings->>'heroDescription', hero_description),
+    hero_primary_cta = coalesce(p_settings->>'heroPrimaryCta', hero_primary_cta),
+    hero_secondary_cta = coalesce(p_settings->>'heroSecondaryCta', hero_secondary_cta),
+    hero_metric_label = coalesce(p_settings->>'heroMetricLabel', hero_metric_label),
+    hero_metric_value = coalesce(p_settings->>'heroMetricValue', hero_metric_value),
+    hero_metric_growth = coalesce(p_settings->>'heroMetricGrowth', hero_metric_growth),
+    hero_video_url = coalesce(p_settings->>'heroVideoUrl', hero_video_url),
+    about_eyebrow = coalesce(p_settings->>'aboutEyebrow', about_eyebrow),
+    about_title = coalesce(p_settings->>'aboutTitle', about_title),
+    about_description = coalesce(p_settings->>'aboutDescription', about_description),
+    about_cta_text = coalesce(p_settings->>'aboutCtaText', about_cta_text),
+    showcase_eyebrow = coalesce(p_settings->>'showcaseEyebrow', showcase_eyebrow),
+    showcase_title = coalesce(p_settings->>'showcaseTitle', showcase_title),
+    showcase_description = coalesce(p_settings->>'showcaseDescription', showcase_description),
+    empty_state_title = coalesce(p_settings->>'emptyStateTitle', empty_state_title),
+    empty_state_description = coalesce(p_settings->>'emptyStateDescription', empty_state_description),
+    empty_state_cta = coalesce(p_settings->>'emptyStateCta', empty_state_cta),
+    tiktok_handle = coalesce(p_settings->>'tiktokHandle', tiktok_handle),
+    tiktok_url = coalesce(p_settings->>'tiktokUrl', tiktok_url),
+    whatsapp_label = coalesce(p_settings->>'whatsappLabel', whatsapp_label),
+    whatsapp_url = coalesce(p_settings->>'whatsappUrl', whatsapp_url),
+    instagram_handle = coalesce(p_settings->>'instagramHandle', instagram_handle),
+    instagram_url = coalesce(p_settings->>'instagramUrl', instagram_url),
+    lynk_username = coalesce(p_settings->>'lynkUsername', lynk_username),
+    lynk_url = coalesce(p_settings->>'lynkUrl', lynk_url),
+    footer_note = coalesce(p_settings->>'footerNote', footer_note),
+    projects_count_label = coalesce(p_settings->>'projectsCountLabel', projects_count_label),
+    service_spreadsheet_title = coalesce(p_settings->>'serviceSpreadsheetTitle', service_spreadsheet_title),
+    service_spreadsheet_desc = coalesce(p_settings->>'serviceSpreadsheetDesc', service_spreadsheet_desc),
+    service_website_title = coalesce(p_settings->>'serviceWebsiteTitle', service_website_title),
+    service_website_desc = coalesce(p_settings->>'serviceWebsiteDesc', service_website_desc),
+    theme = case when p_settings ? 'theme' then p_settings->'theme' else theme end,
+    updated_at = now()
+  where id = 1
+  returning * into v_row;
+
+  return row_to_json(v_row)::jsonb;
+end;
+$$;
+
+-- RPC Admin: simpan daftar kendala / pain points
+create or replace function public.admin_save_pain_points(p_token text, p_pain_points jsonb)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_item jsonb;
+  v_idx integer := 0;
+begin
+  perform public._assert_admin_token(p_token);
+  delete from public.pain_points;
+
+  for v_item in select * from jsonb_array_elements(coalesce(p_pain_points, '[]'::jsonb))
+  loop
+    v_idx := v_idx + 1;
+    insert into public.pain_points (id, title, description, is_visible, sort_order)
+    values (
+      coalesce(nullif(v_item->>'id', ''), 'pp-' || substr(md5(random()::text || v_idx::text), 1, 8)),
+      coalesce(v_item->>'title', ''),
+      coalesce(v_item->>'description', ''),
+      coalesce((v_item->>'isVisible')::boolean, true),
+      v_idx
+    );
+  end loop;
+
+  return coalesce(
+    (select jsonb_agg(row_to_json(pp)::jsonb order by pp.sort_order asc) from public.pain_points pp),
+    '[]'::jsonb
+  );
+end;
+$$;
+
+-- RPC Admin: tambah atau ubah produk
+create or replace function public.admin_upsert_product(p_token text, p_product jsonb)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_id text;
+  v_next_order integer;
+  v_row public.products;
+begin
+  perform public._assert_admin_token(p_token);
+  v_id := nullif(trim(coalesce(p_product->>'id', '')), '');
+
+  if v_id is not null and exists (select 1 from public.products where id = v_id) then
+    update public.products set
+      name = coalesce(p_product->>'name', name),
+      description = coalesce(p_product->>'description', description),
+      price = case when p_product ? 'price' then nullif(p_product->>'price', '')::integer else price end,
+      lynk_url = coalesce(p_product->>'lynkUrl', lynk_url),
+      checkout_url = coalesce(p_product->>'checkoutUrl', checkout_url),
+      demo_url = coalesce(p_product->>'demoUrl', demo_url),
+      category = coalesce(p_product->>'category', category),
+      badge = coalesce(p_product->>'badge', badge),
+      file_format = coalesce(p_product->>'fileFormat', file_format),
+      thumbnail_url = coalesce(p_product->>'thumbnailUrl', thumbnail_url),
+      gallery_urls = case when p_product ? 'galleryUrls' then coalesce(p_product->'galleryUrls', '[]'::jsonb) else gallery_urls end,
+      is_visible = case when p_product ? 'isVisible' then (p_product->>'isVisible')::boolean else is_visible end,
+      updated_at = now()
+    where id = v_id
+    returning * into v_row;
+  else
+    select coalesce(max(sort_order), 0) + 1 into v_next_order from public.products;
+    v_id := coalesce(v_id, 'prod-' || substr(md5(random()::text || clock_timestamp()::text), 1, 8));
+    insert into public.products (
+      id, name, description, price, lynk_url, checkout_url, demo_url,
+      category, badge, file_format, thumbnail_url, gallery_urls, is_visible, sort_order
+    ) values (
+      v_id,
+      coalesce(p_product->>'name', 'Produk Baru'),
+      coalesce(p_product->>'description', ''),
+      nullif(p_product->>'price', '')::integer,
+      coalesce(p_product->>'lynkUrl', 'https://lynk.id/firdasf01'),
+      coalesce(p_product->>'checkoutUrl', coalesce(p_product->>'lynkUrl', 'https://lynk.id/firdasf01')),
+      coalesce(p_product->>'demoUrl', ''),
+      coalesce(p_product->>'category', 'Umum'),
+      coalesce(p_product->>'badge', ''),
+      coalesce(p_product->>'fileFormat', 'Excel (.xlsx)'),
+      coalesce(p_product->>'thumbnailUrl', ''),
+      coalesce(p_product->'galleryUrls', '[]'::jsonb),
+      coalesce((p_product->>'isVisible')::boolean, true),
+      v_next_order
+    )
+    returning * into v_row;
+  end if;
+
+  return row_to_json(v_row)::jsonb || jsonb_build_object('has_demo', coalesce(trim(v_row.demo_url), '') <> '');
+end;
+$$;
+
+-- RPC Admin: hapus produk
+create or replace function public.admin_delete_product(p_token text, p_id text)
+returns boolean
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  perform public._assert_admin_token(p_token);
+  delete from public.products where id = p_id;
+  return found;
+end;
+$$;
+
+-- RPC Admin: urutkan ulang produk
+create or replace function public.admin_reorder_products(p_token text, p_ordered_ids jsonb)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_id text;
+  v_idx integer := 0;
+begin
+  perform public._assert_admin_token(p_token);
+  for v_id in select jsonb_array_elements_text(coalesce(p_ordered_ids, '[]'::jsonb))
+  loop
+    v_idx := v_idx + 1;
+    update public.products set sort_order = v_idx where id = v_id;
+  end loop;
+
+  return coalesce(
+    (
+      select jsonb_agg(
+        row_to_json(p)::jsonb || jsonb_build_object('has_demo', coalesce(trim(p.demo_url), '') <> '')
+        order by p.sort_order asc, p.created_at asc
+      )
+      from public.products p
+    ),
+    '[]'::jsonb
+  );
+end;
+$$;
+
+-- RPC Admin: ubah nama pemilik & PIN (disimpan sebagai hash sha256)
+create or replace function public.admin_update_config(p_token text, p_owner_name text, p_new_pin text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_owner text;
+begin
+  perform public._assert_admin_token(p_token);
+
+  update public.admin_config set
+    owner_name = coalesce(nullif(trim(p_owner_name), ''), owner_name),
+    pin_hash = case
+      when coalesce(trim(p_new_pin), '') <> '' then
+        'sha256:' || encode(sha256(convert_to(trim(p_new_pin), 'UTF8')), 'hex')
+      else pin_hash
+    end,
+    updated_at = now()
+  where id = 1
+  returning owner_name into v_owner;
+
+  return jsonb_build_object('ownerName', coalesce(v_owner, 'Firda'));
+end;
+$$;
+
+-- Izinkan client anonim memanggil RPC (keamanan mutlak diverifikasi di dalam fungsi)
+grant execute on function public.get_public_site() to anon, authenticated;
+grant execute on function public.get_demo_embed_url(text) to anon, authenticated;
+grant execute on function public.verify_owner_pin(text) to anon, authenticated;
+grant execute on function public.get_admin_site(text) to anon, authenticated;
+grant execute on function public.admin_save_settings(text, jsonb) to anon, authenticated;
+grant execute on function public.admin_save_pain_points(text, jsonb) to anon, authenticated;
+grant execute on function public.admin_upsert_product(text, jsonb) to anon, authenticated;
+grant execute on function public.admin_delete_product(text, text) to anon, authenticated;
+grant execute on function public.admin_reorder_products(text, jsonb) to anon, authenticated;
+grant execute on function public.admin_update_config(text, text, text) to anon, authenticated;
 
 -- Seed Data Awal
 insert into public.site_settings (id) values (1) on conflict (id) do nothing;

@@ -20,6 +20,7 @@ import {
   formatRupiah,
   normalizeExternalUrl,
   publicAssetUrl,
+  resolveDemoEmbedUrl,
   resolveProductCheckoutUrl,
 } from '../services/siteApi';
 
@@ -37,6 +38,7 @@ export const DemoModal: React.FC<DemoModalProps> = ({ product, defaultLynkUrl, o
   const [sheets, setSheets] = useState<DemoSheetTab[]>([]);
   const [activeTabGid, setActiveTabGid] = useState<string>('');
   const [iframeGid, setIframeGid] = useState<string>('');
+  const [embedSrc, setEmbedSrc] = useState<string>('');
   const [switchingTab, setSwitchingTab] = useState(false);
   const [lockNotice, setLockNotice] = useState(false);
 
@@ -48,11 +50,16 @@ export const DemoModal: React.FC<DemoModalProps> = ({ product, defaultLynkUrl, o
     setSheets([]);
     setActiveTabGid('');
     setIframeGid('');
+    setEmbedSrc('');
     setSwitchingTab(false);
     setLockNotice(false);
 
     if (!product) return;
     let cancelled = false;
+
+    void resolveDemoEmbedUrl(product.id).then((url) => {
+      if (!cancelled) setEmbedSrc(url);
+    });
 
     void fetchDemoSheets(product.id).then((list) => {
       if (cancelled || list.length === 0) return;
@@ -70,6 +77,17 @@ export const DemoModal: React.FC<DemoModalProps> = ({ product, defaultLynkUrl, o
       window.clearTimeout(timer);
     };
   }, [product?.id]);
+
+  useEffect(() => {
+    if (!product || !iframeGid) return;
+    let cancelled = false;
+    void resolveDemoEmbedUrl(product.id, iframeGid).then((url) => {
+      if (!cancelled && url) setEmbedSrc(url);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [product?.id, iframeGid]);
 
   useEffect(() => {
     if (!lockNotice) return;
@@ -104,11 +122,10 @@ export const DemoModal: React.FC<DemoModalProps> = ({ product, defaultLynkUrl, o
       onContextMenu={(e) => e.preventDefault()}
     >
       <div
-        className={`flex flex-col overflow-hidden border t-border bg-white shadow-2xl transition-all duration-300 ${
-          isFullscreen
+        className={`flex flex-col overflow-hidden border t-border bg-white shadow-2xl transition-all duration-300 ${isFullscreen
             ? 'h-[97vh] w-[98vw] rounded-2xl'
             : 'h-[90vh] w-full max-w-6xl rounded-3xl'
-        }`}
+          }`}
         onClick={(e) => e.stopPropagation()}
         onContextMenu={(e) => e.preventDefault()}
       >
@@ -147,11 +164,10 @@ export const DemoModal: React.FC<DemoModalProps> = ({ product, defaultLynkUrl, o
             <button
               type="button"
               onClick={() => setShowTips((s) => !s)}
-              className={`hidden md:inline-flex items-center gap-1 rounded-full border px-3 py-1.5 text-[11px] font-semibold transition-colors ${
-                showTips
+              className={`hidden md:inline-flex items-center gap-1 rounded-full border px-3 py-1.5 text-[11px] font-semibold transition-colors ${showTips
                   ? 'border-[#99E2D8] bg-[#F0FDFA] text-[#0E8A7C]'
                   : 't-border bg-white t-text hover:opacity-80'
-              }`}
+                }`}
               title="Tampilkan / sembunyikan panduan singkat"
             >
               <HelpCircle className="h-3.5 w-3.5" />
@@ -241,9 +257,8 @@ export const DemoModal: React.FC<DemoModalProps> = ({ product, defaultLynkUrl, o
         <div className="relative flex-1 bg-[#F8FAFC] overflow-hidden">
           {/* Branded Experience Splash Overlay while sheet boots */}
           <div
-            className={`absolute inset-0 z-30 flex items-center justify-center bg-gradient-to-br from-[#FFFAF9] via-white to-[#EEFBF8] p-6 transition-all duration-500 ${
-              showSheet ? 'pointer-events-none opacity-0 scale-105' : 'opacity-100 scale-100'
-            }`}
+            className={`absolute inset-0 z-30 flex items-center justify-center bg-gradient-to-br from-[#FFFAF9] via-white to-[#EEFBF8] p-6 transition-all duration-500 ${showSheet ? 'pointer-events-none opacity-0 scale-105' : 'opacity-100 scale-100'
+              }`}
           >
             <div className="w-full max-w-md rounded-3xl border t-border bg-white p-7 text-center shadow-xl">
               <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-[#99E2D8] bg-[#E6F7F5] text-[#0E8A7C]">
@@ -283,21 +298,19 @@ export const DemoModal: React.FC<DemoModalProps> = ({ product, defaultLynkUrl, o
           ) : null}
 
           {/* Embedded Spreadsheet Frame */}
-          <iframe
-            src={
-              iframeGid
-                ? `/api/demo/${encodeURIComponent(product.id)}?gid=${encodeURIComponent(iframeGid)}`
-                : `/api/demo/${encodeURIComponent(product.id)}`
-            }
-            title={`Demo Interaktif ${product.name}`}
-            referrerPolicy="no-referrer"
-            onLoad={() => {
-              setIframeLoaded(true);
-              setSwitchingTab(false);
-            }}
-            className="h-full w-full border-0 bg-white"
-            allow="clipboard-read; clipboard-write"
-          />
+          {embedSrc ? (
+            <iframe
+              src={embedSrc}
+              title={`Demo Interaktif ${product.name}`}
+              referrerPolicy="no-referrer"
+              onLoad={() => {
+                setIframeLoaded(true);
+                setSwitchingTab(false);
+              }}
+              className="h-full w-full border-0 bg-white"
+              allow="clipboard-read; clipboard-write"
+            />
+          ) : null}
 
           {/* Bottom Locked Sheet Bar */}
           {sheets.length > 0 ? (
@@ -340,11 +353,10 @@ export const DemoModal: React.FC<DemoModalProps> = ({ product, defaultLynkUrl, o
                         setLockNotice(true);
                       }}
                       title={`Buka sheet "${tab.name}" (nama tab dikunci)`}
-                      className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-all ${
-                        isActive
+                      className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-all ${isActive
                           ? 'border-[#0E8A7C]/35 bg-white text-[#0E8A7C] shadow-2xs'
                           : 'border-transparent bg-slate-200/60 text-slate-600 hover:bg-slate-200 hover:text-slate-900'
-                      }`}
+                        }`}
                     >
                       <Lock className={`h-3 w-3 shrink-0 ${isActive ? 'text-[#0E8A7C]' : 'text-slate-400'}`} />
                       <span>{tab.name}</span>

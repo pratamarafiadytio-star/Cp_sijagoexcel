@@ -7,6 +7,15 @@ import type {
   PublicSitePayload,
   SiteSettings,
 } from '../types/site';
+import {
+  isSupabaseClientConfigured,
+  mapPainPointRow,
+  mapProductRow,
+  mapRpcPayload,
+  mapSettingsRow,
+  supabaseRpc,
+  SupabaseUnauthorizedError,
+} from './supabaseClient';
 
 const LOCAL_CACHE_KEY = 'si_jago_excel_site_cache_v1';
 const ADMIN_TOKEN_KEY = 'si_jago_excel_admin_token_v1';
@@ -370,12 +379,39 @@ async function apiFetch<T>(url: string, init?: RequestInit): Promise<T> {
   return (await res.json()) as T;
 }
 
+async function callSupabaseAdmin<T>(fnName: string, params: Record<string, unknown>): Promise<T> {
+  try {
+    return await supabaseRpc<T>(fnName, { p_token: getStoredAdminToken(), ...params });
+  } catch (err) {
+    if (err instanceof SupabaseUnauthorizedError) {
+      setStoredAdminToken(null);
+      throw new UnauthorizedError(err.message);
+    }
+    throw err;
+  }
+}
+
 export async function fetchSiteData(): Promise<{ data: PublicSitePayload; mode: StorageMode }> {
   try {
     const data = await apiFetch<PublicSitePayload>('/api/site');
     saveCache(data);
     return { data, mode: 'api' };
   } catch {
+    if (isSupabaseClientConfigured()) {
+      try {
+        const raw = await supabaseRpc<{
+          ownerName?: string;
+          settings?: Record<string, unknown> | null;
+          painPoints?: Record<string, unknown>[];
+          products?: Record<string, unknown>[];
+        }>('get_public_site');
+        const mapped = mapRpcPayload(raw, FALLBACK_PAYLOAD);
+        saveCache(mapped);
+        return { data: mapped, mode: 'api' };
+      } catch {
+        // fallback cleanly to localStorage cache if Supabase schema.sql isn't run yet
+      }
+    }
     const cached = loadCache() ?? FALLBACK_PAYLOAD;
     return { data: cached, mode: 'offline-cache' };
   }
@@ -385,7 +421,22 @@ export async function fetchAdminSiteData(): Promise<{ data: PublicSitePayload; m
   try {
     const data = await apiFetch<PublicSitePayload>('/api/admin/site');
     return { data, mode: 'api' };
-  } catch {
+  } catch (err) {
+    if (err instanceof ApiUnavailableError && isSupabaseClientConfigured() && getStoredAdminToken()) {
+      try {
+        const raw = await callSupabaseAdmin<{
+          ownerName?: string;
+          settings?: Record<string, unknown> | null;
+          painPoints?: Record<string, unknown>[];
+          products?: Record<string, unknown>[];
+        }>('get_admin_site', {});
+        return { data: mapRpcPayload(raw, FALLBACK_PAYLOAD), mode: 'api' };
+      } catch (rpcErr) {
+        if (rpcErr instanceof UnauthorizedError) {
+          throw rpcErr;
+        }
+      }
+    }
     return fetchSiteData();
   }
 }
@@ -404,7 +455,7 @@ export async function verifyOwnerPin(
     });
     const contentType = res.headers.get('content-type') || '';
 
-    // Live backend response (200 / 401 / 429 / JSON error) is always authoritative
+    // Live Express backend response (200 / 401 / 429) is always authoritative
     if (res.ok && contentType.includes('application/json')) {
       const data = (await res.json()) as { ok: boolean; ownerName: string; token?: string };
       if (data.ok && data.token) {
@@ -417,10 +468,25 @@ export async function verifyOwnerPin(
       return { ok: false, ownerName: getOfflineDb().ownerName || 'Firda' };
     }
   } catch {
-    // No backend server reachable (e.g. GitHub Pages static mode) -> verify via local SHA-256 hash below
+    // No Express server reachable -> try Supabase RPC next
   }
 
-  // Static hosting / offline fallback verification using SHA-256 (never rejects real backend 401)
+  // Serverless GitHub Pages -> verify directly inside Supabase PostgreSQL RPC
+  if (isSupabaseClientConfigured()) {
+    try {
+      const rpcRes = await supabaseRpc<{ ok: boolean; ownerName: string; token?: string }>(
+        'verify_owner_pin',
+        { p_pin: cleanPin },
+      );
+      if (rpcRes.ok && rpcRes.token) {
+        setStoredAdminToken(rpcRes.token);
+      }
+      return rpcRes;
+    } catch {
+      // Fallback to static SHA-256 only if verify_owner_pin RPC isn't installed in Supabase yet
+    }
+  }
+
   try {
     const expectedHash = localStorage.getItem(OFFLINE_PIN_HASH_KEY) || DEFAULT_OFFLINE_PIN_HASH;
     const enteredHash = await hashPinSha256(cleanPin);
@@ -430,7 +496,7 @@ export async function verifyOwnerPin(
       return { ok: true, ownerName: getOfflineDb().ownerName || 'Firda', token };
     }
   } catch {
-    // ignore WebCrypto fallback issues
+    // ignore
   }
 
   return { ok: false, ownerName: getOfflineDb().ownerName || 'Firda' };
@@ -451,6 +517,13 @@ export async function updateAdminConfig(input: {
     return { ownerName: data.ownerName };
   } catch (err) {
     if (!(err instanceof ApiUnavailableError)) throw err;
+    if (isSupabaseClientConfigured()) {
+      const res = await callSupabaseAdmin<{ ownerName: string }>('admin_update_config', {
+        p_owner_name: input.ownerName ?? '',
+        p_new_pin: input.newPin ?? '',
+      });
+      return res;
+    }
     const current = getOfflineDb();
     const nextOwner = input.ownerName?.trim() || current.ownerName;
     if (input.newPin?.trim()) {
@@ -473,6 +546,15 @@ export async function updateSiteSettings(patch: Partial<SiteSettings>): Promise<
     return updated;
   } catch (err) {
     if (!(err instanceof ApiUnavailableError)) throw err;
+    if (isSupabaseClientConfigured()) {
+      const row = await callSupabaseAdmin<Record<string, unknown>>('admin_save_settings', {
+        p_settings: patch,
+      });
+      const updated = mapSettingsRow(row, getOfflineDb().settings);
+      const cached = loadCache();
+      if (cached) saveCache({ ...cached, settings: updated });
+      return updated;
+    }
     const current = getOfflineDb();
     const updated: SiteSettings = {
       ...current.settings,
@@ -495,6 +577,15 @@ export async function updatePainPoints(painPoints: PainPoint[]): Promise<PainPoi
     return res.painPoints;
   } catch (err) {
     if (!(err instanceof ApiUnavailableError)) throw err;
+    if (isSupabaseClientConfigured()) {
+      const rows = await callSupabaseAdmin<Record<string, unknown>[]>('admin_save_pain_points', {
+        p_pain_points: painPoints,
+      });
+      const mapped = (rows || []).map((r, i) => mapPainPointRow(r, i));
+      const cached = loadCache();
+      if (cached) saveCache({ ...cached, painPoints: mapped });
+      return mapped;
+    }
     const current = getOfflineDb();
     saveCache({ ...current, painPoints });
     return painPoints;
@@ -509,6 +600,12 @@ export async function createProduct(input: ProductDraft): Promise<Product> {
     });
   } catch (err) {
     if (!(err instanceof ApiUnavailableError)) throw err;
+    if (isSupabaseClientConfigured()) {
+      const row = await callSupabaseAdmin<Record<string, unknown>>('admin_upsert_product', {
+        p_product: input,
+      });
+      return mapProductRow(row, 0);
+    }
     const current = getOfflineDb();
     const now = new Date().toISOString();
     const created: Product = {
@@ -584,6 +681,12 @@ export async function updateProduct(
     });
   } catch (err) {
     if (!(err instanceof ApiUnavailableError)) throw err;
+    if (isSupabaseClientConfigured()) {
+      const row = await callSupabaseAdmin<Record<string, unknown>>('admin_upsert_product', {
+        p_product: { id, ...patch },
+      });
+      return mapProductRow(row, 0);
+    }
     const current = getOfflineDb();
     let updatedItem: Product | null = null;
     const nextProducts = current.products.map((p) => {
@@ -604,6 +707,10 @@ export async function deleteProduct(id: string): Promise<void> {
     });
   } catch (err) {
     if (!(err instanceof ApiUnavailableError)) throw err;
+    if (isSupabaseClientConfigured()) {
+      await callSupabaseAdmin<boolean>('admin_delete_product', { p_id: id });
+      return;
+    }
     const current = getOfflineDb();
     saveCache({ ...current, products: current.products.filter((p) => p.id !== id) });
   }
@@ -618,6 +725,12 @@ export async function reorderProducts(orderedIds: string[]): Promise<Product[]> 
     return res.products;
   } catch (err) {
     if (!(err instanceof ApiUnavailableError)) throw err;
+    if (isSupabaseClientConfigured()) {
+      const rows = await callSupabaseAdmin<Record<string, unknown>[]>('admin_reorder_products', {
+        p_ordered_ids: orderedIds,
+      });
+      return (rows || []).map((r, i) => mapProductRow(r, i));
+    }
     const current = getOfflineDb();
     const map = new Map(current.products.map((p) => [p.id, p]));
     const next: Product[] = [];
@@ -640,12 +753,38 @@ export async function fetchDemoSheets(productId: string): Promise<DemoSheetTab[]
     const res = await fetch(`/api/demo/${encodeURIComponent(productId)}/sheets`, {
       cache: 'no-store',
     });
-    if (!res.ok) return [];
+    const contentType = res.headers.get('content-type') || '';
+    if (!res.ok || !contentType.includes('application/json')) return [];
     const data = (await res.json()) as { sheets?: DemoSheetTab[] };
     return Array.isArray(data.sheets) ? data.sheets : [];
   } catch {
     return [];
   }
+}
+
+export async function resolveDemoEmbedUrl(productId: string, gid?: string): Promise<string> {
+  try {
+    const res = await fetch('/api/health', { cache: 'no-store' });
+    const contentType = res.headers.get('content-type') || '';
+    if (res.ok && contentType.includes('application/json')) {
+      return gid
+        ? `/api/demo/${encodeURIComponent(productId)}?gid=${encodeURIComponent(gid)}`
+        : `/api/demo/${encodeURIComponent(productId)}`;
+    }
+  } catch {
+    // static hosting fallback
+  }
+
+  if (isSupabaseClientConfigured()) {
+    try {
+      const url = await supabaseRpc<string>('get_demo_embed_url', { p_product_id: productId });
+      if (url) return url;
+    } catch {
+      // ignore
+    }
+  }
+
+  return '';
 }
 
 export async function exportDatabase(): Promise<PublicSitePayload> {
@@ -699,7 +838,39 @@ export interface DatabaseHealthStatus {
 }
 
 export async function fetchDatabaseHealth(): Promise<DatabaseHealthStatus> {
-  return apiFetch<DatabaseHealthStatus>('/api/health');
+  try {
+    return await apiFetch<DatabaseHealthStatus>('/api/health');
+  } catch (err) {
+    if (!(err instanceof ApiUnavailableError)) throw err;
+    if (isSupabaseClientConfigured()) {
+      try {
+        await supabaseRpc('get_public_site');
+        return {
+          ok: true,
+          driver: 'supabase',
+          supabaseConfigured: true,
+          schemaReady: true,
+          storage: 'Supabase Cloud (Serverless RPC)',
+        };
+      } catch (rpcErr) {
+        return {
+          ok: false,
+          driver: 'supabase',
+          supabaseConfigured: true,
+          schemaReady: false,
+          storage: 'Supabase Cloud',
+          message: rpcErr instanceof Error ? rpcErr.message : 'Skema SQL Supabase belum dijalankan',
+        };
+      }
+    }
+    return {
+      ok: true,
+      driver: 'offline-cache',
+      supabaseConfigured: false,
+      schemaReady: false,
+      storage: 'Browser LocalStorage (GitHub Pages)',
+    };
+  }
 }
 
 export async function fetchSqlSchema(): Promise<{ sql: string }> {

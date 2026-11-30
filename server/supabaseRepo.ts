@@ -8,7 +8,7 @@ import type {
   SiteSettings,
 } from '../src/types/site.js';
 import { deriveCheckoutUrl, sanitizeHttpUrl, sanitizeWhatsAppUrl } from './lynkParser.js';
-import { env, hashPinScrypt, verifyStoredPin } from './env.js';
+import { env, hashPinSha256, verifyStoredPin } from './env.js';
 
 function nowIso(): string {
   return new Date().toISOString();
@@ -297,7 +297,7 @@ export class SupabaseRestRepository {
   async updateAdminConfig(input: { ownerName?: string; newPin?: string }): Promise<{ ownerName: string }> {
     const patch: Record<string, unknown> = { id: 1, updated_at: nowIso() };
     if (input.ownerName?.trim()) patch.owner_name = input.ownerName.trim();
-    if (input.newPin?.trim()) patch.pin_hash = hashPinScrypt(input.newPin.trim());
+    if (input.newPin?.trim()) patch.pin_hash = hashPinSha256(input.newPin.trim());
 
     const rows = await this.request<Record<string, unknown>[]>('/admin_config?on_conflict=id', {
       method: 'POST',

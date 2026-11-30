@@ -72,6 +72,11 @@ export function hashPinScrypt(plainPin: string): string {
   return `scrypt:${salt}:${derived}`;
 }
 
+export function hashPinSha256(plainPin: string): string {
+  const digest = crypto.createHash('sha256').update(plainPin.trim()).digest('hex');
+  return `sha256:${digest}`;
+}
+
 export function verifyStoredPin(candidatePin: string, storedValue: string): boolean {
   const cleanCandidate = candidatePin.trim();
   const cleanStored = storedValue.trim();
