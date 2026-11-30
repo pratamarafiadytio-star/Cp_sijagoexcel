@@ -137,7 +137,7 @@ export const DemoModal: React.FC<DemoModalProps> = ({ product, defaultLynkUrl, o
               <img
                 src={publicAssetUrl(product.thumbnailUrl)}
                 alt={product.name}
-                className="h-10 w-14 shrink-0 rounded-xl border t-border object-cover shadow-2xs"
+                className="h-10 w-10 shrink-0 rounded-xl border t-border bg-white p-0.5 object-contain shadow-2xs"
               />
             ) : (
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#99E2D8] bg-[#E6F7F5] text-[#0E8A7C]">
@@ -156,7 +156,7 @@ export const DemoModal: React.FC<DemoModalProps> = ({ product, defaultLynkUrl, o
                 </span>
               </div>
               <p className="text-[11px] opacity-75">
-                Coba langsung isi datanya di lembar kerja — tanpa menu sistem &amp; tab terkunci.
+                Klik antar tab sheet di bawah &amp; coba isi datanya — nama &amp; struktur tab tetap terlindungi.
               </p>
             </div>
           </div>
@@ -290,8 +290,8 @@ export const DemoModal: React.FC<DemoModalProps> = ({ product, defaultLynkUrl, o
               </div>
 
               <div className="mt-4 flex items-center justify-center gap-4 text-[11px] font-semibold text-[#3E2333]/70">
-                <span>✓ Siap diisi langsung</span>
-                <span>✓ Tab &amp; link terkunci</span>
+                <span>✓ Siap diisi &amp; pindah sheet</span>
+                <span>✓ Link sumber terlindungi</span>
               </div>
             </div>
           </div>
@@ -380,26 +380,29 @@ export const DemoModal: React.FC<DemoModalProps> = ({ product, defaultLynkUrl, o
               ) : null}
             </div>
           ) : (
-            <div
-              className="absolute bottom-0 inset-x-0 z-20 flex h-10 items-center justify-between bg-transparent select-none"
-              title="Tab sheet dikunci dalam mode demo — tidak bisa diganti nama atau dihapus"
-              onClick={() => setLockNotice(true)}
-              onDoubleClick={(e) => {
-                e.preventDefault();
-                setLockNotice(true);
-              }}
-              onContextMenu={(e) => {
-                e.preventDefault();
-                setLockNotice(true);
-              }}
-            >
-              <div className="flex h-10 w-10 items-center justify-center border-t border-r border-slate-200 bg-white/95 text-[#0E8A7C]">
+            <div className="pointer-events-none absolute bottom-0 inset-x-0 z-20 flex h-10 items-center justify-between select-none">
+              {/* Only cover the far-left '+' Add Sheet button so all sheet tabs remain 100% clickable */}
+              <button
+                type="button"
+                onClick={() => setLockNotice(true)}
+                onDoubleClick={(e) => {
+                  e.preventDefault();
+                  setLockNotice(true);
+                }}
+                onContextMenu={(e) => {
+                  e.preventDefault();
+                  setLockNotice(true);
+                }}
+                className="pointer-events-auto flex h-10 w-11 items-center justify-center border-t border-r border-slate-200 bg-white/95 text-[#0E8A7C] hover:bg-[#F0FDFA]"
+                title="Tambah / ubah nama tab dikunci dalam mode demo (klik tab sheet di kanan untuk berpindah sheet)"
+                aria-label="Info proteksi tab sheet"
+              >
                 <Lock className="h-3.5 w-3.5" />
-              </div>
+              </button>
               {lockNotice ? (
-                <span className="mr-3 inline-flex items-center gap-1.5 rounded-full bg-slate-900/90 px-3 py-1 text-[11px] font-medium text-white shadow-md">
+                <span className="pointer-events-auto mr-3 inline-flex items-center gap-1.5 rounded-full bg-slate-900/90 px-3 py-1 text-[11px] font-medium text-white shadow-md">
                   <Lock className="h-3 w-3 text-emerald-300" />
-                  Nama tab sheet dikunci pada mode demo
+                  Tab bisa diklik untuk pindah sheet • Nama &amp; struktur tab tetap terkunci
                 </span>
               ) : null}
             </div>
