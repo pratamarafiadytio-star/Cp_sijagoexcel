@@ -230,7 +230,7 @@ begin
     v_sheet_id := (regexp_match(v_raw, 'spreadsheets/d/([a-zA-Z0-9_-]+)'))[1];
     v_gid := (regexp_match(v_raw, 'gid=(-?\d+)'))[1];
     return 'https://docs.google.com/spreadsheets/d/' || v_sheet_id ||
-      '/edit?rm=minimal&ui=2&chrome=false&widget=false&headers=false' ||
+      '/edit?rm=minimal&ui=2' ||
       case when v_gid is not null then '&gid=' || v_gid || '#gid=' || v_gid else '' end;
   end if;
 

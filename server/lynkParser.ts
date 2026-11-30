@@ -44,7 +44,7 @@ export function buildInteractiveDemoEmbedUrl(rawDemoUrl: string, gidOverride?: s
       const gid = gidOverride?.trim() || gidMatch?.[1] || '';
       const gidQuery = gid ? `&gid=${encodeURIComponent(gid)}` : '';
       const gidHash = gid ? `#gid=${encodeURIComponent(gid)}` : '';
-      return `https://docs.google.com/spreadsheets/d/${sheetId}/edit?rm=minimal&ui=2&chrome=false&widget=false&headers=false${gidQuery}${gidHash}`;
+      return `https://docs.google.com/spreadsheets/d/${sheetId}/edit?rm=minimal&ui=2${gidQuery}${gidHash}`;
     }
 
     // Microsoft OneDrive / Excel Online embed interactivity

@@ -239,11 +239,11 @@ export const DemoModal: React.FC<DemoModalProps> = ({ product, defaultLynkUrl, o
             <div className="flex flex-wrap items-center gap-4 text-[#3E2333]">
               <span className="inline-flex items-center gap-1.5 font-semibold">
                 <MousePointerClick className="h-3.5 w-3.5 text-[#BC3469]" />
-                1. Klik sel input &amp; ketik angka uji coba
+                1. Klik tab sheet di bawah (misal Setup / Bulan) lalu isi selnya
               </span>
               <span className="inline-flex items-center gap-1.5 font-semibold">
                 <Sparkles className="h-3.5 w-3.5 text-[#0E8A7C]" />
-                2. Rekap &amp; status otomatis menyesuaikan
+                2. Rekap &amp; grafik otomatis menyesuaikan
               </span>
               <span className="inline-flex items-center gap-1.5 font-semibold">
                 <CheckCircle2 className="h-3.5 w-3.5 text-[#047857]" />
@@ -380,8 +380,8 @@ export const DemoModal: React.FC<DemoModalProps> = ({ product, defaultLynkUrl, o
               ) : null}
             </div>
           ) : (
-            <div className="pointer-events-none absolute bottom-0 inset-x-0 z-20 flex h-10 items-center justify-between select-none">
-              {/* Only cover the far-left '+' Add Sheet button so all sheet tabs remain 100% clickable */}
+            <div className="pointer-events-none absolute bottom-0 inset-x-0 z-20 flex h-9 items-center justify-between select-none">
+              {/* Cover only the far-left '+' Add Sheet icon so '[≡]' and all sheet tabs are 100% clickable */}
               <button
                 type="button"
                 onClick={() => setLockNotice(true)}
@@ -393,16 +393,16 @@ export const DemoModal: React.FC<DemoModalProps> = ({ product, defaultLynkUrl, o
                   e.preventDefault();
                   setLockNotice(true);
                 }}
-                className="pointer-events-auto flex h-10 w-11 items-center justify-center border-t border-r border-slate-200 bg-white/95 text-[#0E8A7C] hover:bg-[#F0FDFA]"
-                title="Tambah / ubah nama tab dikunci dalam mode demo (klik tab sheet di kanan untuk berpindah sheet)"
-                aria-label="Info proteksi tab sheet"
+                className="pointer-events-auto flex h-9 w-[50px] items-center justify-center border-t border-r border-slate-200 bg-white/95 text-[#0E8A7C] hover:bg-[#F0FDFA]"
+                title="Tambah sheet baru dinonaktifkan — klik tab sheet di kanan untuk pindah sheet"
+                aria-label="Info proteksi tambah sheet"
               >
                 <Lock className="h-3.5 w-3.5" />
               </button>
               {lockNotice ? (
                 <span className="pointer-events-auto mr-3 inline-flex items-center gap-1.5 rounded-full bg-slate-900/90 px-3 py-1 text-[11px] font-medium text-white shadow-md">
                   <Lock className="h-3 w-3 text-emerald-300" />
-                  Tab bisa diklik untuk pindah sheet • Nama &amp; struktur tab tetap terkunci
+                  Klik nama sheet di bawah untuk pindah &amp; isi data • Tambah sheet dikunci
                 </span>
               ) : null}
             </div>
