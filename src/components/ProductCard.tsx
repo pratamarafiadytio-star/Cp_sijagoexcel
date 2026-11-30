@@ -140,11 +140,10 @@ export const ProductCard: React.FC<ProductCardProps> = memo(({
                     key={`${url}-${idx}`}
                     type="button"
                     onClick={() => setActivePhotoIdx(idx)}
-                    className={`relative h-10 flex-1 overflow-hidden rounded-lg border bg-white p-0.5 transition-all ${
-                      isActive
-                        ? 'border-[var(--theme-accent)] ring-1 ring-[var(--theme-accent)]'
-                        : 't-border opacity-80 hover:opacity-100'
-                    }`}
+                    className={`relative h-10 flex-1 overflow-hidden rounded-lg border bg-white p-0.5 transition-all ${isActive
+                      ? 'border-[var(--theme-accent)] ring-1 ring-[var(--theme-accent)]'
+                      : 't-border opacity-80 hover:opacity-100'
+                      }`}
                     title={`Lihat foto ${idx + 1}`}
                   >
                     <img
