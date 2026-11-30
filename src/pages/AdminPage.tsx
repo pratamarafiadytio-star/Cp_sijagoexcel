@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import {
   AlertCircle,
   ArrowLeft,
@@ -16,7 +16,7 @@ import {
   User,
   X,
 } from 'lucide-react';
-import type { PublicSitePayload } from '../types/site';
+import type { Product, PublicSitePayload } from '../types/site';
 import {
   getStoredAdminToken,
   setStoredAdminToken,
@@ -34,6 +34,7 @@ interface AdminPageProps {
   data: PublicSitePayload;
   storageMode: StorageMode;
   onRefresh: () => Promise<void>;
+  onProductsChange: (products: Product[]) => void;
   onNavigateHome: () => void;
 }
 
@@ -43,6 +44,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
   data,
   storageMode,
   onRefresh,
+  onProductsChange,
   onNavigateHome,
 }) => {
   const [isUnlocked, setIsUnlocked] = useState<boolean>(() => Boolean(getStoredAdminToken()));
@@ -54,12 +56,6 @@ export const AdminPage: React.FC<AdminPageProps> = ({
   const [sidebarOpen, setSidebarOpen] = useState<boolean>(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false);
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
-
-  useEffect(() => {
-    if (isUnlocked) {
-      void onRefresh();
-    }
-  }, [isUnlocked, onRefresh]);
 
   const showToast = (message: string, type: 'success' | 'error' = 'success') => {
     setToast({ message, type });
@@ -75,8 +71,8 @@ export const AdminPage: React.FC<AdminPageProps> = ({
     try {
       const res = await verifyOwnerPin(pin);
       if (res.ok) {
-        await onRefresh();
         setIsUnlocked(true);
+        void onRefresh();
       } else {
         setPinError('PIN belum cocok. Coba periksa lagi ya.');
       }
@@ -431,6 +427,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
               products={data.products}
               defaultLynkUrl={data.settings.lynkUrl}
               onRefresh={onRefresh}
+              onProductsChange={onProductsChange}
               onNotify={showToast}
               onAuthExpired={handleAuthExpired}
             />

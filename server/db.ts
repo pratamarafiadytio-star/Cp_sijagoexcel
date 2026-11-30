@@ -442,6 +442,7 @@ class HybridDatabaseRepository {
   private readonly jsonRepo = new JsonDatabaseRepository();
   private readonly supabaseRepo: SupabaseRestRepository | null;
   private activeDriver: 'supabase' | 'json' = 'json';
+  private schemaVerifiedReady = false;
   private lastSupabaseMessage: string | undefined;
 
   constructor() {
@@ -456,17 +457,23 @@ class HybridDatabaseRepository {
     }
   }
 
-  private async resolveDriver(): Promise<'supabase' | 'json'> {
+  private async resolveDriver(forceRecheck = false): Promise<'supabase' | 'json'> {
     if (!this.supabaseRepo) {
       this.activeDriver = 'json';
       return 'json';
     }
+    if (this.schemaVerifiedReady && !forceRecheck) {
+      this.activeDriver = 'supabase';
+      return 'supabase';
+    }
     const check = await this.supabaseRepo.checkSchemaReady();
     if (check.ready) {
+      this.schemaVerifiedReady = true;
       this.activeDriver = 'supabase';
       this.lastSupabaseMessage = undefined;
       return 'supabase';
     }
+    this.schemaVerifiedReady = false;
     this.activeDriver = 'json';
     this.lastSupabaseMessage = check.message || 'Tabel Supabase belum dibuat';
     return 'json';

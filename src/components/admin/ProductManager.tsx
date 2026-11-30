@@ -33,6 +33,7 @@ interface ProductManagerProps {
   products: Product[];
   defaultLynkUrl: string;
   onRefresh: () => Promise<void>;
+  onProductsChange: (products: Product[]) => void;
   onNotify: (message: string, type?: 'success' | 'error') => void;
   onAuthExpired: () => void;
 }
@@ -43,6 +44,7 @@ export const ProductManager: React.FC<ProductManagerProps> = ({
   products,
   defaultLynkUrl,
   onRefresh,
+  onProductsChange,
   onNotify,
   onAuthExpired,
 }) => {
@@ -104,13 +106,14 @@ export const ProductManager: React.FC<ProductManagerProps> = ({
   const handleSaveModal = async (payload: ProductDraft, editingId: string | null) => {
     try {
       if (editingId) {
-        await updateProduct(editingId, payload);
+        const updated = await updateProduct(editingId, payload);
+        onProductsChange(products.map((p) => (p.id === editingId ? updated : p)));
         onNotify(`Produk "${payload.name}" berhasil diperbarui.`);
       } else {
-        await createProduct(payload);
+        const created = await createProduct(payload);
+        onProductsChange([...products, created]);
         onNotify(`Produk "${payload.name}" ditambahkan ke etalase publik!`);
       }
-      await onRefresh();
     } catch (err) {
       handleError(err, 'Gagal menyimpan produk');
       throw err;
@@ -119,7 +122,7 @@ export const ProductManager: React.FC<ProductManagerProps> = ({
 
   const handleDuplicate = async (product: Product) => {
     try {
-      await createProduct({
+      const created = await createProduct({
         name: `${product.name} (Salinan)`,
         description: product.description,
         price: product.price,
@@ -133,7 +136,7 @@ export const ProductManager: React.FC<ProductManagerProps> = ({
         galleryUrls: product.galleryUrls || [],
         isVisible: false,
       });
-      await onRefresh();
+      onProductsChange([...products, created]);
       onNotify(`Salinan "${product.name}" dibuat (dalam status disembunyikan).`);
     } catch (err) {
       handleError(err, 'Gagal menduplikasi produk');
@@ -141,15 +144,21 @@ export const ProductManager: React.FC<ProductManagerProps> = ({
   };
 
   const handleToggleVisibility = async (product: Product) => {
+    const previous = products;
+    const nextVisible = !product.isVisible;
+    // Optimistic instant status update (0ms) so admin UI never feels sluggish
+    onProductsChange(
+      products.map((p) => (p.id === product.id ? { ...p, isVisible: nextVisible } : p)),
+    );
     try {
-      await updateProduct(product.id, { isVisible: !product.isVisible });
-      await onRefresh();
+      await updateProduct(product.id, { isVisible: nextVisible });
       onNotify(
-        !product.isVisible
+        nextVisible
           ? `"${product.name}" sekarang tampil di halaman publik.`
           : `"${product.name}" disembunyikan dari halaman publik.`,
       );
     } catch (err) {
+      onProductsChange(previous);
       handleError(err, 'Gagal mengubah status tampil');
     }
   };
@@ -157,27 +166,31 @@ export const ProductManager: React.FC<ProductManagerProps> = ({
   const handleMove = async (index: number, direction: -1 | 1) => {
     const targetIndex = index + direction;
     if (targetIndex < 0 || targetIndex >= products.length) return;
+    const previous = products;
     const next = [...products];
     const [moved] = next.splice(index, 1);
     next.splice(targetIndex, 0, moved);
+    onProductsChange(next.map((p, idx) => ({ ...p, sortOrder: idx + 1 })));
     try {
       await reorderProducts(next.map((p) => p.id));
-      await onRefresh();
     } catch (err) {
+      onProductsChange(previous);
       handleError(err, 'Gagal mengubah urutan produk');
     }
   };
 
   const handleConfirmDelete = async () => {
     if (!deleteTarget) return;
+    const target = deleteTarget;
+    const previous = products;
+    setDeleteTarget(null);
+    onProductsChange(products.filter((p) => p.id !== target.id));
     try {
-      await deleteProduct(deleteTarget.id);
-      await onRefresh();
-      onNotify(`"${deleteTarget.name}" dihapus dari etalase.`);
+      await deleteProduct(target.id);
+      onNotify(`"${target.name}" dihapus dari etalase.`);
     } catch (err) {
+      onProductsChange(previous);
       handleError(err, 'Gagal menghapus produk');
-    } finally {
-      setDeleteTarget(null);
     }
   };
 
@@ -185,10 +198,17 @@ export const ProductManager: React.FC<ProductManagerProps> = ({
     const raw = (demoDrafts[product.id] ?? product.demoUrl ?? '').trim();
     const normalized =
       raw && !/^https?:\/\//i.test(raw) ? `https://${raw.replace(/^\/+/, '')}` : raw;
+    const previous = products;
     setSavingDemoId(product.id);
+    onProductsChange(
+      products.map((p) =>
+        p.id === product.id
+          ? { ...p, demoUrl: normalized, hasDemo: Boolean(normalized) }
+          : p,
+      ),
+    );
     try {
       await updateProduct(product.id, { demoUrl: normalized });
-      await onRefresh();
       setDemoDrafts((prev) => {
         const next = { ...prev };
         delete next[product.id];
@@ -200,6 +220,7 @@ export const ProductManager: React.FC<ProductManagerProps> = ({
           : `Link demo "${product.name}" dihapus.`,
       );
     } catch (err) {
+      onProductsChange(previous);
       handleError(err, 'Gagal menyimpan link demo');
     } finally {
       setSavingDemoId(null);

@@ -1,15 +1,19 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import type { PublicSitePayload } from './types/site';
+import React, { Suspense, lazy, useCallback, useEffect, useState } from 'react';
+import type { Product, PublicSitePayload } from './types/site';
 import {
-  FALLBACK_PAYLOAD,
   fetchAdminSiteData,
   fetchSiteData,
+  getInitialSitePayload,
   getStoredAdminToken,
+  hasCachedSitePayload,
   type StorageMode,
 } from './services/siteApi';
 import { HomePage } from './pages/HomePage';
-import { AdminPage } from './pages/AdminPage';
 import { applyThemeToDocument } from './utils/theme';
+
+const AdminPage = lazy(() =>
+  import('./pages/AdminPage').then((mod) => ({ default: mod.AdminPage })),
+);
 
 function stripBasePath(pathname: string): string {
   const base = (import.meta.env.BASE_URL || '/').replace(/\/+$/, '');
@@ -30,9 +34,13 @@ export const App: React.FC = () => {
   const [routeIsAdmin, setRouteIsAdmin] = useState<boolean>(() =>
     isAdminPath(window.location.pathname),
   );
-  const [siteData, setSiteData] = useState<PublicSitePayload>(FALLBACK_PAYLOAD);
+  const [siteData, setSiteData] = useState<PublicSitePayload>(() => getInitialSitePayload());
   const [storageMode, setStorageMode] = useState<StorageMode>('api');
-  const [loading, setLoading] = useState<boolean>(true);
+  const [loading, setLoading] = useState<boolean>(() => !hasCachedSitePayload());
+
+  const handleProductsChange = useCallback((nextProducts: Product[]) => {
+    setSiteData((prev) => ({ ...prev, products: nextProducts }));
+  }, []);
 
   const loadData = useCallback(async () => {
     const useAdmin = isAdminPath(window.location.pathname) && Boolean(getStoredAdminToken());
@@ -87,12 +95,21 @@ export const App: React.FC = () => {
 
   if (routeIsAdmin) {
     return (
-      <AdminPage
-        data={siteData}
-        storageMode={storageMode}
-        onRefresh={loadData}
-        onNavigateHome={() => navigate(false)}
-      />
+      <Suspense
+        fallback={
+          <div className="min-h-screen bg-[#FFFAF9] excel-grid-bg flex items-center justify-center">
+            <div className="h-8 w-8 animate-spin rounded-full border-3 border-[#F4CADA] border-t-[#99325A]" />
+          </div>
+        }
+      >
+        <AdminPage
+          data={siteData}
+          storageMode={storageMode}
+          onRefresh={loadData}
+          onProductsChange={handleProductsChange}
+          onNavigateHome={() => navigate(false)}
+        />
+      </Suspense>
     );
   }
 

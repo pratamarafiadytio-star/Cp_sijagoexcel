@@ -175,6 +175,26 @@ function loadCache(): PublicSitePayload | null {
   }
 }
 
+export function getInitialSitePayload(): PublicSitePayload {
+  return loadCache() ?? FALLBACK_PAYLOAD;
+}
+
+export function hasCachedSitePayload(): boolean {
+  return loadCache() !== null;
+}
+
+// Track whether a Node/Cloudflare /api backend exists so static hosts skip dead 404 round trips
+let backendApiAvailable: boolean | null =
+  typeof window !== 'undefined' &&
+  !API_BASE_URL &&
+  window.location.hostname.endsWith('.github.io')
+    ? false
+    : null;
+
+function shouldTryBackendApi(): boolean {
+  return backendApiAvailable !== false;
+}
+
 export const FALLBACK_PAYLOAD: PublicSitePayload = {
   version: 1,
   ownerName: 'Admin',
@@ -349,6 +369,9 @@ export class UnauthorizedError extends Error {
 }
 
 async function apiFetch<T>(url: string, init?: RequestInit): Promise<T> {
+  if (!shouldTryBackendApi()) {
+    throw new ApiUnavailableError('Hosting statis tanpa backend API');
+  }
   const token = getStoredAdminToken();
   let res: Response;
   try {
@@ -361,11 +384,13 @@ async function apiFetch<T>(url: string, init?: RequestInit): Promise<T> {
       ...init,
     });
   } catch (err) {
+    backendApiAvailable = false;
     throw new ApiUnavailableError(err instanceof Error ? err.message : 'Backend tidak terhubung');
   }
 
   const contentType = res.headers.get('content-type') || '';
   if ((res.status === 404 || res.status === 405) && !contentType.includes('application/json')) {
+    backendApiAvailable = false;
     throw new ApiUnavailableError(`Endpoint ${url} tidak tersedia pada hosting statis`);
   }
 
@@ -380,8 +405,10 @@ async function apiFetch<T>(url: string, init?: RequestInit): Promise<T> {
   }
 
   if (!contentType.includes('application/json')) {
+    backendApiAvailable = false;
     throw new ApiUnavailableError(`Respons non-JSON dari ${url}`);
   }
+  backendApiAvailable = true;
   return (await res.json()) as T;
 }
 
@@ -453,28 +480,34 @@ export async function verifyOwnerPin(
   const cleanPin = pin.trim();
   if (!cleanPin) return { ok: false, ownerName: getOfflineDb().ownerName || 'Admin' };
 
-  try {
-    const res = await fetch(apiUrl('/api/admin/verify'), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ pin: cleanPin }),
-    });
-    const contentType = res.headers.get('content-type') || '';
+  if (shouldTryBackendApi()) {
+    try {
+      const res = await fetch(apiUrl('/api/admin/verify'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pin: cleanPin }),
+      });
+      const contentType = res.headers.get('content-type') || '';
 
-    // Live Express backend response (200 / 401 / 429) is always authoritative
-    if (res.ok && contentType.includes('application/json')) {
-      const data = (await res.json()) as { ok: boolean; ownerName: string; token?: string };
-      if (data.ok && data.token) {
-        setStoredAdminToken(data.token);
+      // Live Express/Cloudflare backend response (200 / 401 / 429) is always authoritative
+      if (res.ok && contentType.includes('application/json')) {
+        backendApiAvailable = true;
+        const data = (await res.json()) as { ok: boolean; ownerName: string; token?: string };
+        if (data.ok && data.token) {
+          setStoredAdminToken(data.token);
+        }
+        return data;
       }
-      return data;
-    }
 
-    if (res.status !== 404 && res.status !== 405 && contentType.includes('application/json')) {
-      return { ok: false, ownerName: getOfflineDb().ownerName || 'Admin' };
+      if (res.status !== 404 && res.status !== 405 && contentType.includes('application/json')) {
+        backendApiAvailable = true;
+        return { ok: false, ownerName: getOfflineDb().ownerName || 'Admin' };
+      }
+
+      backendApiAvailable = false;
+    } catch {
+      backendApiAvailable = false;
     }
-  } catch {
-    // No Express server reachable -> try Supabase RPC next
   }
 
   // Serverless GitHub Pages -> verify directly inside Supabase PostgreSQL RPC
@@ -758,6 +791,7 @@ export async function reorderProducts(orderedIds: string[]): Promise<Product[]> 
 }
 
 export async function fetchDemoSheets(productId: string): Promise<DemoSheetTab[]> {
+  if (!shouldTryBackendApi()) return [];
   try {
     const res = await fetch(apiUrl(`/api/demo/${encodeURIComponent(productId)}/sheets`), {
       cache: 'no-store',
@@ -772,18 +806,22 @@ export async function fetchDemoSheets(productId: string): Promise<DemoSheetTab[]
 }
 
 export async function resolveDemoEmbedUrl(productId: string, gid?: string): Promise<string> {
-  try {
-    const res = await fetch(apiUrl('/api/health'), { cache: 'no-store' });
-    const contentType = res.headers.get('content-type') || '';
-    if (res.ok && contentType.includes('application/json')) {
-      return apiUrl(
-        gid
-          ? `/api/demo/${encodeURIComponent(productId)}?gid=${encodeURIComponent(gid)}`
-          : `/api/demo/${encodeURIComponent(productId)}`,
-      );
+  if (shouldTryBackendApi()) {
+    try {
+      const res = await fetch(apiUrl('/api/health'), { cache: 'no-store' });
+      const contentType = res.headers.get('content-type') || '';
+      if (res.ok && contentType.includes('application/json')) {
+        backendApiAvailable = true;
+        return apiUrl(
+          gid
+            ? `/api/demo/${encodeURIComponent(productId)}?gid=${encodeURIComponent(gid)}`
+            : `/api/demo/${encodeURIComponent(productId)}`,
+        );
+      }
+      backendApiAvailable = false;
+    } catch {
+      backendApiAvailable = false;
     }
-  } catch {
-    // static hosting fallback
   }
 
   if (isSupabaseClientConfigured()) {
