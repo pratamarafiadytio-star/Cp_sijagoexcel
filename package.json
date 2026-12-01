@@ -8,7 +8,9 @@
     "server": "tsx watch server/index.ts",
     "client": "vite",
     "build": "vite build",
-    "start": "tsx server/index.ts"
+    "start": "tsx server/index.ts",
+    "pages:dev": "npx wrangler pages dev dist",
+    "pages:deploy": "npm run build && npx wrangler pages deploy dist --project-name=si-jago-excel --branch=main"
   },
   "dependencies": {
     "cors": "^2.8.6",
