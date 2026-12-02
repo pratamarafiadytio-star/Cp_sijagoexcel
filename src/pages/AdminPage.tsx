@@ -91,7 +91,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
         setIsUnlocked(true);
         void onRefresh();
       } else {
-        setPinError('PIN belum cocok. Coba periksa lagi ya.');
+        setPinError(res.message || 'PIN belum cocok. Coba periksa lagi ya.');
       }
     } catch {
       setPinError('PIN belum cocok. Coba periksa lagi ya.');

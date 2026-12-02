@@ -441,7 +441,7 @@ export async function fetchAdminSiteData(): Promise<{ data: PublicSitePayload; m
 
 export async function verifyOwnerPin(
   pin: string,
-): Promise<{ ok: boolean; ownerName: string; token?: string }> {
+): Promise<{ ok: boolean; ownerName: string; token?: string; message?: string }> {
   const cleanPin = pin.trim();
   if (!cleanPin) return { ok: false, ownerName: getOfflineDb().ownerName || 'Admin' };
 
@@ -454,10 +454,15 @@ export async function verifyOwnerPin(
       });
       const contentType = res.headers.get('content-type') || '';
 
-      // Live Express/Cloudflare backend response (200 / 401 / 429) is always authoritative
+      // Live Express/Cloudflare backend response (200 / 401 / 429 / 500) is always authoritative
       if (res.ok && contentType.includes('application/json')) {
         backendApiAvailable = true;
-        const data = (await res.json()) as { ok: boolean; ownerName: string; token?: string };
+        const data = (await res.json()) as {
+          ok: boolean;
+          ownerName: string;
+          token?: string;
+          message?: string;
+        };
         if (data.ok && data.token) {
           setStoredAdminToken(data.token);
         }
@@ -466,7 +471,15 @@ export async function verifyOwnerPin(
 
       if (res.status !== 404 && res.status !== 405 && contentType.includes('application/json')) {
         backendApiAvailable = true;
-        return { ok: false, ownerName: getOfflineDb().ownerName || 'Admin' };
+        const errData = (await res.json().catch(() => ({}))) as {
+          message?: string;
+          error?: string;
+        };
+        return {
+          ok: false,
+          ownerName: getOfflineDb().ownerName || 'Admin',
+          message: errData.message || errData.error,
+        };
       }
 
       backendApiAvailable = false;
