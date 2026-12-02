@@ -46,15 +46,14 @@ interface BestsellerPreset {
   rank: number;
   badge: string;
   category: string;
-  fallbackImageUrl: string;
+  hdImageUrl: string;
   fallbackName: string;
   description: string;
   features: string[];
   fallbackRating?: string;
 }
 
-// Target 3 featured Daysheet.id products from Lynk.id:
-// Inventory Control v1, Finance FnB + HPP Calculator, Financial Planner v3
+// Target 3 featured Daysheet.id products from Lynk.id paired with HD square cover posters
 const DAYSHEET_FEATURED_IDS = ['41mmqo71ln5v', 'jg5erj23l7ve', 'pyrexx1d1e4d'] as const;
 
 const DAYSHEET_FEATURED_META: Record<string, BestsellerPreset> = {
@@ -62,7 +61,7 @@ const DAYSHEET_FEATURED_META: Record<string, BestsellerPreset> = {
     rank: 1,
     badge: 'Terlaris #1',
     category: 'Personal Finance',
-    fallbackImageUrl: 'https://cdn.lynkid.my.id/products/18-11-2025/1763459491967_2121492.webp',
+    hdImageUrl: '/daysheet/financial-planner-v3.jpg',
     fallbackName: 'Financial Planner v3',
     description:
       'Template pengelolaan keuangan pribadi untuk mencatat pemasukan, pengeluaran, tabungan, dan saldo bank dalam satu tempat dengan dashboard otomatis.',
@@ -73,7 +72,7 @@ const DAYSHEET_FEATURED_META: Record<string, BestsellerPreset> = {
     rank: 2,
     badge: 'Terlaris #2',
     category: 'F&B Finance',
-    fallbackImageUrl: 'https://cdn.lynkid.my.id/products/07-09-2025/1757236439532_2328309.webp',
+    hdImageUrl: '/daysheet/finance-fnb-hpp.jpg',
     fallbackName: 'Finance FnB + HPP Calculator',
     description:
       'Sistem spreadsheet untuk mencatat penjualan dan keuangan bisnis F&B, menghitung HPP termasuk upah karyawan, serta memantau omzet dan laba otomatis.',
@@ -84,7 +83,7 @@ const DAYSHEET_FEATURED_META: Record<string, BestsellerPreset> = {
     rank: 3,
     badge: 'Terlaris #3',
     category: 'Inventory',
-    fallbackImageUrl: 'https://cdn.lynkid.my.id/products/10-07-2026/1783701545322_9137069.webp',
+    hdImageUrl: '/daysheet/inventory-control-v1.jpg',
     fallbackName: 'Inventory Control v1',
     description:
       'Semua pencatatan stok jadi lebih rapi dalam satu template: stok masuk, keluar, opname, adjustment, hingga monitoring kondisi stok real-time.',
@@ -111,7 +110,7 @@ const DAYSHEET_FEATURED_FALLBACK: DaysheetLynkProduct[] = DAYSHEET_FEATURED_IDS.
     price: null,
     originalPrice: null,
     currency: 'IDR',
-    imageUrl: meta.fallbackImageUrl,
+    imageUrl: meta.hdImageUrl,
     productUrl: `https://lynk.id/daysheet/${id}`,
     checkoutUrl: `https://lynk.id/daysheet/${id}/checkout`,
     type: 'digital',
@@ -194,7 +193,7 @@ export async function fetchDaysheetLynkCatalog(apiKey: string): Promise<Daysheet
     return buildFallbackCatalog('LYNK_API_KEY belum diatur — menampilkan 3 produk terlaris Daysheet.id.');
   }
 
-  const keyTag = `lynk-cover-v2:${cleanKey.slice(-10)}`;
+  const keyTag = `lynk-hd-v3:${cleanKey.slice(-10)}`;
   if (catalogCache && catalogCache.keyHash === keyTag && catalogCache.expiresAt > Date.now()) {
     return { ...catalogCache.payload, cached: true };
   }
@@ -271,10 +270,10 @@ export async function fetchDaysheetLynkCatalog(apiKey: string): Promise<Daysheet
       const checkoutUrl = sanitizeHttpUrl(item.checkout_url);
       const productUrl = checkoutUrl.replace(/\/checkout(?:\?.*)?$/i, '') || storeUrl;
       const detailInfo = detailMap.get(blockId);
-      const apiImageUrl =
+      const hdCoverUrl =
+        meta?.hdImageUrl ||
         detailInfo?.imageUrl ||
         sanitizeHttpUrl(item.image_url) ||
-        meta?.fallbackImageUrl ||
         '';
 
       return {
@@ -283,7 +282,7 @@ export async function fetchDaysheetLynkCatalog(apiKey: string): Promise<Daysheet
         price: null,
         originalPrice: null,
         currency: (item.currency || 'IDR').trim(),
-        imageUrl: apiImageUrl,
+        imageUrl: hdCoverUrl,
         productUrl,
         checkoutUrl,
         type: (item.type || 'digital').trim(),

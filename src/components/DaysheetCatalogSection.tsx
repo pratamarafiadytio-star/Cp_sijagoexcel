@@ -8,43 +8,44 @@ import {
   Sparkles,
 } from 'lucide-react';
 import type { DaysheetCatalogResponse, DaysheetLynkProduct } from '../types/site';
-import { fetchDaysheetProducts } from '../services/siteApi';
+import { fetchDaysheetProducts, publicAssetUrl } from '../services/siteApi';
 import { DaySheetLogo } from './DaySheetLogo';
 import { ScrollReveal } from './ScrollReveal';
 
 const DaysheetProductCard: React.FC<{ item: DaysheetLynkProduct }> = ({ item }) => {
   const [imgFailed, setImgFailed] = useState(false);
+  const coverSrc = item.imageUrl ? publicAssetUrl(item.imageUrl) : '';
 
   return (
-    <article className="group flex h-full flex-col justify-between overflow-hidden rounded-3xl border border-[#99E2D8]/80 bg-white shadow-xs transition-all duration-300 hover:-translate-y-1 hover:shadow-lg">
+    <article className="group flex h-full flex-col justify-between overflow-hidden rounded-3xl border border-[#99E2D8]/85 bg-white shadow-xs transition-all duration-300 hover:-translate-y-1 hover:border-[#0E8A7C]/45 hover:shadow-xl">
       <div>
-        {/* Prominent Full-Width Cover Stage from Lynk.id API */}
-        <div className="relative aspect-[4/3] w-full overflow-hidden border-b border-[#99E2D8]/60 bg-gradient-to-br from-[#F0FDFA] via-white to-[#ECFDF5] p-3">
-          {item.imageUrl && !imgFailed ? (
+        {/* Crisp 1:1 HD Cover Poster Stage matching Lynk.id Square Covers */}
+        <div className="relative aspect-square w-full overflow-hidden border-b border-[#99E2D8]/55 bg-white">
+          {coverSrc && !imgFailed ? (
             <img
-              src={item.imageUrl}
+              src={coverSrc}
               alt={item.name}
-              width={400}
-              height={300}
+              width={800}
+              height={800}
               loading="lazy"
               decoding="async"
               onError={() => setImgFailed(true)}
-              className="h-full w-full rounded-2xl object-contain transition-transform duration-300 group-hover:scale-[1.03]"
+              className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
             />
           ) : (
-            <div className="flex h-full w-full items-center justify-center rounded-2xl bg-[#F0FDFA] text-[#0E8A7C]">
+            <div className="flex h-full w-full items-center justify-center bg-[#F0FDFA] text-[#0E8A7C]">
               <FileSpreadsheet className="h-14 w-14 opacity-70" />
             </div>
           )}
 
           {item.badge ? (
-            <span className="absolute top-3 left-3 rounded-full bg-[#0E8A7C] px-3 py-1 text-[10px] font-bold tracking-wide text-white shadow-sm">
+            <span className="absolute top-3.5 left-3.5 rounded-full bg-[#0E8A7C] px-3 py-1 text-[10px] font-bold tracking-wide text-white shadow-sm">
               {item.badge}
             </span>
           ) : null}
 
           {item.ratingText ? (
-            <span className="absolute bottom-3 left-3 rounded-full border border-[#99E2D8] bg-white/95 px-2.5 py-1 text-[10px] font-bold text-[#0F766E] shadow-xs">
+            <span className="absolute bottom-3 left-3.5 rounded-full border border-[#99E2D8] bg-white/95 px-2.5 py-1 text-[10px] font-bold text-[#0F766E] shadow-xs backdrop-blur-xs">
               {item.ratingText}
             </span>
           ) : null}
@@ -56,6 +57,9 @@ const DaysheetProductCard: React.FC<{ item: DaysheetLynkProduct }> = ({ item }) 
             <span className="inline-flex items-center gap-1.5 rounded-full border border-[#99E2D8] bg-[#F0FDFA] px-2.5 py-0.5 text-[#0E8A7C]">
               <FileSpreadsheet className="h-3 w-3 shrink-0" />
               <span>{item.category || 'Daysheet.id'}</span>
+            </span>
+            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              Google Sheets
             </span>
           </div>
 
@@ -190,7 +194,7 @@ export const DaysheetCatalogSection: React.FC = () => {
             {[0, 1, 2].map((skeleton) => (
               <div
                 key={skeleton}
-                className="h-[340px] animate-pulse rounded-3xl border border-[#99E2D8]/50 bg-[#F0FDFA]/60"
+                className="h-[460px] animate-pulse rounded-3xl border border-[#99E2D8]/50 bg-[#F0FDFA]/60"
               />
             ))}
           </div>
