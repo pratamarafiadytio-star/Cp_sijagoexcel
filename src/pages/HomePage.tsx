@@ -23,6 +23,7 @@ import { DaySheetLogo } from '../components/DaySheetLogo';
 import { ExcelLoversLogo } from '../components/ExcelLoversLogo';
 import { InstagramIcon, TikTokIcon, WhatsAppIcon } from '../components/SocialIcons';
 import { PaginationControls, paginateItems } from '../components/PaginationControls';
+import { SITE_BRAND, STOREFRONT_CONFIG } from '../config/siteConfig';
 import {
   fetchFeedbackStatus,
   formatRupiah,
@@ -47,13 +48,14 @@ const DaysheetCatalogSection = lazy(() =>
 
 interface HomePageProps {
   data: PublicSitePayload;
+  entranceReady?: boolean;
 }
 
 type SortOption = 'default' | 'price-asc' | 'price-desc' | 'name';
 
-const STOREFRONT_PAGE_SIZE = 9;
+const STOREFRONT_PAGE_SIZE = STOREFRONT_CONFIG.pageSize;
 
-export const HomePage: React.FC<HomePageProps> = ({ data }) => {
+export const HomePage: React.FC<HomePageProps> = ({ data, entranceReady = true }) => {
   const { settings, painPoints, products } = data;
   const [selectedCategory, setSelectedCategory] = useState<string>('Semua');
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -65,7 +67,7 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
   const [activeProduct, setActiveProduct] = useState<Product | null>(null);
   const [demoProduct, setDemoProduct] = useState<Product | null>(null);
   const [feedbackName, setFeedbackName] = useState('');
-  const [feedbackTopic, setFeedbackTopic] = useState('Request Template');
+  const [feedbackTopic, setFeedbackTopic] = useState<string>(STOREFRONT_CONFIG.feedbackTopics[0]);
   const [feedbackMessage, setFeedbackMessage] = useState('');
   const [feedbackWebsite, setFeedbackWebsite] = useState('');
   const [feedbackSubmitted, setFeedbackSubmitted] = useState(false);
@@ -307,11 +309,11 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
 
             {/* Hanya logo & tulisan Daysheet. yang ngelink ke daysheet.id */}
             <a
-              href="https://daysheet.id"
+              href={SITE_BRAND.partnerUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center transition-opacity hover:opacity-80"
-              title="Kunjungi Daysheet.id"
+              title={`Kunjungi ${SITE_BRAND.partnerName}`}
             >
               <DaySheetLogo size="sm" />
             </a>
@@ -384,7 +386,8 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
           <div className="mx-auto max-w-6xl px-4 pt-12 pb-14 sm:px-6 sm:pt-16 sm:pb-20">
             <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
               <div className="lg:col-span-7">
-                {settings.heroBadge ? (
+                <ScrollReveal direction="left" ready={entranceReady} delayMs={60}>
+                  {settings.heroBadge ? (
                   <p className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-wider t-accent-text">
                     <span className="h-[2px] w-6 rounded-full t-accent-bg" aria-hidden="true" />
                     <span>{settings.heroBadge}</span>
@@ -453,10 +456,12 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
                     </span>
                   </div>
                 </div>
+                </ScrollReveal>
               </div>
 
               {/* Right Column: Custom Video (if configured) or Clean Featured Real Catalog Preview */}
               <div className="lg:col-span-5">
+                <ScrollReveal direction="left" ready={entranceReady} delayMs={240}>
                 {settings.heroVideoUrl?.trim() ? (
                   <div className="overflow-hidden rounded-2xl border t-border t-surface shadow-sm">
                     <video
@@ -552,6 +557,7 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
                     </div>
                   </div>
                 ) : null}
+                </ScrollReveal>
               </div>
             </div>
           </div>
@@ -779,7 +785,11 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
                   <>
                     <div className="mt-7 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
                       {paginatedProducts.map((product, idx) => (
-                        <ScrollReveal key={product.id} delayMs={Math.min(idx * 55, 220)}>
+                        <ScrollReveal
+                          key={product.id}
+                          direction="left"
+                          delayMs={Math.min(idx * 100, 320)}
+                        >
                           <ProductCard
                             product={product}
                             defaultLynkUrl={lynkHref}
@@ -906,7 +916,7 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
 
               <div className="lg:col-span-7 grid grid-cols-1 gap-3.5">
                 {visiblePainPoints.map((point, index) => (
-                  <ScrollReveal key={point.id} delayMs={index * 70}>
+                  <ScrollReveal key={point.id} direction="left" delayMs={index * 130}>
                     <div className="cute-card p-5">
                       <div className="flex items-center gap-2.5">
                         <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md t-accent-bg font-formula text-[11px] font-bold text-white">
@@ -1009,12 +1019,7 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
                           Topik Masukan
                         </span>
                         <div className="mt-2 flex flex-wrap gap-2">
-                          {[
-                            'Request Template',
-                            'Saran Tampilan',
-                            'Link & Demo',
-                            'Lainnya',
-                          ].map((topic) => {
+                          {STOREFRONT_CONFIG.feedbackTopics.map((topic) => {
                             const active = feedbackTopic === topic;
                             return (
                               <button
@@ -1120,11 +1125,11 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
           <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-3">
               <a
-                href="https://daysheet.id"
+                href={SITE_BRAND.partnerUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex shrink-0 transition-opacity hover:opacity-80"
-                title="Kunjungi Daysheet.id"
+                title={`Kunjungi ${SITE_BRAND.partnerName}`}
               >
                 <DaySheetLogo size="md" />
               </a>
@@ -1132,12 +1137,12 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
                 <p className="text-xs font-bold t-text">
                   Copyright &copy; {currentYear} by{' '}
                   <a
-                    href="https://daysheet.id"
+                    href={SITE_BRAND.partnerUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="text-[#0E8A7C] hover:underline"
                   >
-                    Daysheet.id
+                    {SITE_BRAND.partnerName}
                   </a>
                 </p>
               </div>

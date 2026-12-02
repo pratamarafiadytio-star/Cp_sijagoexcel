@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import type { DaysheetCatalogResponse, DaysheetLynkProduct } from '../types/site';
 import { fetchDaysheetProducts, publicAssetUrl } from '../services/siteApi';
+import { SITE_BRAND, STOREFRONT_CONFIG } from '../config/siteConfig';
 import { DaySheetLogo } from './DaySheetLogo';
 import { ScrollReveal } from './ScrollReveal';
 
@@ -156,7 +157,10 @@ export const DaysheetCatalogSection: React.FC = () => {
     };
   }, [shouldFetch]);
 
-  const items = useMemo(() => (catalog?.items ?? []).slice(0, 3), [catalog]);
+  const items = useMemo(
+    () => (catalog?.items ?? []).slice(0, STOREFRONT_CONFIG.daysheetFeaturedLimit),
+    [catalog],
+  );
 
   if (!loading && items.length === 0) {
     return null;
@@ -192,16 +196,16 @@ export const DaysheetCatalogSection: React.FC = () => {
 
             <div className="flex flex-wrap items-center gap-2.5 shrink-0">
               <a
-                href="https://daysheet.id/produk"
+                href={SITE_BRAND.partnerProductsUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 rounded-full border border-[#99E2D8] bg-white px-4 py-2.5 text-xs font-semibold text-[#0E8A7C] hover:bg-[#F0FDFA]"
               >
-                <span>Lihat Semua di Daysheet.id</span>
+                <span>Lihat Semua di {SITE_BRAND.partnerName}</span>
                 <ArrowUpRight className="h-3.5 w-3.5" />
               </a>
               <a
-                href={catalog?.storeUrl || 'https://lynk.id/daysheet'}
+                href={catalog?.storeUrl || SITE_BRAND.partnerLynkUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 rounded-full bg-[#0E8A7C] px-4 py-2.5 text-xs font-semibold text-white shadow-xs hover:opacity-90"
@@ -225,7 +229,7 @@ export const DaysheetCatalogSection: React.FC = () => {
         ) : (
           <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-3">
             {items.map((item, idx) => (
-              <ScrollReveal key={item.id} delayMs={Math.min(idx * 70, 210)}>
+              <ScrollReveal key={item.id} direction="left" delayMs={idx * 140}>
                 <DaysheetProductCard item={item} />
               </ScrollReveal>
             ))}

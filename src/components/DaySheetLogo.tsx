@@ -1,5 +1,6 @@
 import React from 'react';
 import { publicAssetUrl } from '../services/siteApi';
+import { SITE_BRAND } from '../config/siteConfig';
 
 interface DaySheetLogoProps {
   size?: 'sm' | 'md' | 'lg';
@@ -11,9 +12,9 @@ export const DaySheetLogo: React.FC<DaySheetLogoProps> = ({ size = 'md', classNa
 
   return (
     <img
-      src={publicAssetUrl('/daysheet-logo.png')}
-      alt="Daysheet.id"
-      title="Daysheet.id"
+      src={publicAssetUrl(SITE_BRAND.partnerLogoPath)}
+      alt={SITE_BRAND.partnerName}
+      title={SITE_BRAND.partnerName}
       draggable={false}
       className={`inline-block w-auto shrink-0 select-none object-contain ${heightClass} ${className}`}
     />

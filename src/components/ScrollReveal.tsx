@@ -1,9 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 
+export type RevealDirection = 'left' | 'right' | 'up';
+
 interface ScrollRevealProps {
   children: React.ReactNode;
   className?: string;
   delayMs?: number;
+  direction?: RevealDirection;
+  ready?: boolean;
 }
 
 const revealCallbacks = new WeakMap<Element, () => void>();
@@ -17,7 +21,7 @@ function getSharedRevealObserver(): IntersectionObserver | null {
     sharedObserver = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
-          if (entry.isIntersecting || entry.boundingClientRect.top < window.innerHeight) {
+          if (entry.isIntersecting || entry.boundingClientRect.top < window.innerHeight - 20) {
             const cb = revealCallbacks.get(entry.target);
             if (cb) {
               revealCallbacks.delete(entry.target);
@@ -27,19 +31,28 @@ function getSharedRevealObserver(): IntersectionObserver | null {
           }
         }
       },
-      { threshold: 0.05, rootMargin: '0px 0px -20px 0px' },
+      { threshold: 0.06, rootMargin: '0px 0px -36px 0px' },
     );
   }
   return sharedObserver;
 }
 
+const DIRECTION_CLASS: Record<RevealDirection, string> = {
+  left: 'reveal-from-left',
+  right: 'reveal-from-right',
+  up: 'reveal-from-up',
+};
+
 /**
- * Lightweight scroll-triggered entrance wrapper backed by a single shared IntersectionObserver.
+ * Smooth, unhurried scroll-triggered entrance wrapper backed by a single shared IntersectionObserver.
+ * Defaults to a left-to-right glide so each section enters gracefully without rushing.
  */
 export const ScrollReveal: React.FC<ScrollRevealProps> = ({
   children,
   className = '',
   delayMs = 0,
+  direction = 'left',
+  ready = true,
 }) => {
   const ref = useRef<HTMLDivElement | null>(null);
   const [visible, setVisible] = useState<boolean>(() => {
@@ -49,12 +62,12 @@ export const ScrollReveal: React.FC<ScrollRevealProps> = ({
 
   useEffect(() => {
     const el = ref.current;
-    if (!el || visible) return;
+    if (!el || visible || !ready) return;
 
     const rect = el.getBoundingClientRect();
-    if (rect.top < window.innerHeight + 60) {
-      setVisible(true);
-      return;
+    if (rect.top < window.innerHeight + 40) {
+      const frame = window.requestAnimationFrame(() => setVisible(true));
+      return () => window.cancelAnimationFrame(frame);
     }
 
     const observer = getSharedRevealObserver();
@@ -70,20 +83,20 @@ export const ScrollReveal: React.FC<ScrollRevealProps> = ({
       revealCallbacks.delete(el);
       observer.unobserve(el);
       setVisible(true);
-    }, 1100 + delayMs);
+    }, 1600 + delayMs);
 
     return () => {
       revealCallbacks.delete(el);
       observer.unobserve(el);
       window.clearTimeout(safetyTimer);
     };
-  }, [delayMs, visible]);
+  }, [delayMs, visible, ready]);
 
   return (
     <div
       ref={ref}
       style={delayMs ? { transitionDelay: `${delayMs}ms` } : undefined}
-      className={`reveal-base ${visible ? 'reveal-visible' : ''} ${className}`}
+      className={`reveal-base ${DIRECTION_CLASS[direction]} ${visible ? 'reveal-visible' : ''} ${className}`}
     >
       {children}
     </div>

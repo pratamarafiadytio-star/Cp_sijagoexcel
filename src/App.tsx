@@ -9,6 +9,7 @@ import {
   type StorageMode,
 } from './services/siteApi';
 import { applyThemeToDocument } from './utils/theme';
+import { SplashLoader } from './components/SplashLoader';
 
 const HomePage = lazy(() =>
   import('./pages/HomePage').then((mod) => ({ default: mod.HomePage })),
@@ -42,6 +43,16 @@ export const App: React.FC = () => {
   const [loading, setLoading] = useState<boolean>(
     () => isAdminPath(window.location.pathname) && !hasCachedSitePayload(),
   );
+  const [showSplash, setShowSplash] = useState<boolean>(() => !isAdminPath(window.location.pathname));
+  const [heroReady, setHeroReady] = useState<boolean>(() => isAdminPath(window.location.pathname));
+
+  const handleSplashFadeOutStart = useCallback(() => {
+    setHeroReady(true);
+  }, []);
+
+  const handleSplashComplete = useCallback(() => {
+    setShowSplash(false);
+  }, []);
 
   const handleProductsChange = useCallback((nextProducts: Product[]) => {
     setSiteData((prev) => ({ ...prev, products: nextProducts }));
@@ -119,15 +130,23 @@ export const App: React.FC = () => {
   }
 
   return (
-    <Suspense
-      fallback={
-        <div className="min-h-screen t-bg excel-grid-bg flex items-center justify-center">
-          <div className="h-8 w-8 animate-spin rounded-full border-3 t-border border-t-[var(--theme-primary)]" />
-        </div>
-      }
-    >
-      <HomePage data={siteData} />
-    </Suspense>
+    <>
+      {showSplash ? (
+        <SplashLoader
+          onFadeOutStart={handleSplashFadeOutStart}
+          onComplete={handleSplashComplete}
+        />
+      ) : null}
+      <Suspense
+        fallback={
+          <div className="min-h-screen t-bg excel-grid-bg flex items-center justify-center">
+            <div className="h-8 w-8 animate-spin rounded-full border-3 t-border border-t-[var(--theme-primary)]" />
+          </div>
+        }
+      >
+        <HomePage data={siteData} entranceReady={heroReady} />
+      </Suspense>
+    </>
   );
 };
 

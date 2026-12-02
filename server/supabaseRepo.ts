@@ -126,7 +126,6 @@ function mapSettingsToRow(s: Partial<SiteSettings>): Record<string, unknown> {
   if (s.whatsappLabel !== undefined) row.whatsapp_label = s.whatsappLabel;
   if (s.whatsappUrl !== undefined) row.whatsapp_url = sanitizeWhatsAppUrl(s.whatsappUrl);
   if (s.whatsappGreeting !== undefined) row.whatsapp_greeting = s.whatsappGreeting;
-  if (s.whatsappGreeting !== undefined) row.whatsapp_greeting = s.whatsappGreeting;
   if (s.instagramHandle !== undefined) row.instagram_handle = s.instagramHandle;
   if (s.instagramUrl !== undefined) row.instagram_url = s.instagramUrl;
   if (s.lynkUsername !== undefined) row.lynk_username = s.lynkUsername;
