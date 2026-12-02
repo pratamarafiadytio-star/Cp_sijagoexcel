@@ -12,7 +12,6 @@ import {
   Play,
   Search,
   Send,
-  ShieldCheck,
   ShoppingBag,
   Tag,
 } from 'lucide-react';
@@ -909,14 +908,6 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
                       </li>
                     </ul>
                   </div>
-
-                  <div className="mt-8 flex items-start gap-2.5 border-t border-white/20 pt-4 text-[11px] leading-relaxed text-white/90">
-                    <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-white" />
-                    <span>
-                      Dilindungi sistem anti-spam: dibatasi <strong>1 masukan per alamat IP</strong>.
-                      Pesan bersifat privat dan langsung masuk ke dashboard admin.
-                    </span>
-                  </div>
                 </div>
 
                 {/* Right Interactive Form Panel */}
@@ -931,12 +922,11 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
                           <h3 className="font-editorial text-lg font-bold text-slate-900">
                             {feedbackSuccess
                               ? 'Terima kasih, masukan Anda sudah terkirim!'
-                              : 'Masukan dari alamat IP Anda sudah tercatat.'}
+                              : 'Terima kasih, masukan Anda sudah kami terima.'}
                           </h3>
                           <p className="mt-1 text-xs leading-relaxed text-slate-600">
                             Tim Excel Lovers akan meninjau saran Anda untuk pembaruan katalog dan
-                            kenyamanan website berikutnya. Untuk mencegah spam, setiap IP hanya
-                            dapat mengirim 1 masukan.
+                            kenyamanan website berikutnya.
                           </p>
                         </div>
                       </div>
@@ -1045,7 +1035,7 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
 
                       <div className="flex flex-col gap-3 border-t t-border pt-4 sm:flex-row sm:items-center sm:justify-between">
                         <span className="text-[11px] opacity-65">
-                          Minimal 5 karakter · Tidak dipublikasikan ke umum
+                          Minimal 5 karakter · Terkirim langsung ke tim kami
                         </span>
                         <button
                           type="submit"
