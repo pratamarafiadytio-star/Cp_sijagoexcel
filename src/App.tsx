@@ -39,7 +39,9 @@ export const App: React.FC = () => {
   );
   const [siteData, setSiteData] = useState<PublicSitePayload>(() => getInitialSitePayload());
   const [storageMode, setStorageMode] = useState<StorageMode>('api');
-  const [loading, setLoading] = useState<boolean>(() => !hasCachedSitePayload());
+  const [loading, setLoading] = useState<boolean>(
+    () => isAdminPath(window.location.pathname) && !hasCachedSitePayload(),
+  );
 
   const handleProductsChange = useCallback((nextProducts: Product[]) => {
     setSiteData((prev) => ({ ...prev, products: nextProducts }));

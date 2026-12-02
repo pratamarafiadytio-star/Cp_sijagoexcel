@@ -20,7 +20,6 @@ import { ProductCard } from '../components/ProductCard';
 import { FloatingWhatsApp } from '../components/FloatingWhatsApp';
 import { ScrollReveal } from '../components/ScrollReveal';
 import { DaySheetLogo } from '../components/DaySheetLogo';
-import { DaysheetCatalogSection } from '../components/DaysheetCatalogSection';
 import { ExcelLoversLogo } from '../components/ExcelLoversLogo';
 import { InstagramIcon, TikTokIcon, WhatsAppIcon } from '../components/SocialIcons';
 import { PaginationControls, paginateItems } from '../components/PaginationControls';
@@ -39,6 +38,11 @@ const ProductDetailModal = lazy(() =>
 );
 const DemoModal = lazy(() =>
   import('../components/DemoModal').then((mod) => ({ default: mod.DemoModal })),
+);
+const DaysheetCatalogSection = lazy(() =>
+  import('../components/DaysheetCatalogSection').then((mod) => ({
+    default: mod.DaysheetCatalogSection,
+  })),
 );
 
 interface HomePageProps {
@@ -480,7 +484,7 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
                     </div>
 
                     <div className="mt-3 divide-y divide-[var(--theme-border)]/70">
-                      {featuredHeroProducts.map((item) => {
+                      {featuredHeroProducts.map((item, idx) => {
                         const cover = item.thumbnailUrl ? publicAssetUrl(item.thumbnailUrl) : '';
                         const priceText = formatRupiah(item.price);
                         return (
@@ -497,7 +501,10 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
                                 <img
                                   src={cover}
                                   alt={item.name}
+                                  width={56}
+                                  height={56}
                                   loading="eager"
+                                  fetchPriority={idx === 0 ? 'high' : undefined}
                                   decoding="async"
                                   className="h-14 w-14 shrink-0 rounded-xl border t-border bg-white object-contain p-1"
                                 />
@@ -916,8 +923,10 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
           </div>
         </section>
 
-        {/* 4b. Produk Partner Kolaborasi: Daysheet.id (Live via Lynk.id Open API) */}
-        <DaysheetCatalogSection />
+        {/* 4b. Produk Partner Kolaborasi: Daysheet.id (Lazy chunk + Viewport fetch) */}
+        <Suspense fallback={null}>
+          <DaysheetCatalogSection />
+        </Suspense>
 
         {/* 5. Kotak Masukan & Saran Pengunjung (Ketat 1 IP = 1 Masukan Anti-Spam) */}
         <section id="masukan" className="cv-auto border-t t-border t-bg excel-grid-bg py-14 sm:py-20">

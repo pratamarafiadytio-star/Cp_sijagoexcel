@@ -144,6 +144,9 @@ async function readJsonBody<T = Record<string, unknown>>(request: Request): Prom
   }
 }
 
+let publicSiteCache: { key: string; expiresAt: number; payload: PublicSitePayload } | null = null;
+const PUBLIC_SITE_CACHE_TTL_MS = 15_000;
+
 export async function handleEdgeApiRequest(request: Request, env: EdgeEnv): Promise<Response> {
   const cors = buildCorsHeaders(request, env);
   if (request.method === 'OPTIONS') {
@@ -160,7 +163,9 @@ export async function handleEdgeApiRequest(request: Request, env: EdgeEnv): Prom
       payload,
       200,
       cors,
-      payload.ok ? { 'Cache-Control': 'public, max-age=300' } : undefined,
+      payload.ok
+        ? { 'Cache-Control': 'public, max-age=300, stale-while-revalidate=600' }
+        : undefined,
     );
   }
 
@@ -207,10 +212,27 @@ export async function handleEdgeApiRequest(request: Request, env: EdgeEnv): Prom
       );
     }
 
-    // 2. Public site payload (no demoUrl)
+    // 2. Public site payload (no demoUrl) with short warm-isolate Edge cache
     if (pathname === '/api/site' && request.method === 'GET') {
+      const cacheKey = resolveRestUrl(env);
+      if (
+        publicSiteCache &&
+        publicSiteCache.key === cacheKey &&
+        publicSiteCache.expiresAt > Date.now()
+      ) {
+        return jsonResponse(publicSiteCache.payload, 200, cors, {
+          'Cache-Control': 'public, max-age=15, stale-while-revalidate=60',
+        });
+      }
       const payload = await repo.getPublicPayload();
-      return jsonResponse(payload, 200, cors);
+      publicSiteCache = {
+        key: cacheKey,
+        expiresAt: Date.now() + PUBLIC_SITE_CACHE_TTL_MS,
+        payload,
+      };
+      return jsonResponse(payload, 200, cors, {
+        'Cache-Control': 'public, max-age=15, stale-while-revalidate=60',
+      });
     }
 
     // 2b. Public unique-IP analytics tracking
@@ -356,6 +378,10 @@ export async function handleEdgeApiRequest(request: Request, env: EdgeEnv): Prom
     // --- All routes below require valid Admin HMAC token ---
     const auth = await authenticateAdmin(request, env, repo);
     if (!auth.ok) return auth.response;
+
+    if (request.method !== 'GET') {
+      publicSiteCache = null;
+    }
 
     // 6. Full admin payload (with demoUrl)
     if (pathname === '/api/admin/site' && request.method === 'GET') {

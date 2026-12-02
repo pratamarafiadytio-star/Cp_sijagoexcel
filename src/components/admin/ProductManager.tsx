@@ -11,7 +11,6 @@ import {
   EyeOff,
   FileSpreadsheet,
   Info,
-  Link2,
   Plus,
   Play,
   Save,
@@ -76,7 +75,6 @@ export const ProductManager: React.FC<ProductManagerProps> = ({
   const [checkoutDrafts, setCheckoutDrafts] = useState<Record<string, string>>({});
   const [savingCheckoutId, setSavingCheckoutId] = useState<string | null>(null);
   const [demoDrafts, setDemoDrafts] = useState<Record<string, string>>({});
-  const [savingDemoId, setSavingDemoId] = useState<string | null>(null);
   const [slotIds, setSlotIds] = useState<[string, string, string]>(['', '', '']);
   const [onlyDemoInTopThree, setOnlyDemoInTopThree] = useState(true);
   const [savingTopThree, setSavingTopThree] = useState(false);
@@ -279,39 +277,6 @@ export const ProductManager: React.FC<ProductManagerProps> = ({
     }
   };
 
-  const handleSaveInlineDemo = async (product: Product) => {
-    const raw = (demoDrafts[product.id] ?? product.demoUrl ?? '').trim();
-    const normalized =
-      raw && !/^https?:\/\//i.test(raw) ? `https://${raw.replace(/^\/+/, '')}` : raw;
-    const previous = products;
-    setSavingDemoId(product.id);
-    onProductsChange(
-      products.map((p) =>
-        p.id === product.id
-          ? { ...p, demoUrl: normalized, hasDemo: Boolean(normalized) }
-          : p,
-      ),
-    );
-    try {
-      await updateProduct(product.id, { demoUrl: normalized });
-      setDemoDrafts((prev) => {
-        const next = { ...prev };
-        delete next[product.id];
-        return next;
-      });
-      onNotify(
-        normalized
-          ? `Link demo "${product.name}" disimpan! Tombol Coba Demo sekarang tampil di halaman user.`
-          : `Link demo "${product.name}" dihapus.`,
-      );
-    } catch (err) {
-      onProductsChange(previous);
-      handleError(err, 'Gagal menyimpan link demo');
-    } finally {
-      setSavingDemoId(null);
-    }
-  };
-
   const handleSaveInlineCheckout = async (product: Product) => {
     const raw = (
       checkoutDrafts[product.id] ??
@@ -468,10 +433,10 @@ export const ProductManager: React.FC<ProductManagerProps> = ({
         <p className="flex items-start gap-2 rounded-2xl border t-border t-bg px-3.5 py-2.5 text-[11px] leading-relaxed opacity-80">
           <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 t-primary-text" />
           <span>
-            <strong>Panduan singkat:</strong> Gunakan panah <strong>↑ / ↓</strong> di kiri produk
-            untuk mengatur urutan etalase, ubah <strong>Link Buy Now (CO)</strong> secara manual per
-            produk (otomatis <strong className="font-formula">.../checkout</strong> untuk Lynk.id),
-            atau tempel <strong>Link Demo Google Sheets</strong> langsung di setiap baris.
+            <strong>Panduan singkat:</strong> Atur <strong>3 produk teratas &amp; link demo</strong>{' '}
+            pada kotak khusus di bawah ini. Di daftar etalase, gunakan panah{' '}
+            <strong>↑ / ↓</strong> untuk urutan dan ubah <strong>Link Buy Now (CO)</strong>{' '}
+            (otomatis <strong className="font-formula">.../checkout</strong> untuk Lynk.id).
           </span>
         </p>
       </div>
@@ -765,9 +730,9 @@ export const ProductManager: React.FC<ProductManagerProps> = ({
                           {product.badge}
                         </span>
                       ) : null}
-                      {product.hasDemo || product.demoUrl ? (
+                      {slotIds.includes(product.id) && (product.hasDemo || product.demoUrl) ? (
                         <span className="rounded-full border border-[#99E2D8] bg-[#E6F7F5] px-2.5 py-0.5 text-[10px] font-semibold text-[#0E8A7C]">
-                          Demo Aktif
+                          Demo Hero Aktif
                         </span>
                       ) : null}
                       {!product.isVisible ? (
@@ -875,32 +840,6 @@ export const ProductManager: React.FC<ProductManagerProps> = ({
                         </button>
                       </div>
                     </div>
-
-                    {/* Inline Link Demo Per Template */}
-                    <div className="mt-3 flex flex-col gap-2 rounded-2xl border border-[#99E2D8] bg-[#F2FBF9] p-2.5 sm:flex-row sm:items-center">
-                      <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#0E8A7C] shrink-0">
-                        <Link2 className="h-3.5 w-3.5" />
-                        <span>Link Demo:</span>
-                      </div>
-                      <input
-                        type="text"
-                        value={demoDrafts[product.id] ?? product.demoUrl ?? ''}
-                        onChange={(e) =>
-                          setDemoDrafts((prev) => ({ ...prev, [product.id]: e.target.value }))
-                        }
-                        placeholder="Tempel link Google Sheets / Excel demo di sini..."
-                        className="min-w-0 flex-1 rounded-xl border border-[#99E2D8] bg-white px-3 py-1.5 text-xs text-slate-800 placeholder:text-slate-400 focus:border-[#0E8A7C] focus:outline-none"
-                      />
-                      <button
-                        type="button"
-                        disabled={savingDemoId === product.id}
-                        onClick={() => handleSaveInlineDemo(product)}
-                        className="inline-flex shrink-0 items-center justify-center gap-1 rounded-xl bg-[#0E8A7C] px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-[#0B6E63] disabled:opacity-60"
-                      >
-                        <Check className="h-3.5 w-3.5" />
-                        <span>{savingDemoId === product.id ? 'Menyimpan...' : 'Simpan Demo'}</span>
-                      </button>
-                    </div>
                   </div>
                 </div>
 
@@ -979,6 +918,7 @@ export const ProductManager: React.FC<ProductManagerProps> = ({
             open={modalOpen}
             editingProduct={editingProduct}
             defaultLynkUrl={defaultLynkUrl}
+            allowDemoEdit={Boolean(editingProduct && slotIds.includes(editingProduct.id))}
             onClose={() => {
               setModalOpen(false);
               setEditingProduct(null);

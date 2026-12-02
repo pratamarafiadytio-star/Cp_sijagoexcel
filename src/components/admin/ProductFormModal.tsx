@@ -35,6 +35,7 @@ interface ProductFormModalProps {
   open: boolean;
   editingProduct: Product | null;
   defaultLynkUrl: string;
+  allowDemoEdit?: boolean;
   onClose: () => void;
   onSubmit: (payload: ProductDraft, editingId: string | null) => Promise<void>;
 }
@@ -223,6 +224,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
   open,
   editingProduct,
   defaultLynkUrl,
+  allowDemoEdit = true,
   onClose,
   onSubmit,
 }) => {
@@ -833,8 +835,9 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
                 </p>
               </div>
 
-              {/* Link Demo Interaktif Spreadsheet (Tersembunyi dari API Publik) */}
-              <div className="rounded-2xl border border-[#99E2D8] bg-[#F2FBF9] p-4 space-y-2.5 text-slate-800">
+              {/* Link Demo Interaktif Spreadsheet (Khusus 3 Produk Teratas Hero) */}
+              {allowDemoEdit ? (
+                <div className="rounded-2xl border border-[#99E2D8] bg-[#F2FBF9] p-4 space-y-2.5 text-slate-800">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <label className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-[#0E8A7C]">
                     <FileSpreadsheet className="h-3.5 w-3.5" />
@@ -943,7 +946,8 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
                     </div>
                   ) : null}
                 </div>
-              </div>
+                </div>
+              ) : null}
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>

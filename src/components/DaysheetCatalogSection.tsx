@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowUpRight,
   CheckCircle2,
@@ -120,8 +120,31 @@ const DaysheetProductCard: React.FC<{ item: DaysheetLynkProduct }> = ({ item }) 
 export const DaysheetCatalogSection: React.FC = () => {
   const [catalog, setCatalog] = useState<DaysheetCatalogResponse | null>(null);
   const [loading, setLoading] = useState(true);
+  const [shouldFetch, setShouldFetch] = useState(false);
+  const sectionRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
+    const el = sectionRef.current;
+    if (!el || shouldFetch) return;
+    if (typeof IntersectionObserver === 'undefined') {
+      setShouldFetch(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setShouldFetch(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '450px 0px' },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [shouldFetch]);
+
+  useEffect(() => {
+    if (!shouldFetch) return;
     let active = true;
     void fetchDaysheetProducts().then((res) => {
       if (!active) return;
@@ -131,7 +154,7 @@ export const DaysheetCatalogSection: React.FC = () => {
     return () => {
       active = false;
     };
-  }, []);
+  }, [shouldFetch]);
 
   const items = useMemo(() => (catalog?.items ?? []).slice(0, 3), [catalog]);
 
@@ -142,6 +165,7 @@ export const DaysheetCatalogSection: React.FC = () => {
   return (
     <section
       id="daysheet-produk"
+      ref={sectionRef}
       className="cv-auto border-t t-border t-surface py-14 sm:py-20"
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
