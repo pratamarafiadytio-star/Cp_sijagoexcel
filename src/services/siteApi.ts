@@ -600,23 +600,30 @@ export async function updatePainPoints(painPoints: PainPoint[]): Promise<PainPoi
 
 export async function createProduct(input: ProductDraft): Promise<Product> {
   try {
-    return await apiFetch<Product>('/api/products', {
+    const created = await apiFetch<Product>('/api/products', {
       method: 'POST',
       body: JSON.stringify(input),
     });
+    const cached = loadCache();
+    if (cached) saveCache({ ...cached, products: [...cached.products, created] });
+    return created;
   } catch (err) {
     if (!(err instanceof ApiUnavailableError)) throw err;
     if (isSupabaseClientConfigured()) {
       const row = await callSupabaseAdmin<Record<string, unknown>>('admin_upsert_product', {
         p_product: input,
       });
-      return mapProductRow(row, 0);
+      const created = mapProductRow(row, 0);
+      const cached = loadCache();
+      if (cached) saveCache({ ...cached, products: [...cached.products, created] });
+      return created;
     }
     const current = getOfflineDb();
     const now = new Date().toISOString();
     const created: Product = {
       ...input,
       id: `prod-${Date.now()}`,
+      hasDemo: Boolean(input.demoUrl?.trim()),
       sortOrder: current.products.length + 1,
       createdAt: now,
       updatedAt: now,
@@ -680,24 +687,45 @@ export async function updateProduct(
   id: string,
   patch: Partial<Omit<Product, 'id' | 'createdAt'>>,
 ): Promise<Product> {
+  demoInfoCache.delete(id);
   try {
-    return await apiFetch<Product>(`/api/products/${encodeURIComponent(id)}`, {
+    const updated = await apiFetch<Product>(`/api/products/${encodeURIComponent(id)}`, {
       method: 'PUT',
       body: JSON.stringify(patch),
     });
+    const cached = loadCache();
+    if (cached) {
+      saveCache({
+        ...cached,
+        products: cached.products.map((p) => (p.id === id ? updated : p)),
+      });
+    }
+    return updated;
   } catch (err) {
     if (!(err instanceof ApiUnavailableError)) throw err;
     if (isSupabaseClientConfigured()) {
       const row = await callSupabaseAdmin<Record<string, unknown>>('admin_upsert_product', {
         p_product: { id, ...patch },
       });
-      return mapProductRow(row, 0);
+      const updated = mapProductRow(row, 0);
+      const cached = loadCache();
+      if (cached) {
+        saveCache({
+          ...cached,
+          products: cached.products.map((p) => (p.id === id ? updated : p)),
+        });
+      }
+      return updated;
     }
     const current = getOfflineDb();
     let updatedItem: Product | null = null;
     const nextProducts = current.products.map((p) => {
       if (p.id !== id) return p;
-      updatedItem = { ...p, ...patch, updatedAt: new Date().toISOString() };
+      const merged = { ...p, ...patch, updatedAt: new Date().toISOString() };
+      updatedItem = {
+        ...merged,
+        hasDemo: Boolean(merged.demoUrl?.trim()),
+      };
       return updatedItem;
     });
     if (!updatedItem) throw new Error('Produk tidak ditemukan');
@@ -707,14 +735,23 @@ export async function updateProduct(
 }
 
 export async function deleteProduct(id: string): Promise<void> {
+  demoInfoCache.delete(id);
   try {
     await apiFetch<{ ok: boolean }>(`/api/products/${encodeURIComponent(id)}`, {
       method: 'DELETE',
     });
+    const cached = loadCache();
+    if (cached) {
+      saveCache({ ...cached, products: cached.products.filter((p) => p.id !== id) });
+    }
   } catch (err) {
     if (!(err instanceof ApiUnavailableError)) throw err;
     if (isSupabaseClientConfigured()) {
       await callSupabaseAdmin<boolean>('admin_delete_product', { p_id: id });
+      const cached = loadCache();
+      if (cached) {
+        saveCache({ ...cached, products: cached.products.filter((p) => p.id !== id) });
+      }
       return;
     }
     const current = getOfflineDb();

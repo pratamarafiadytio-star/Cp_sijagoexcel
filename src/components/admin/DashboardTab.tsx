@@ -305,23 +305,23 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5 sm:space-y-6 min-w-0">
       {/* Welcome & Analytics Info Banner */}
-      <div className="cute-card flex flex-col justify-between gap-4 p-5 sm:flex-row sm:items-center sm:p-6">
-        <div className="flex items-start gap-3.5">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl t-soft t-primary-text border t-border shadow-2xs">
+      <div className="cute-card flex flex-col justify-between gap-4 p-4 sm:flex-row sm:items-center sm:p-6">
+        <div className="flex items-start gap-3 min-w-0 flex-1">
+          <div className="flex h-10 w-10 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-2xl t-soft t-primary-text border t-border shadow-2xs">
             <BarChart3 className="h-5 w-5" />
           </div>
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="font-editorial text-xl font-bold t-primary-text">
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+              <h2 className="font-editorial text-lg sm:text-xl font-bold t-primary-text">
                 Dashboard &amp; Laporan Toko
               </h2>
-              <span className="inline-flex items-center gap-1 rounded-full border t-border t-soft px-2.5 py-0.5 text-[11px] font-bold t-primary-text">
+              <span className="inline-flex items-center gap-1 rounded-full border t-border t-soft px-2.5 py-0.5 text-[10px] sm:text-[11px] font-bold t-primary-text">
                 <ShieldCheck className="h-3 w-3 t-accent-text" />
                 IP Unik Aktif
               </span>
-              <span className="inline-flex items-center gap-1 rounded-full border t-border t-bg px-2.5 py-0.5 text-[11px] font-bold t-text opacity-85">
+              <span className="inline-flex items-center gap-1 rounded-full border t-border t-bg px-2.5 py-0.5 text-[10px] sm:text-[11px] font-bold t-text opacity-85">
                 {storageMode === 'api' ? (
                   <>
                     <Cloud className="h-3 w-3 t-accent-text" />
@@ -336,9 +336,9 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
               </span>
             </div>
             <p className="mt-1 text-xs leading-relaxed opacity-75">
-              Semua views &amp; klik dihitung berdasarkan alamat <strong>IP unik</strong> (1 IP = 1
-              hitungan per web atau per template) supaya refresh berulang tidak menggandakan angka.
-              Pembaruan terakhir: <span className="font-semibold t-text">{formattedUpdated}</span>
+              Views &amp; klik dihitung per <strong>IP unik</strong> agar refresh berulang tidak
+              menggandakan angka. Pembaruan:{' '}
+              <span className="font-semibold t-text">{formattedUpdated}</span>
             </p>
           </div>
         </div>
@@ -347,95 +347,95 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
           type="button"
           onClick={() => void loadAnalytics(true)}
           disabled={loading || refreshing}
-          className="cute-pill inline-flex shrink-0 items-center justify-center gap-2 rounded-full border t-border t-soft px-4 py-2 text-xs font-bold t-primary-text hover:opacity-85 disabled:opacity-60"
+          className="cute-pill inline-flex w-full sm:w-auto shrink-0 items-center justify-center gap-2 rounded-full border t-border t-soft px-4 py-2 text-xs font-bold t-primary-text hover:opacity-85 disabled:opacity-60"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`} />
           <span>{refreshing ? 'Memuat...' : 'Segarkan Data'}</span>
         </button>
       </div>
 
-      {/* 4 Main KPI Summary Cards */}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="cute-card p-5">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider opacity-70">
-              Total Views Web
+      {/* 4 Main KPI Summary Cards (2x2 clean grid on mobile, 4 columns on wide screens) */}
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+        <div className="cute-card min-w-0 p-3.5 sm:p-5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="truncate text-[10px] sm:text-[11px] font-bold uppercase tracking-wider opacity-70">
+              Views Web
             </span>
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl border t-border t-soft t-primary-text">
-              <Globe className="h-4 w-4" />
+            <span className="flex h-7 w-7 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-xl border t-border t-soft t-primary-text">
+              <Globe className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             </span>
           </div>
-          <p className="mt-3 font-editorial text-3xl font-bold t-text">
+          <p className="mt-2 sm:mt-3 font-editorial text-2xl sm:text-3xl font-bold t-text">
             {loading ? '...' : summary.totalUniqueWebViews.toLocaleString('id-ID')}
           </p>
-          <p className="mt-1 text-[11px] opacity-70">Pengunjung unik membuka website</p>
+          <p className="mt-1 text-[10px] sm:text-[11px] opacity-70">Pengunjung IP unik</p>
         </div>
 
-        <div className="cute-card p-5">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider opacity-70">
-              Views Template
+        <div className="cute-card min-w-0 p-3.5 sm:p-5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="truncate text-[10px] sm:text-[11px] font-bold uppercase tracking-wider opacity-70">
+              Views Produk
             </span>
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl border t-border t-soft t-primary-text">
-              <Eye className="h-4 w-4" />
+            <span className="flex h-7 w-7 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-xl border t-border t-soft t-primary-text">
+              <Eye className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             </span>
           </div>
-          <p className="mt-3 font-editorial text-3xl font-bold t-text">
+          <p className="mt-2 sm:mt-3 font-editorial text-2xl sm:text-3xl font-bold t-text">
             {loading ? '...' : summary.totalUniqueProductViews.toLocaleString('id-ID')}
           </p>
-          <p className="mt-1 text-[11px] opacity-70">Detail / demo template dibuka (IP unik)</p>
+          <p className="mt-1 text-[10px] sm:text-[11px] opacity-70">Detail / demo dibuka</p>
         </div>
 
-        <div className="cute-card p-5">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider opacity-70">
-              Klik Beli / Link
+        <div className="cute-card min-w-0 p-3.5 sm:p-5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="truncate text-[10px] sm:text-[11px] font-bold uppercase tracking-wider opacity-70">
+              Klik Beli
             </span>
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl border t-border t-soft t-accent-text">
-              <MousePointerClick className="h-4 w-4" />
+            <span className="flex h-7 w-7 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-xl border t-border t-soft t-accent-text">
+              <MousePointerClick className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             </span>
           </div>
-          <p className="mt-3 font-editorial text-3xl font-bold t-text">
+          <p className="mt-2 sm:mt-3 font-editorial text-2xl sm:text-3xl font-bold t-text">
             {loading ? '...' : summary.totalUniqueProductClicks.toLocaleString('id-ID')}
           </p>
-          <p className="mt-1 text-[11px] opacity-70">
-            Rasio klik dari web: <span className="font-bold t-primary-text">{overallCtr}</span>
+          <p className="mt-1 text-[10px] sm:text-[11px] opacity-70">
+            Rasio klik: <span className="font-bold t-primary-text">{overallCtr}</span>
           </p>
         </div>
 
-        <div className="cute-card p-5">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider opacity-70">
+        <div className="cute-card min-w-0 p-3.5 sm:p-5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="truncate text-[10px] sm:text-[11px] font-bold uppercase tracking-wider opacity-70">
               Etalase &amp; Demo
             </span>
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl border t-border t-soft t-primary-text">
-              <PackageCheck className="h-4 w-4" />
+            <span className="flex h-7 w-7 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-xl border t-border t-soft t-primary-text">
+              <PackageCheck className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             </span>
           </div>
-          <p className="mt-3 font-editorial text-3xl font-bold t-text">
+          <p className="mt-2 sm:mt-3 font-editorial text-2xl sm:text-3xl font-bold t-text">
             {visibleCount}
-            <span className="text-base font-normal opacity-60"> / {products.length}</span>
+            <span className="text-sm sm:text-base font-normal opacity-60"> / {products.length}</span>
           </p>
-          <p className="mt-1 text-[11px] opacity-70">
-            {demoCount} punya demo • {hiddenCount} sembunyi
+          <p className="mt-1 text-[10px] sm:text-[11px] opacity-70">
+            {demoCount} demo • {hiddenCount} sembunyi
           </p>
         </div>
       </div>
 
       {/* Top 3 Leaderboard + Store Readiness Checklist */}
-      <div className="grid gap-5 lg:grid-cols-12">
+      <div className="grid gap-4 sm:gap-5 lg:grid-cols-12 min-w-0">
         {/* Top 3 Templates */}
-        <div className="cute-card p-5 sm:p-6 lg:col-span-6">
-          <div className="flex items-center justify-between border-b t-border pb-3">
-            <div className="flex items-center gap-2.5">
+        <div className="cute-card min-w-0 p-4 sm:p-6 lg:col-span-6">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b t-border pb-3">
+            <div className="flex items-center gap-2.5 min-w-0">
               <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border t-border t-soft t-primary-text">
                 <Award className="h-4 w-4" />
               </span>
-              <div>
-                <h3 className="font-editorial text-lg font-bold t-primary-text">
+              <div className="min-w-0">
+                <h3 className="font-editorial text-base sm:text-lg font-bold t-primary-text">
                   Peringkat Template Teratas
                 </h3>
-                <p className="text-xs opacity-70">
+                <p className="text-[11px] sm:text-xs opacity-70">
                   3 template dengan minat klik &amp; views IP unik tertinggi
                 </p>
               </div>
@@ -443,7 +443,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
             <button
               type="button"
               onClick={() => onNavigateTab('products')}
-              className="text-xs font-bold t-accent-text hover:underline"
+              className="shrink-0 text-xs font-bold t-accent-text hover:underline"
             >
               Atur Produk →
             </button>
@@ -456,9 +456,9 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
               topTemplates.map((item, idx) => (
                 <div
                   key={item.product.id}
-                  className="flex items-center justify-between gap-3 rounded-2xl border t-border t-bg px-3.5 py-2.5"
+                  className="flex flex-col gap-2 rounded-2xl border t-border t-bg px-3.5 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3"
                 >
-                  <div className="flex items-center gap-3 min-w-0">
+                  <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
                     <span
                       className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[11px] font-bold ${idx === 0
                         ? 't-gradient-btn shadow-2xs'
@@ -467,7 +467,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                     >
                       0{idx + 1}
                     </span>
-                    <div className="min-w-0">
+                    <div className="min-w-0 flex-1">
                       <p className="truncate text-xs font-bold t-text">{item.product.name}</p>
                       <p className="truncate text-[11px] opacity-70">
                         {item.product.category} • {formatRupiah(item.product.price) || 'Custom'}
@@ -475,7 +475,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-1.5 shrink-0 text-[11px]">
+                  <div className="flex items-center gap-1.5 self-end sm:self-auto shrink-0 text-[11px]">
                     <span className="inline-flex items-center gap-1 rounded-full border t-border t-surface px-2.5 py-0.5 font-semibold t-text">
                       <Eye className="h-3 w-3 t-primary-text" />
                       {item.uniqueViews}
@@ -492,17 +492,17 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
         </div>
 
         {/* Storefront Readiness Checklist */}
-        <div className="cute-card p-5 sm:p-6 lg:col-span-6">
+        <div className="cute-card min-w-0 p-4 sm:p-6 lg:col-span-6">
           <div className="flex items-center gap-2.5 border-b t-border pb-3">
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border t-border t-soft t-primary-text">
               <CheckCircle2 className="h-4 w-4" />
             </span>
-            <div>
-              <h3 className="font-editorial text-lg font-bold t-primary-text">
+            <div className="min-w-0">
+              <h3 className="font-editorial text-base sm:text-lg font-bold t-primary-text">
                 Checklist Kelengkapan Website
               </h3>
-              <p className="text-xs opacity-70">
-                Pantau cepat bagian website yang sudah aktif atau masih perlu dilengkapi
+              <p className="text-[11px] sm:text-xs opacity-70">
+                Pantau cepat bagian website yang aktif atau perlu dilengkapi
               </p>
             </div>
           </div>
@@ -513,14 +513,14 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                 key={item.label}
                 type="button"
                 onClick={() => onNavigateTab(item.tab)}
-                className="flex w-full items-center justify-between gap-3 rounded-2xl border t-border t-bg px-3.5 py-2.5 text-left transition hover:t-soft"
+                className="flex w-full items-center justify-between gap-2.5 rounded-2xl border t-border t-bg px-3 py-2.5 text-left transition hover:t-soft"
               >
-                <div className="flex items-center gap-2.5 min-w-0">
+                <div className="flex items-center gap-2.5 min-w-0 flex-1">
                   <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border t-border t-surface t-primary-text">
                     {item.icon}
                   </span>
-                  <div className="min-w-0">
-                    <p className="text-xs font-bold t-text">{item.label}</p>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-xs font-bold t-text">{item.label}</p>
                     <p className="truncate text-[11px] opacity-70">{item.detail}</p>
                   </div>
                 </div>
@@ -539,8 +539,8 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
         </div>
       </div>
 
-      {/* Per-Template Performance Report Table */}
-      <div className="cute-card p-5 sm:p-6">
+      {/* Per-Template Performance Report (Mobile Card List + Desktop Table) */}
+      <div className="cute-card min-w-0 p-4 sm:p-6">
         <div className="flex flex-col justify-between gap-3 border-b t-border pb-4 sm:flex-row sm:items-center">
           <div>
             <h3 className="flex items-center gap-2 font-editorial text-lg font-bold t-primary-text">
@@ -603,7 +603,101 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
           </div>
         ) : (
           <>
-            <div className="mt-4 overflow-x-auto">
+            {/* Mobile Friendly Cards (< md) */}
+            <div className="mt-4 space-y-3 md:hidden">
+              {paginatedRows.map((row, localIdx) => {
+                const rowNumber = startIndex + localIdx + 1;
+                const viewPercent = Math.round((row.uniqueViews / maxMetric) * 100);
+                const clickPercent = Math.round((row.uniqueClicks / maxMetric) * 100);
+                return (
+                  <div
+                    key={row.product.id}
+                    className="rounded-2xl border t-border t-bg p-3.5 space-y-3"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="text-[11px] font-bold opacity-55">#{rowNumber}</span>
+                          <p className="text-xs font-bold t-text break-words">
+                            {row.product.name}
+                          </p>
+                        </div>
+                        <p className="mt-0.5 text-[11px] opacity-70">
+                          {row.product.category || 'Template Excel'} •{' '}
+                          <span className="font-semibold t-primary-text">
+                            {formatRupiah(row.product.price) || 'Konsultasi'}
+                          </span>
+                        </p>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-1 shrink-0">
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${row.product.isVisible
+                            ? 'border t-border t-soft t-primary-text'
+                            : 'bg-stone-100 text-stone-500'
+                            }`}
+                        >
+                          {row.product.isVisible ? 'Tampil' : 'Sembunyi'}
+                        </span>
+                        {row.product.hasDemo || row.product.demoUrl ? (
+                          <span className="inline-flex items-center gap-0.5 rounded-full border t-border bg-white px-2 py-0.5 text-[10px] font-bold t-accent-text">
+                            <Play className="h-2.5 w-2.5 fill-current" />
+                            Demo
+                          </span>
+                        ) : null}
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-2 rounded-xl border t-border bg-white p-2 text-center">
+                      <div>
+                        <span className="block text-[10px] opacity-60">Views</span>
+                        <span className="text-xs font-bold t-text">
+                          {row.uniqueViews.toLocaleString('id-ID')}
+                        </span>
+                      </div>
+                      <div className="border-x t-border">
+                        <span className="block text-[10px] opacity-60">Klik</span>
+                        <span className="text-xs font-bold t-primary-text">
+                          {row.uniqueClicks.toLocaleString('id-ID')}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="block text-[10px] opacity-60">Rasio</span>
+                        <span className="text-xs font-bold t-accent-text">{row.ctr}%</span>
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <div className="flex items-center gap-2">
+                        <span className="w-9 text-[10px] font-semibold opacity-65">Views</span>
+                        <div className="h-1.5 flex-1 overflow-hidden rounded-full t-soft">
+                          <div
+                            className="h-full rounded-full t-accent-bg opacity-70"
+                            style={{
+                              width: `${Math.max(viewPercent, row.uniqueViews > 0 ? 4 : 0)}%`,
+                            }}
+                          />
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className="w-9 text-[10px] font-semibold opacity-65">Klik</span>
+                        <div className="h-1.5 flex-1 overflow-hidden rounded-full t-soft">
+                          <div
+                            className="h-full rounded-full t-primary-bg"
+                            style={{
+                              width: `${Math.max(clickPercent, row.uniqueClicks > 0 ? 4 : 0)}%`,
+                            }}
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Desktop Table View (>= md) */}
+            <div className="mt-4 hidden overflow-x-auto md:block">
               <table className="w-full min-w-[680px] text-left">
                 <thead>
                   <tr className="border-b t-border text-[11px] font-bold uppercase tracking-wider opacity-65">
@@ -715,12 +809,12 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
       </div>
 
       {/* Quick Shortcuts ordered from most important to least important */}
-      <div className="cute-card p-5 sm:p-6">
+      <div className="cute-card min-w-0 p-4 sm:p-6">
         <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider opacity-70">
-          <Zap className="h-3.5 w-3.5 t-accent-text" />
-          <span>Akses Cepat Pengelolaan (Urutan Prioritas)</span>
+          <Zap className="h-3.5 w-3.5 shrink-0 t-accent-text" />
+          <span className="truncate">Akses Cepat Pengelolaan</span>
         </p>
-        <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
           <button
             type="button"
             onClick={() => onNavigateTab('products')}
@@ -792,14 +886,14 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
       </div>
 
       {/* Visitor Feedback Viewer (Strict 1 IP = 1 Comment Anti-Spam) */}
-      <div className="cute-card p-5 sm:p-6">
+      <div className="cute-card min-w-0 p-4 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b t-border pb-4">
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2.5 min-w-0">
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border t-border t-soft t-primary-text">
               <MessageSquare className="h-4 w-4" />
             </span>
-            <div>
-              <h3 className="font-editorial text-lg font-bold t-text">
+            <div className="min-w-0">
+              <h3 className="font-editorial text-base sm:text-lg font-bold t-text">
                 Masukan &amp; Saran Pengunjung ({feedbackList.length})
               </h3>
               <p className="text-[11px] opacity-65">
