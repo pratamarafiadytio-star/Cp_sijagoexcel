@@ -144,6 +144,13 @@ export const DemoModal: React.FC<DemoModalProps> = ({ product, defaultLynkUrl, o
   );
   const priceLabel = formatRupiah(product.price);
   const isReadOnlyMode = accessMode === 'viewer' || accessMode === 'published';
+  const isMobileUa =
+    typeof navigator !== 'undefined' &&
+    /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini|Mobile/i.test(navigator.userAgent);
+  const shouldHideMobileSheetTopBar =
+    isMobileUa &&
+    embedSrc.includes('docs.google.com/spreadsheets') &&
+    embedSrc.includes('/edit');
 
   return (
     <div
@@ -358,7 +365,12 @@ export const DemoModal: React.FC<DemoModalProps> = ({ product, defaultLynkUrl, o
                 setIframeLoaded(true);
                 setSwitchingTab(false);
               }}
-              className="h-full w-full border-0 bg-white"
+              style={
+                shouldHideMobileSheetTopBar
+                  ? { marginTop: '-65px', height: 'calc(100% + 65px)' }
+                  : undefined
+              }
+              className="w-full h-full border-0 bg-white"
               allow="clipboard-read; clipboard-write"
             />
           ) : null}
