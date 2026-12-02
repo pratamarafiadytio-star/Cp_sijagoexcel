@@ -775,9 +775,9 @@ function formatClientDemoUrl(rawUrl: string, gid?: string): string {
     if (parsed.hostname.includes('docs.google.com') && sheetMatch) {
       const existingGid = `${parsed.search}${parsed.hash}`.match(/gid=(-?\d+)/)?.[1] || '';
       const activeGid = gid?.trim() || existingGid;
+      const gidQuery = activeGid ? `&gid=${encodeURIComponent(activeGid)}` : '';
       const gidHash = activeGid ? `#gid=${encodeURIComponent(activeGid)}` : '';
-      // Keep query string fixed (?rm=minimal) so hash switching between sheet tabs never reloads the spreadsheet app
-      return `https://docs.google.com/spreadsheets/d/${sheetMatch[1]}/edit?rm=minimal${gidHash}`;
+      return `https://docs.google.com/spreadsheets/d/${sheetMatch[1]}/edit?rm=minimal&ui=2${gidQuery}${gidHash}`;
     }
 
     const driveMatch = parsed.pathname.match(/\/file\/d\/([a-zA-Z0-9_-]+)/);

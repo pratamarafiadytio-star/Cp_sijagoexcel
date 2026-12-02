@@ -59,15 +59,6 @@ export const DemoModal: React.FC<DemoModalProps> = ({ product, defaultLynkUrl, o
     setAccessMode(info.accessMode);
     setAccessLabel(info.accessLabel);
 
-    if (info.accessMode === 'restricted') {
-      setDemoError(
-        info.accessLabel ||
-          'File Google Sheets masih disetel Privat. Buka akses Share menjadi "Anyone with link" di Google Sheets agar demo tampil.',
-      );
-      setResolving(false);
-      return;
-    }
-
     if (!info.embedUrl) {
       setDemoError(
         'Tautan demo Google Sheets untuk template ini belum aktif atau belum valid.',
@@ -133,14 +124,6 @@ export const DemoModal: React.FC<DemoModalProps> = ({ product, defaultLynkUrl, o
   const handleSelectSheetTab = (tab: DemoSheetTab) => {
     if (!product || tab.gid === activeTabGid || !embedSrc) return;
     setActiveTabGid(tab.gid);
-    // Hash-only switch (#gid=...) jumps directly inside the loaded Google Sheet without reloading the iframe
-    if (embedSrc.includes('/spreadsheets/d/') && !embedSrc.includes('/d/e/')) {
-      const base = embedSrc.split('#')[0];
-      setSwitchingTab(true);
-      setEmbedSrc(`${base}#gid=${encodeURIComponent(tab.gid)}`);
-      return;
-    }
-
     setSwitchingTab(true);
     void resolveDemoInfo(product.id, tab.gid).then((info) => {
       if (info.embedUrl && info.embedUrl !== embedSrc) {

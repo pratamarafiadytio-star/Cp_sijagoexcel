@@ -47,14 +47,15 @@ export function buildInteractiveDemoEmbedUrl(rawDemoUrl: string, gidOverride?: s
     }
 
     // Google Sheets standard URL (supports /spreadsheets/d/... and /spreadsheets/u/0/d/...):
-    // Keep query string fixed (?rm=minimal) and put gid in #gid= only so switching tabs never reloads the whole spreadsheet
+    // Keeps native Google Sheets cell/sheet protection rules & reliable gid navigation intact
     const gsheetMatch = url.pathname.match(/\/spreadsheets\/(?:u\/\d+\/)?d\/([a-zA-Z0-9_-]+)/);
     if (url.hostname.includes('docs.google.com') && gsheetMatch) {
       const sheetId = gsheetMatch[1];
       const gidMatch = `${url.search}${url.hash}`.match(/gid=(-?\d+)/);
       const gid = gidOverride?.trim() || gidMatch?.[1] || '';
+      const gidQuery = gid ? `&gid=${encodeURIComponent(gid)}` : '';
       const gidHash = gid ? `#gid=${encodeURIComponent(gid)}` : '';
-      return `https://docs.google.com/spreadsheets/d/${sheetId}/edit?rm=minimal${gidHash}`;
+      return `https://docs.google.com/spreadsheets/d/${sheetId}/edit?rm=minimal&ui=2${gidQuery}${gidHash}`;
     }
 
     // Google Drive file preview link
@@ -209,16 +210,14 @@ async function detectGoogleSheetAccessMode(
     if (
       res.status === 401 ||
       res.status === 403 ||
-      /accounts\.google\.com/i.test(location)
+      ((res.status === 301 || res.status === 302 || res.status === 303) &&
+        /accounts\.google\.com/i.test(location))
     ) {
       accessMode = 'restricted';
       accessLabel = 'Privat — belum dibuka akses link publik (Share: Anyone with link)';
     } else if (res.ok) {
       const snippet = (await res.text()).slice(0, 120_000);
-      if (/accounts\.google\.com\/ServiceLogin/i.test(snippet)) {
-        accessMode = 'restricted';
-        accessLabel = 'Privat — perlu login Google (Share belum dibuka ke publik)';
-      } else if (
+      if (
         /"canEdit":\s*false/i.test(snippet) ||
         /"isReadOnly":\s*true/i.test(snippet) ||
         /"aclRole":\s*"reader"/i.test(snippet)
