@@ -1,6 +1,7 @@
 import type {
   AnalyticsEventType,
   AnalyticsSummary,
+  DaysheetCatalogResponse,
   DemoAccessMode,
   DemoInspectResult,
   DemoSheetTab,
@@ -1382,5 +1383,28 @@ export async function deleteAdminFeedback(id: string): Promise<void> {
     } catch {
       // ignore
     }
+  }
+}
+
+export async function fetchDaysheetProducts(): Promise<DaysheetCatalogResponse> {
+  const fallback: DaysheetCatalogResponse = {
+    ok: false,
+    storeName: 'Daysheet.id',
+    username: 'daysheet',
+    storeUrl: 'https://lynk.id/daysheet',
+    items: [],
+  };
+  if (!shouldTryBackendApi()) return fallback;
+  try {
+    const res = await fetch(apiUrl('/api/daysheet/products'), {
+      headers: { Accept: 'application/json' },
+    });
+    const contentType = res.headers.get('content-type') || '';
+    if (!res.ok || !contentType.includes('application/json')) {
+      return fallback;
+    }
+    return (await res.json()) as DaysheetCatalogResponse;
+  } catch {
+    return fallback;
   }
 }

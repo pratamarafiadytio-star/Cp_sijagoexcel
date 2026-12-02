@@ -20,6 +20,7 @@ import { ProductCard } from '../components/ProductCard';
 import { FloatingWhatsApp } from '../components/FloatingWhatsApp';
 import { ScrollReveal } from '../components/ScrollReveal';
 import { DaySheetLogo } from '../components/DaySheetLogo';
+import { DaysheetCatalogSection } from '../components/DaysheetCatalogSection';
 import { ExcelLoversLogo } from '../components/ExcelLoversLogo';
 import { InstagramIcon, TikTokIcon, WhatsAppIcon } from '../components/SocialIcons';
 import { PaginationControls, paginateItems } from '../components/PaginationControls';
@@ -282,6 +283,9 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
             </a>
             <a href="#tentang" className="hover:opacity-75 transition-opacity">
               Tentang
+            </a>
+            <a href="#daysheet-produk" className="text-[#0E8A7C] hover:opacity-75 transition-opacity">
+              Daysheet.id
             </a>
           </nav>
 
@@ -870,6 +874,9 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
             </div>
           </div>
         </section>
+
+        {/* 4b. Produk Partner Kolaborasi: Daysheet.id (Live via Lynk.id Open API) */}
+        <DaysheetCatalogSection />
 
         {/* 5. Kotak Masukan & Saran Pengunjung (Ketat 1 IP = 1 Masukan Anti-Spam) */}
         <section id="masukan" className="cv-auto border-t t-border t-bg excel-grid-bg py-14 sm:py-20">

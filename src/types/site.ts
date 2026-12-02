@@ -174,3 +174,27 @@ export interface FeedbackSubmitResult {
   error?: string;
   item?: SiteFeedback;
 }
+
+export interface DaysheetLynkProduct {
+  id: string;
+  name: string;
+  price: number | null;
+  originalPrice: number | null;
+  currency: string;
+  imageUrl: string;
+  productUrl: string;
+  checkoutUrl: string;
+  type: string;
+  description?: string;
+  ratingText?: string;
+}
+
+export interface DaysheetCatalogResponse {
+  ok: boolean;
+  storeName: string;
+  username: string;
+  storeUrl: string;
+  items: DaysheetLynkProduct[];
+  cached?: boolean;
+  error?: string;
+}

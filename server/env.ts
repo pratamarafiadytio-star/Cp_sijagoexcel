@@ -64,6 +64,7 @@ export const env = {
   supabaseRestUrl: rawRestUrl || (rawSupabaseUrl ? `${rawSupabaseUrl}/rest/v1` : ''),
   supabasePublishableKey: (process.env.SUPABASE_PUBLISHABLE_KEY || '').trim(),
   supabaseSecretKey: (process.env.SUPABASE_SECRET_KEY || '').trim(),
+  lynkApiKey: (process.env.LYNK_API_KEY || '').trim(),
 } as const;
 
 export function hashPinScrypt(plainPin: string): string {

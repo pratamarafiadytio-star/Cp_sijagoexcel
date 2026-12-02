@@ -12,6 +12,7 @@ import {
   parsePastedLynkContent,
   pullProductsFromLynkUrl,
 } from './lynkParser.js';
+import { fetchDaysheetLynkCatalog } from './lynkApi.js';
 import { SupabaseRestRepository } from './supabaseRepo.js';
 import type { PainPoint, ProductDraft, PublicSitePayload, SiteSettings } from '../src/types/site.js';
 
@@ -27,6 +28,7 @@ export interface EdgeEnv {
   ADMIN_TOKEN_SECRET?: string;
   ADMIN_TOKEN_TTL_HOURS?: string;
   ALLOWED_ORIGINS?: string;
+  LYNK_API_KEY?: string;
 }
 
 function buildCorsHeaders(request: Request, env: EdgeEnv): Record<string, string> {
@@ -150,6 +152,18 @@ export async function handleEdgeApiRequest(request: Request, env: EdgeEnv): Prom
 
   const url = new URL(request.url);
   const pathname = url.pathname.replace(/\/+$/, '') || '/';
+
+  // Public Daysheet.id live catalog via Lynk.id Open API (independent of Supabase)
+  if (pathname === '/api/daysheet/products' && request.method === 'GET') {
+    const payload = await fetchDaysheetLynkCatalog(env.LYNK_API_KEY || '');
+    return jsonResponse(
+      payload,
+      200,
+      cors,
+      payload.ok ? { 'Cache-Control': 'public, max-age=300' } : undefined,
+    );
+  }
+
   const repo = createRepo(env);
 
   if (!repo) {
@@ -163,6 +177,7 @@ export async function handleEdgeApiRequest(request: Request, env: EdgeEnv): Prom
           hasSupabaseSecretKey: Boolean(resolveSecretKey(env)),
           hasOwnerPin: Boolean((env.OWNER_PIN || '').trim()),
           hasAdminTokenSecret: Boolean((env.ADMIN_TOKEN_SECRET || '').trim()),
+          hasLynkApiKey: Boolean((env.LYNK_API_KEY || '').trim()),
         },
         error: 'Kredensial SUPABASE_REST_URL / SUPABASE_SECRET_KEY belum diatur di Cloudflare.',
       },
@@ -181,6 +196,7 @@ export async function handleEdgeApiRequest(request: Request, env: EdgeEnv): Prom
           driver: 'supabase',
           supabaseConfigured: true,
           schemaReady: check.ready,
+          hasLynkApiKey: Boolean((env.LYNK_API_KEY || '').trim()),
           storage: check.ready
             ? 'Supabase Cloud (Cloudflare Edge)'
             : 'Supabase menunggu skema SQL',

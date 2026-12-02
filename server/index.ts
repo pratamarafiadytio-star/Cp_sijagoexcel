@@ -13,6 +13,7 @@ import {
   parsePastedLynkContent,
   pullProductsFromLynkUrl,
 } from './lynkParser.js';
+import { fetchDaysheetLynkCatalog } from './lynkApi.js';
 
 const app = express();
 const PORT = env.port;
@@ -140,6 +141,19 @@ app.get('/api/site', async (_req, res) => {
     res.json(payload);
   } catch (error) {
     res.status(500).json({ error: 'Gagal memuat data website', detail: String(error) });
+  }
+});
+
+// Get live Daysheet.id products via Lynk.id Open API (LYNK_API_KEY kept server-side)
+app.get('/api/daysheet/products', async (_req, res) => {
+  try {
+    const payload = await fetchDaysheetLynkCatalog(env.lynkApiKey);
+    if (payload.ok) {
+      res.setHeader('Cache-Control', 'public, max-age=300');
+    }
+    res.json(payload);
+  } catch (error) {
+    res.status(500).json({ ok: false, items: [], error: String(error) });
   }
 });
 
