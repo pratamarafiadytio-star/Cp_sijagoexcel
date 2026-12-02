@@ -206,7 +206,7 @@ export const DaysheetCatalogSection: React.FC = () => {
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 rounded-full bg-[#0E8A7C] px-4 py-2.5 text-xs font-semibold text-white shadow-xs hover:opacity-90"
               >
-                <span>Toko Lynk.id</span>
+                <span>Etalase</span>
                 <ExternalLink className="h-3.5 w-3.5" />
               </a>
             </div>
