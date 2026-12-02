@@ -106,29 +106,60 @@ const APPS_SCRIPT_LOCK_FORMULAS = `function kunciSemuaSelRumus() {
       return Boolean((f1 && f1.charAt(0) === '=') || (f2 && f2.charAt(0) === '='));
     }
 
+    var formulaGrid = [];
+    for (var r = 0; r < formulas.length; r++) {
+      formulaGrid[r] = [];
+      for (var c = 0; c < formulas[r].length; c++) {
+        formulaGrid[r][c] = isFormulaCell(r, c);
+      }
+    }
+
+    // Perluas proteksi ke seluruh area sel gabungan (merged cells seperti B21:C21)
+    var mergedRanges = dataRange.getMergedRanges();
+    for (var m = 0; m < mergedRanges.length; m++) {
+      var mr = mergedRanges[m];
+      var mrR0 = mr.getRow() - startR;
+      var mrC0 = mr.getColumn() - startC;
+      var mrR1 = mrR0 + mr.getNumRows() - 1;
+      var mrC1 = mrC0 + mr.getNumColumns() - 1;
+      var hasF = false;
+      for (var rr = Math.max(0, mrR0); rr <= Math.min(formulaGrid.length - 1, mrR1) && !hasF; rr++) {
+        for (var cc = Math.max(0, mrC0); cc <= Math.min(formulaGrid[rr].length - 1, mrC1); cc++) {
+          if (formulaGrid[rr][cc]) { hasF = true; break; }
+        }
+      }
+      if (hasF) {
+        for (var rr2 = Math.max(0, mrR0); rr2 <= Math.min(formulaGrid.length - 1, mrR1); rr2++) {
+          for (var cc2 = Math.max(0, mrC0); cc2 <= Math.min(formulaGrid[rr2].length - 1, mrC1); cc2++) {
+            formulaGrid[rr2][cc2] = true;
+          }
+        }
+      }
+    }
+
     // Gabungkan sel rumus berurutan menjadi blok persegi agar cepat & rapi
     var blocks = [];
-    for (var r = 0; r < formulas.length; r++) {
-      var c = 0;
-      while (c < formulas[r].length) {
-        if (isFormulaCell(r, c)) {
-          var cStart = c;
-          while (c + 1 < formulas[r].length && isFormulaCell(r, c + 1)) {
-            c++;
+    for (var r2 = 0; r2 < formulaGrid.length; r2++) {
+      var c2 = 0;
+      while (c2 < formulaGrid[r2].length) {
+        if (formulaGrid[r2][c2]) {
+          var cStart = c2;
+          while (c2 + 1 < formulaGrid[r2].length && formulaGrid[r2][c2 + 1]) {
+            c2++;
           }
           var merged = false;
           for (var b = blocks.length - 1; b >= 0; b--) {
-            if (blocks[b].rEnd === r - 1 && blocks[b].cStart === cStart && blocks[b].cEnd === c) {
-              blocks[b].rEnd = r;
+            if (blocks[b].rEnd === r2 - 1 && blocks[b].cStart === cStart && blocks[b].cEnd === c2) {
+              blocks[b].rEnd = r2;
               merged = true;
               break;
             }
           }
           if (!merged) {
-            blocks.push({ rStart: r, rEnd: r, cStart: cStart, cEnd: c });
+            blocks.push({ rStart: r2, rEnd: r2, cStart: cStart, cEnd: c2 });
           }
         }
-        c++;
+        c2++;
       }
     }
 
