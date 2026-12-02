@@ -6,7 +6,6 @@ import {
   FileSpreadsheet,
   Globe,
   Images,
-  Play,
   ShoppingCart,
 } from 'lucide-react';
 import type { Product } from '../types/site';
@@ -23,7 +22,6 @@ interface ProductCardProps {
   defaultLynkUrl?: string;
   isPreview?: boolean;
   onInspect?: (product: Product) => void;
-  onOpenDemo?: (product: Product) => void;
 }
 
 export const ProductCard: React.FC<ProductCardProps> = memo(({
@@ -31,7 +29,6 @@ export const ProductCard: React.FC<ProductCardProps> = memo(({
   defaultLynkUrl = 'https://lynk.id',
   isPreview = false,
   onInspect,
-  onOpenDemo,
 }) => {
   const formattedPrice = useMemo(() => formatRupiah(product.price), [product.price]);
   const productHref = useMemo(
@@ -220,25 +217,6 @@ export const ProductCard: React.FC<ProductCardProps> = memo(({
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-            {product.hasDemo || product.demoUrl ? (
-              isPreview ? (
-                <span className="inline-flex items-center gap-1 rounded-full border border-[#99E2D8] bg-[#F0FDFA] px-2.5 py-1.5 text-[11px] font-bold text-[#0E8A7C]">
-                  <Play className="h-3 w-3 fill-current" />
-                  <span>Demo</span>
-                </span>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => onOpenDemo?.(product)}
-                  className="cute-pill inline-flex items-center gap-1 rounded-full border border-[#99E2D8] bg-[#F0FDFA] px-2.5 py-1.5 text-[11px] font-bold text-[#0E8A7C] hover:bg-[#CCFBF1]"
-                  title="Coba demo interaktif spreadsheet"
-                >
-                  <Play className="h-3 w-3 fill-current" />
-                  <span>Demo</span>
-                </button>
-              )
-            ) : null}
-
             {isPreview ? (
               <>
                 <span className="inline-flex items-center gap-1 rounded-full border t-border t-soft px-2.5 py-1.5 text-[11px] font-semibold t-primary-text">

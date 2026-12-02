@@ -777,7 +777,6 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
                             product={product}
                             defaultLynkUrl={lynkHref}
                             onInspect={handleInspectProduct}
-                            onOpenDemo={handleOpenDemo}
                           />
                         </ScrollReveal>
                       ))}
@@ -1187,7 +1186,11 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
             product={activeProduct}
             defaultLynkUrl={lynkHref}
             onClose={handleCloseDetail}
-            onOpenDemo={handleOpenDemo}
+            onOpenDemo={
+              featuredHeroProducts.some((item) => item.id === activeProduct.id)
+                ? handleOpenDemo
+                : undefined
+            }
           />
         </Suspense>
       ) : null}
