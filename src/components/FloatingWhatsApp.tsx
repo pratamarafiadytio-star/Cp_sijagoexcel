@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Send, X } from 'lucide-react';
 import { WhatsAppIcon } from './SocialIcons';
 import { resolveWhatsAppUrl } from '../services/siteApi';
@@ -21,6 +21,7 @@ export const FloatingWhatsApp: React.FC<FloatingWhatsAppProps> = ({
   const [isOpen, setIsOpen] = useState(false);
   const [hintDismissed, setHintDismissed] = useState(false);
   const [customText, setCustomText] = useState('');
+  const containerRef = useRef<HTMLDivElement | null>(null);
 
   const defaultGreeting =
     greeting?.trim() ||
@@ -30,6 +31,24 @@ export const FloatingWhatsApp: React.FC<FloatingWhatsAppProps> = ({
   useEffect(() => {
     setCustomText('');
   }, [whatsappUrl, greeting]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handlePointerDown = (event: PointerEvent) => {
+      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
+        setIsOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setIsOpen(false);
+    };
+    document.addEventListener('pointerdown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isOpen]);
 
   if (!baseHref || hidden) return null;
 
@@ -45,7 +64,10 @@ export const FloatingWhatsApp: React.FC<FloatingWhatsAppProps> = ({
   };
 
   return (
-    <div className="fixed bottom-5 right-5 z-30 flex flex-col items-end gap-3 sm:bottom-7 sm:right-7">
+    <div
+      ref={containerRef}
+      className="fixed bottom-5 right-5 z-30 flex flex-col items-end gap-3 sm:bottom-7 sm:right-7"
+    >
       {/* Aesthetic Mini WhatsApp Chat Card */}
       {isOpen ? (
         <div

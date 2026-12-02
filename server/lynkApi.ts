@@ -41,142 +41,74 @@ interface LynkBlockDetailResponse {
 const LYNK_API_BASE = 'https://api.lynk.id/v1';
 const CACHE_TTL_MS = 5 * 60 * 1000;
 
-const DAYSHEET_PUBLIC_DESCRIPTIONS: Record<string, string> = {
-  lgowlmeo67od:
-    'Template perencanaan keuangan versi 2 untuk mengatur cash flow, alokasi pos pengeluaran, tabungan, dan tracking keuangan secara rapi.',
-  '2jxn9935jdwq':
-    'Pencatatan keuangan harian yang simpel, ringan, dan anti-ribet untuk mencatat pemasukan, belanja harian, dan sisa saldo tabungan.',
-  jg5erj23l7ve:
-    'Sistem spreadsheet untuk mencatat penjualan dan keuangan bisnis, menghitung HPP termasuk upah karyawan, serta memantau omzet dan laba otomatis.',
-  '52ge1e7j2dxk':
-    'Kalkulator Harga Pokok Penjualan (HPP) presisi untuk menghitung biaya bahan baku, upah kerja, kemasan, hingga estimasi margin keuntungan per porsi.',
-  '41mmqo71ln5v':
-    'Template pengelolaan keuangan pribadi terlengkap untuk mencatat pemasukan, pengeluaran, tabungan, dan saldo bank otomatis di dashboard.',
-  pyrexx1d1e4d:
-    'Semua pencatatan stok jadi lebih rapi dalam satu template: stok masuk, keluar, opname, adjustment, hingga monitoring kondisi stok.',
+interface BestsellerPreset {
+  rank: number;
+  badge: string;
+  category: string;
+  hdImageUrl: string;
+  fallbackName: string;
+  description: string;
+  features: string[];
+  fallbackRating?: string;
+}
+
+// Top 3 Daysheet.id Best Sellers paired with crisp lossless HD previews from daysheet.id
+const DAYSHEET_BESTSELLER_IDS = ['41mmqo71ln5v', 'jg5erj23l7ve', 'pyrexx1d1e4d'] as const;
+
+const DAYSHEET_BESTSELLER_META: Record<string, BestsellerPreset> = {
+  '41mmqo71ln5v': {
+    rank: 1,
+    badge: 'Terlaris #1',
+    category: 'Personal Finance',
+    hdImageUrl: 'https://daysheet.id/Financev3.png',
+    fallbackName: 'Financial Planner V3',
+    description:
+      'Template pengelolaan keuangan pribadi untuk mencatat pemasukan, pengeluaran, tabungan, dan saldo bank dalam satu tempat dengan dashboard otomatis.',
+    features: ['Arus kas', 'Rekap pemasukan & pengeluaran', 'Ringkasan keuangan bulanan'],
+    fallbackRating: '⭐5.0 | 125 terjual',
+  },
+  jg5erj23l7ve: {
+    rank: 2,
+    badge: 'Terlaris #2',
+    category: 'F&B Finance',
+    hdImageUrl: 'https://daysheet.id/f%26b.png',
+    fallbackName: 'Finance FnB + HPP Calculator',
+    description:
+      'Sistem spreadsheet untuk mencatat penjualan dan keuangan bisnis F&B, menghitung HPP termasuk upah karyawan, serta memantau omzet dan laba otomatis.',
+    features: ['Ringkasan KPI', 'Visualisasi data', 'Filter laporan berkala'],
+  },
+  pyrexx1d1e4d: {
+    rank: 3,
+    badge: 'Terlaris #3',
+    category: 'Inventory',
+    hdImageUrl: 'https://daysheet.id/produk1.png',
+    fallbackName: 'Inventory Control V1',
+    description:
+      'Semua pencatatan stok jadi lebih rapi dalam satu template: stok masuk, keluar, opname, adjustment, hingga monitoring kondisi stok real-time.',
+    features: ['Ringkasan stok', 'Pencatatan barang masuk & keluar', 'Monitoring kondisi stok'],
+    fallbackRating: '⭐5.0 | 7 terjual',
+  },
 };
 
-const DAYSHEET_PUBLIC_FALLBACK: DaysheetLynkProduct[] = [
-  {
-    id: '41mmqo71ln5v',
-    name: 'Financial Planner v3',
-    price: 57500,
-    originalPrice: 70000,
+const DAYSHEET_BESTSELLER_FALLBACK: DaysheetLynkProduct[] = DAYSHEET_BESTSELLER_IDS.map((id) => {
+  const meta = DAYSHEET_BESTSELLER_META[id];
+  return {
+    id,
+    name: meta.fallbackName,
+    price: null,
+    originalPrice: null,
     currency: 'IDR',
-    imageUrl: 'https://cdn.lynkid.my.id/products/18-11-2025/1763459491967_2121492.webp',
-    productUrl: 'https://lynk.id/daysheet/41mmqo71ln5v',
-    checkoutUrl: 'https://lynk.id/daysheet/41mmqo71ln5v/checkout',
+    imageUrl: meta.hdImageUrl,
+    productUrl: `https://lynk.id/daysheet/${id}`,
+    checkoutUrl: `https://lynk.id/daysheet/${id}/checkout`,
     type: 'digital',
-    description: DAYSHEET_PUBLIC_DESCRIPTIONS['41mmqo71ln5v'],
-    ratingText: '⭐5.0 | 125 terjual',
-  },
-  {
-    id: 'jg5erj23l7ve',
-    name: 'Finance FnB + HPP Calculator',
-    price: 138500,
-    originalPrice: 180000,
-    currency: 'IDR',
-    imageUrl: 'https://cdn.lynkid.my.id/products/07-09-2025/1757236439532_2328309.webp',
-    productUrl: 'https://lynk.id/daysheet/jg5erj23l7ve',
-    checkoutUrl: 'https://lynk.id/daysheet/jg5erj23l7ve/checkout',
-    type: 'digital',
-    description: DAYSHEET_PUBLIC_DESCRIPTIONS.jg5erj23l7ve,
-  },
-  {
-    id: 'pyrexx1d1e4d',
-    name: 'Inventory Control v1',
-    price: 99500,
-    originalPrice: 125000,
-    currency: 'IDR',
-    imageUrl: 'https://cdn.lynkid.my.id/products/10-07-2026/1783701545322_9137069.webp',
-    productUrl: 'https://lynk.id/daysheet/pyrexx1d1e4d',
-    checkoutUrl: 'https://lynk.id/daysheet/pyrexx1d1e4d/checkout',
-    type: 'digital',
-    description: DAYSHEET_PUBLIC_DESCRIPTIONS.pyrexx1d1e4d,
-    ratingText: '⭐5.0 | 7 terjual',
-  },
-  {
-    id: '52ge1e7j2dxk',
-    name: 'HPP Calculator FnB',
-    price: 42500,
-    originalPrice: 60000,
-    currency: 'IDR',
-    imageUrl: 'https://cdn.lynkid.my.id/products/06-10-2025/1759741372874_1157384.webp',
-    productUrl: 'https://lynk.id/daysheet/52ge1e7j2dxk',
-    checkoutUrl: 'https://lynk.id/daysheet/52ge1e7j2dxk/checkout',
-    type: 'digital',
-    description: DAYSHEET_PUBLIC_DESCRIPTIONS['52ge1e7j2dxk'],
-  },
-  {
-    id: 'lgowlmeo67od',
-    name: 'Financial Planner v2',
-    price: 47500,
-    originalPrice: 70000,
-    currency: 'IDR',
-    imageUrl: 'https://cdn.lynkid.my.id/products/10-06-2025/1749564052115_9435337.webp',
-    productUrl: 'https://lynk.id/daysheet/lgowlmeo67od',
-    checkoutUrl: 'https://lynk.id/daysheet/lgowlmeo67od/checkout',
-    type: 'digital',
-    description: DAYSHEET_PUBLIC_DESCRIPTIONS.lgowlmeo67od,
-  },
-  {
-    id: '2jxn9935jdwq',
-    name: 'Simple Personal Budgeting',
-    price: 49500,
-    originalPrice: 75000,
-    currency: 'IDR',
-    imageUrl: 'https://cdn.lynkid.my.id/products/20-07-2025/1753020601124_2966514.webp',
-    productUrl: 'https://lynk.id/daysheet/2jxn9935jdwq',
-    checkoutUrl: 'https://lynk.id/daysheet/2jxn9935jdwq/checkout',
-    type: 'digital',
-    description: DAYSHEET_PUBLIC_DESCRIPTIONS['2jxn9935jdwq'],
-  },
-  {
-    id: '624r4l16mxq9',
-    name: '🎓 Campus Planner',
-    price: 49500,
-    originalPrice: 70000,
-    currency: 'IDR',
-    imageUrl: 'https://cdn.lynkid.my.id/products/06-06-2025/1749220650690_7293467.webp',
-    productUrl: 'https://lynk.id/daysheet/624r4l16mxq9',
-    checkoutUrl: 'https://lynk.id/daysheet/624r4l16mxq9/checkout',
-    type: 'digital',
-  },
-  {
-    id: 'Olx86vx',
-    name: 'Financial Planner',
-    price: 39500,
-    originalPrice: 50000,
-    currency: 'IDR',
-    imageUrl: 'https://cdn.lynkid.my.id/products/19-12-2024/1734563622705_9836826',
-    productUrl: 'https://lynk.id/daysheet/Olx86vx',
-    checkoutUrl: 'https://lynk.id/daysheet/Olx86vx/checkout',
-    type: 'digital',
-    ratingText: '⭐4.9 | 400 terjual',
-  },
-  {
-    id: 'VdLel8Z',
-    name: 'Habbit Tracker',
-    price: 15500,
-    originalPrice: 35000,
-    currency: 'IDR',
-    imageUrl: 'https://cdn.lynkid.my.id/products/06-06-2025/1749225126734_4823834.webp',
-    productUrl: 'https://lynk.id/daysheet/VdLel8Z',
-    checkoutUrl: 'https://lynk.id/daysheet/VdLel8Z/checkout',
-    type: 'digital',
-  },
-  {
-    id: 'E4qZaLJ',
-    name: '✍️ Agenda Calender',
-    price: 15500,
-    originalPrice: 35000,
-    currency: 'IDR',
-    imageUrl: 'https://cdn.lynkid.my.id/products/08-06-2025/1749377773903_2589062.webp',
-    productUrl: 'https://lynk.id/daysheet/E4qZaLJ',
-    checkoutUrl: 'https://lynk.id/daysheet/E4qZaLJ/checkout',
-    type: 'digital',
-  },
-];
+    category: meta.category,
+    badge: meta.badge,
+    features: meta.features,
+    description: meta.description,
+    ratingText: meta.fallbackRating || '',
+  };
+});
 
 interface CacheEntry {
   keyHash: string;
@@ -233,23 +165,23 @@ function buildFallbackCatalog(reason?: string): DaysheetCatalogResponse {
     storeName: 'Daysheet.id',
     username: 'daysheet',
     storeUrl: 'https://lynk.id/daysheet',
-    items: DAYSHEET_PUBLIC_FALLBACK,
+    items: DAYSHEET_BESTSELLER_FALLBACK,
     ...(reason ? { error: reason } : {}),
   };
 }
 
 /**
- * Fetches Daysheet.id storefront items via Lynk.id Open API (/v1/me & /v1/blocks)
- * with a short in-memory cache and public catalog fallback when LYNK_API_KEY is absent.
+ * Fetches Daysheet.id's Top 3 Best Seller storefront items via Lynk.id Open API (/v1/me & /v1/blocks)
+ * enriched with crisp HD preview images from daysheet.id and an in-memory cache.
  */
 export async function fetchDaysheetLynkCatalog(apiKey: string): Promise<DaysheetCatalogResponse> {
   const cleanKey = apiKey.trim();
 
   if (!cleanKey) {
-    return buildFallbackCatalog('LYNK_API_KEY belum diatur — menampilkan katalog Daysheet.id bawaan.');
+    return buildFallbackCatalog('LYNK_API_KEY belum diatur — menampilkan 3 produk terlaris Daysheet.id.');
   }
 
-  const keyTag = cleanKey.slice(-10);
+  const keyTag = `top3:${cleanKey.slice(-10)}`;
   if (catalogCache && catalogCache.keyHash === keyTag && catalogCache.expiresAt > Date.now()) {
     return { ...catalogCache.payload, cached: true };
   }
@@ -272,80 +204,68 @@ export async function fetchDaysheetLynkCatalog(apiKey: string): Promise<Daysheet
       cursor = next;
     }
 
-    const filteredBlocks = rawBlocks.filter((item) => {
-      const name = typeof item.name === 'string' ? item.name.trim() : '';
-      if (!name) return false;
-      const checkoutUrl = sanitizeHttpUrl(item.checkout_url);
-      if (!checkoutUrl) return false;
-      const hasImage = Boolean(sanitizeHttpUrl(item.image_url));
-      const isDraftTest =
-        /^test(ing)?$/i.test(name) &&
-        !hasImage &&
-        (item.price === null || item.price === undefined);
-      return !isDraftTest;
-    });
+    const bestsellerSet = new Set<string>(DAYSHEET_BESTSELLER_IDS);
+    const selectedBlocks = rawBlocks
+      .filter((item) => {
+        const id = typeof item.block_id === 'string' ? item.block_id.trim() : '';
+        return bestsellerSet.has(id) && Boolean(sanitizeHttpUrl(item.checkout_url));
+      })
+      .sort((a, b) => {
+        const rankA = DAYSHEET_BESTSELLER_META[String(a.block_id || '').trim()]?.rank ?? 99;
+        const rankB = DAYSHEET_BESTSELLER_META[String(b.block_id || '').trim()]?.rank ?? 99;
+        return rankA - rankB;
+      })
+      .slice(0, 3);
 
-    if (filteredBlocks.length === 0) {
-      return buildFallbackCatalog('Respon API Lynk.id kosong — menampilkan katalog Daysheet.id bawaan.');
+    if (selectedBlocks.length === 0) {
+      return buildFallbackCatalog('Produk terlaris tidak ditemukan di API — memakai katalog bawaan.');
     }
 
     const detailMap = new Map<string, { description: string; ratingText: string }>();
-    if (filteredBlocks.length > 0 && filteredBlocks.length <= 24) {
-      const detailResults = await Promise.allSettled(
-        filteredBlocks.map(async (item) => {
-          const blockId = typeof item.block_id === 'string' ? item.block_id.trim() : '';
-          if (!blockId) return null;
-          const detail = await fetchLynkJson<LynkBlockDetailResponse>(
-            `/blocks/${encodeURIComponent(blockId)}`,
-            cleanKey,
-            4000,
-          );
-          if (!detail?.data?.description_text) return null;
-          return {
-            blockId,
-            parsed: cleanBlockDescription(detail.data.description_text),
-          };
-        }),
-      );
-      for (const res of detailResults) {
-        if (res.status === 'fulfilled' && res.value) {
-          detailMap.set(res.value.blockId, res.value.parsed);
-        }
+    const detailResults = await Promise.allSettled(
+      selectedBlocks.map(async (item) => {
+        const blockId = typeof item.block_id === 'string' ? item.block_id.trim() : '';
+        if (!blockId) return null;
+        const detail = await fetchLynkJson<LynkBlockDetailResponse>(
+          `/blocks/${encodeURIComponent(blockId)}`,
+          cleanKey,
+          4000,
+        );
+        if (!detail?.data?.description_text) return null;
+        return {
+          blockId,
+          parsed: cleanBlockDescription(detail.data.description_text),
+        };
+      }),
+    );
+    for (const res of detailResults) {
+      if (res.status === 'fulfilled' && res.value) {
+        detailMap.set(res.value.blockId, res.value.parsed);
       }
     }
 
-    const items: DaysheetLynkProduct[] = filteredBlocks.map((item, idx) => {
-      const blockId = (item.block_id || `lynk-${idx + 1}`).trim();
+    const items: DaysheetLynkProduct[] = selectedBlocks.map((item) => {
+      const blockId = String(item.block_id || '').trim();
+      const meta = DAYSHEET_BESTSELLER_META[blockId];
       const checkoutUrl = sanitizeHttpUrl(item.checkout_url);
       const productUrl = checkoutUrl.replace(/\/checkout(?:\?.*)?$/i, '') || storeUrl;
-      const imageUrl = sanitizeHttpUrl(item.image_url);
-      const parsedPrice =
-        typeof item.price === 'number' && Number.isFinite(item.price)
-          ? Math.round(item.price)
-          : typeof item.min_price === 'number' && Number.isFinite(item.min_price)
-            ? Math.round(item.min_price)
-            : null;
-      const parsedOriginal =
-        typeof item.original_price === 'number' && Number.isFinite(item.original_price)
-          ? Math.round(item.original_price)
-          : null;
       const detailInfo = detailMap.get(blockId);
 
       return {
         id: blockId,
-        name: String(item.name || '').trim(),
-        price: parsedPrice,
-        originalPrice:
-          parsedOriginal && parsedPrice !== null && parsedOriginal > parsedPrice
-            ? parsedOriginal
-            : null,
+        name: String(item.name || meta?.fallbackName || '').trim(),
+        price: null,
+        originalPrice: null,
         currency: (item.currency || 'IDR').trim(),
-        imageUrl,
+        imageUrl: meta?.hdImageUrl || sanitizeHttpUrl(item.image_url),
         productUrl,
         checkoutUrl,
         type: (item.type || 'digital').trim(),
-        description: detailInfo?.description || DAYSHEET_PUBLIC_DESCRIPTIONS[blockId] || '',
-        ratingText: detailInfo?.ratingText || '',
+        category: meta?.category || 'Daysheet.id',
+        badge: meta?.badge || 'Terlaris',
+        features: meta?.features || [],
+        description: detailInfo?.description || meta?.description || '',
+        ratingText: detailInfo?.ratingText || meta?.fallbackRating || '',
       };
     });
 
@@ -366,7 +286,7 @@ export async function fetchDaysheetLynkCatalog(apiKey: string): Promise<Daysheet
     return payload;
   } catch (err) {
     return buildFallbackCatalog(
-      err instanceof Error ? err.message : 'Gagal menghubungi Lynk.id API — menampilkan katalog Daysheet.id bawaan.',
+      err instanceof Error ? err.message : 'Gagal menghubungi Lynk.id API — menampilkan 3 produk terlaris Daysheet.id.',
     );
   }
 }

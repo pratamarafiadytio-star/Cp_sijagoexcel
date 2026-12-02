@@ -185,6 +185,9 @@ export interface DaysheetLynkProduct {
   productUrl: string;
   checkoutUrl: string;
   type: string;
+  category?: string;
+  badge?: string;
+  features?: string[];
   description?: string;
   ratingText?: string;
 }
