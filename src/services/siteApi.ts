@@ -1,6 +1,8 @@
 import type {
   AnalyticsEventType,
   AnalyticsSummary,
+  DemoAccessMode,
+  DemoInspectResult,
   DemoSheetTab,
   FeedbackSubmitResult,
   LynkPullResult,
@@ -752,7 +754,7 @@ export async function reorderProducts(orderedIds: string[]): Promise<Product[]> 
   }
 }
 
-const demoInfoCache = new Map<string, { embedUrl: string; sheets: DemoSheetTab[]; expiresAt: number }>();
+const demoInfoCache = new Map<string, { result: DemoInspectResult; expiresAt: number }>();
 
 function formatClientDemoUrl(rawUrl: string, gid?: string): string {
   const trimmed = rawUrl.trim();
@@ -773,9 +775,9 @@ function formatClientDemoUrl(rawUrl: string, gid?: string): string {
     if (parsed.hostname.includes('docs.google.com') && sheetMatch) {
       const existingGid = `${parsed.search}${parsed.hash}`.match(/gid=(-?\d+)/)?.[1] || '';
       const activeGid = gid?.trim() || existingGid;
-      const gidQuery = activeGid ? `&gid=${encodeURIComponent(activeGid)}` : '';
       const gidHash = activeGid ? `#gid=${encodeURIComponent(activeGid)}` : '';
-      return `https://docs.google.com/spreadsheets/d/${sheetMatch[1]}/edit?rm=minimal&ui=2${gidQuery}${gidHash}`;
+      // Keep query string fixed (?rm=minimal) so hash switching between sheet tabs never reloads the spreadsheet app
+      return `https://docs.google.com/spreadsheets/d/${sheetMatch[1]}/edit?rm=minimal${gidHash}`;
     }
 
     const driveMatch = parsed.pathname.match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
@@ -792,15 +794,16 @@ function formatClientDemoUrl(rawUrl: string, gid?: string): string {
 export async function resolveDemoInfo(
   productId: string,
   gid?: string,
-): Promise<{ embedUrl: string; sheets: DemoSheetTab[] }> {
+): Promise<DemoInspectResult> {
   const cached = demoInfoCache.get(productId);
   if (cached && cached.expiresAt > Date.now()) {
-    const nextUrl = gid ? formatClientDemoUrl(cached.embedUrl, gid) || cached.embedUrl : cached.embedUrl;
+    const base = cached.result;
+    const nextUrl = gid ? formatClientDemoUrl(base.embedUrl, gid) || base.embedUrl : base.embedUrl;
     const nextSheets =
-      gid && cached.sheets.length > 0
-        ? cached.sheets.map((s) => ({ ...s, isDefault: s.gid === gid }))
-        : cached.sheets;
-    return { embedUrl: nextUrl, sheets: nextSheets };
+      gid && base.sheets.length > 0
+        ? base.sheets.map((s) => ({ ...s, isDefault: s.gid === gid }))
+        : base.sheets;
+    return { ...base, embedUrl: nextUrl, sheets: nextSheets };
   }
 
   if (shouldTryBackendApi()) {
@@ -812,27 +815,34 @@ export async function resolveDemoInfo(
       const contentType = res.headers.get('content-type') || '';
       if (res.ok && contentType.includes('application/json')) {
         backendApiAvailable = true;
-        const data = (await res.json()) as {
-          ok?: boolean;
-          embedUrl?: string;
-          sheets?: DemoSheetTab[];
-        };
-        const embedUrl = data.embedUrl || '';
+        const data = (await res.json()) as Partial<DemoInspectResult>;
+        const embedUrl = formatClientDemoUrl(data.embedUrl || '', gid) || data.embedUrl || '';
         const sheets = Array.isArray(data.sheets) ? data.sheets : [];
+        const result: DemoInspectResult = {
+          ok: data.ok !== false && Boolean(embedUrl),
+          embedUrl,
+          sheets,
+          accessMode: (data.accessMode as DemoAccessMode) || 'unknown',
+          accessLabel: data.accessLabel || 'Menyesuaikan izin spreadsheet',
+        };
         if (embedUrl && (sheets.length > 0 || !embedUrl.includes('/spreadsheets/d/'))) {
           demoInfoCache.set(productId, {
-            embedUrl,
-            sheets,
+            result,
             expiresAt: Date.now() + 5 * 60 * 1000,
           });
         }
-        return { embedUrl, sheets };
+        return result;
       }
       if (res.status === 404 || res.status === 400) {
-        // Check if backend JSON responded with missing demo vs missing API route
         if (contentType.includes('application/json')) {
           backendApiAvailable = true;
-          return { embedUrl: '', sheets: [] };
+          return {
+            ok: false,
+            embedUrl: '',
+            sheets: [],
+            accessMode: 'unknown',
+            accessLabel: 'Demo tidak ditemukan',
+          };
         }
         backendApiAvailable = false;
       }
@@ -846,12 +856,20 @@ export async function resolveDemoInfo(
       const rawUrl = await supabaseRpc<string>('get_demo_embed_url', { p_product_id: productId });
       if (rawUrl) {
         const formatted = formatClientDemoUrl(rawUrl, gid) || rawUrl;
-        demoInfoCache.set(productId, {
+        const result: DemoInspectResult = {
+          ok: true,
           embedUrl: formatted,
           sheets: [],
+          accessMode: formatted.includes('/d/e/') ? 'published' : 'editor',
+          accessLabel: formatted.includes('/d/e/')
+            ? 'Publikasi Web — baca saja'
+            : 'Interaktif — sesuai proteksi sel di spreadsheet',
+        };
+        demoInfoCache.set(productId, {
+          result,
           expiresAt: Date.now() + 5 * 60 * 1000,
         });
-        return { embedUrl: formatted, sheets: [] };
+        return result;
       }
     } catch {
       // fallback to local cache below
@@ -862,16 +880,49 @@ export async function resolveDemoInfo(
   const localProduct = offline.products.find((p) => p.id === productId);
   if (localProduct?.demoUrl?.trim()) {
     const formatted = formatClientDemoUrl(localProduct.demoUrl, gid);
-    return { embedUrl: formatted, sheets: [] };
+    return {
+      ok: Boolean(formatted),
+      embedUrl: formatted,
+      sheets: [],
+      accessMode: formatted.includes('/d/e/') ? 'published' : 'editor',
+      accessLabel: 'Mode Lokal',
+    };
   }
 
-  return { embedUrl: '', sheets: [] };
+  return {
+    ok: false,
+    embedUrl: '',
+    sheets: [],
+    accessMode: 'unknown',
+    accessLabel: 'Demo tidak tersedia',
+  };
+}
+
+export async function inspectAdminDemoUrl(demoUrl: string): Promise<DemoInspectResult> {
+  try {
+    return await apiFetch<DemoInspectResult>('/api/demo/inspect', {
+      method: 'POST',
+      body: JSON.stringify({ demoUrl }),
+    });
+  } catch (err) {
+    if (!(err instanceof ApiUnavailableError)) throw err;
+    const formatted = formatClientDemoUrl(demoUrl);
+    return {
+      ok: Boolean(formatted),
+      embedUrl: formatted,
+      sheets: [],
+      accessMode: formatted.includes('/d/e/') ? 'published' : formatted ? 'editor' : 'unknown',
+      accessLabel: formatted
+        ? 'Format tautan Google Sheets valid (pastikan Share: Anyone with link)'
+        : 'Format tautan belum valid',
+    };
+  }
 }
 
 export async function fetchDemoSheets(productId: string): Promise<DemoSheetTab[]> {
   const cached = demoInfoCache.get(productId);
-  if (cached && cached.expiresAt > Date.now() && cached.sheets.length > 0) {
-    return cached.sheets;
+  if (cached && cached.expiresAt > Date.now() && cached.result.sheets.length > 0) {
+    return cached.result.sheets;
   }
   if (!shouldTryBackendApi()) return [];
   try {

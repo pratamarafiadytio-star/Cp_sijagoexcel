@@ -1,4 +1,4 @@
-import type { LynkPullResult, ProductDraft } from '../src/types/site.js';
+import type { DemoAccessMode, DemoInspectResult, LynkPullResult, ProductDraft } from '../src/types/site.js';
 
 function cleanText(raw: string): string {
   return raw
@@ -47,15 +47,14 @@ export function buildInteractiveDemoEmbedUrl(rawDemoUrl: string, gidOverride?: s
     }
 
     // Google Sheets standard URL (supports /spreadsheets/d/... and /spreadsheets/u/0/d/...):
-    // Keeps native Google Sheets cell/sheet protection rules intact (locked formulas stay uneditable, input cells stay editable)
+    // Keep query string fixed (?rm=minimal) and put gid in #gid= only so switching tabs never reloads the whole spreadsheet
     const gsheetMatch = url.pathname.match(/\/spreadsheets\/(?:u\/\d+\/)?d\/([a-zA-Z0-9_-]+)/);
     if (url.hostname.includes('docs.google.com') && gsheetMatch) {
       const sheetId = gsheetMatch[1];
       const gidMatch = `${url.search}${url.hash}`.match(/gid=(-?\d+)/);
       const gid = gidOverride?.trim() || gidMatch?.[1] || '';
-      const gidQuery = gid ? `&gid=${encodeURIComponent(gid)}` : '';
       const gidHash = gid ? `#gid=${encodeURIComponent(gid)}` : '';
-      return `https://docs.google.com/spreadsheets/d/${sheetId}/edit?rm=minimal&ui=2${gidQuery}${gidHash}`;
+      return `https://docs.google.com/spreadsheets/d/${sheetId}/edit?rm=minimal${gidHash}`;
     }
 
     // Google Drive file preview link
@@ -177,6 +176,132 @@ export async function fetchGoogleSheetTabs(
   } catch {
     return [];
   }
+}
+
+const demoInspectCache = new Map<
+  string,
+  { accessMode: DemoAccessMode; accessLabel: string; expiresAt: number }
+>();
+
+async function detectGoogleSheetAccessMode(
+  sheetId: string,
+): Promise<{ accessMode: DemoAccessMode; accessLabel: string }> {
+  const cached = demoInspectCache.get(sheetId);
+  if (cached && cached.expiresAt > Date.now()) {
+    return { accessMode: cached.accessMode, accessLabel: cached.accessLabel };
+  }
+
+  let accessMode: DemoAccessMode = 'unknown';
+  let accessLabel = 'Menyesuaikan izin spreadsheet';
+
+  try {
+    const checkUrl = `https://docs.google.com/spreadsheets/d/${sheetId}/edit?rm=minimal`;
+    const res = await fetch(checkUrl, {
+      redirect: 'manual',
+      headers: {
+        'User-Agent':
+          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
+      },
+      signal: AbortSignal.timeout(3500),
+    });
+
+    const location = res.headers.get('location') || '';
+    if (
+      res.status === 401 ||
+      res.status === 403 ||
+      /accounts\.google\.com/i.test(location)
+    ) {
+      accessMode = 'restricted';
+      accessLabel = 'Privat — belum dibuka akses link publik (Share: Anyone with link)';
+    } else if (res.ok) {
+      const snippet = (await res.text()).slice(0, 120_000);
+      if (/accounts\.google\.com\/ServiceLogin/i.test(snippet)) {
+        accessMode = 'restricted';
+        accessLabel = 'Privat — perlu login Google (Share belum dibuka ke publik)';
+      } else if (
+        /"canEdit":\s*false/i.test(snippet) ||
+        /"isReadOnly":\s*true/i.test(snippet) ||
+        /"aclRole":\s*"reader"/i.test(snippet)
+      ) {
+        accessMode = 'viewer';
+        accessLabel = 'Hanya Lihat (Viewer) — semua sel bersifat baca-saja';
+      } else {
+        accessMode = 'editor';
+        accessLabel = 'Interaktif (Editor) — sel input bebas diisi, sel/sheet terproteksi terkunci';
+      }
+    }
+  } catch {
+    accessMode = 'unknown';
+    accessLabel = 'Menyesuaikan izin spreadsheet';
+  }
+
+  if (accessMode !== 'unknown') {
+    demoInspectCache.set(sheetId, {
+      accessMode,
+      accessLabel,
+      expiresAt: Date.now() + 2 * 60 * 1000,
+    });
+  }
+
+  return { accessMode, accessLabel };
+}
+
+export async function inspectGoogleSheetDemo(
+  rawDemoUrl: string,
+  gidOverride?: string,
+): Promise<DemoInspectResult> {
+  const embedUrl = buildInteractiveDemoEmbedUrl(rawDemoUrl, gidOverride);
+  if (!embedUrl) {
+    return {
+      ok: false,
+      embedUrl: '',
+      sheets: [],
+      accessMode: 'unknown',
+      accessLabel: 'Tautan demo tidak valid',
+    };
+  }
+
+  try {
+    const parsed = new URL(
+      /^https?:\/\//i.test(rawDemoUrl.trim()) ? rawDemoUrl.trim() : `https://${rawDemoUrl.trim()}`,
+    );
+    const pubMatch = parsed.pathname.match(/\/spreadsheets\/(?:u\/\d+\/)?d\/e\/([a-zA-Z0-9_-]+)/);
+    if (parsed.hostname.includes('docs.google.com') && pubMatch) {
+      return {
+        ok: true,
+        embedUrl,
+        sheets: [],
+        accessMode: 'published',
+        accessLabel: 'Publikasi Web — tampilan baca saja',
+      };
+    }
+
+    const sheetMatch = parsed.pathname.match(/\/spreadsheets\/(?:u\/\d+\/)?d\/([a-zA-Z0-9_-]+)/);
+    if (parsed.hostname.includes('docs.google.com') && sheetMatch) {
+      const sheetId = sheetMatch[1];
+      const [access, sheets] = await Promise.all([
+        detectGoogleSheetAccessMode(sheetId),
+        fetchGoogleSheetTabs(rawDemoUrl).catch(() => []),
+      ]);
+      return {
+        ok: access.accessMode !== 'restricted',
+        embedUrl,
+        sheets,
+        accessMode: access.accessMode,
+        accessLabel: access.accessLabel,
+      };
+    }
+  } catch {
+    // fallback external embed
+  }
+
+  return {
+    ok: true,
+    embedUrl,
+    sheets: [],
+    accessMode: 'external',
+    accessLabel: 'Tautan Demo Eksternal',
+  };
 }
 
 export function sanitizeHttpUrl(raw: string, fallback = 'https://lynk.id'): string {

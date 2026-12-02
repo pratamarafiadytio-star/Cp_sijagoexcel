@@ -247,7 +247,7 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
   return (
     <div className="min-h-screen t-bg t-text flex flex-col overflow-x-clip">
       {/* Sticky Navbar */}
-      <header className="sticky top-0 z-40 border-b t-border t-surface-glass backdrop-blur-sm">
+      <header className="sticky top-0 z-40 border-b t-border bg-white/95 t-surface">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-2.5 min-w-0">
             {/* Excel Lovers Logo (tidak ngelink) */}
@@ -649,7 +649,7 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
                       <div
                         role="listbox"
                         aria-label="Pilih kategori template"
-                        className="cute-card absolute left-0 right-0 z-30 mt-2 max-h-72 overflow-y-auto p-1.5 backdrop-blur-md sm:w-72"
+                        className="cute-card absolute left-0 right-0 z-30 mt-2 max-h-72 overflow-y-auto p-1.5 t-surface shadow-lg sm:w-72"
                       >
                         {categories.map((cat) => {
                           const active = selectedCategory === cat;

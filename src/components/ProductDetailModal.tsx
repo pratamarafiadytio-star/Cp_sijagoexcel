@@ -62,7 +62,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#3E2333]/55 p-3 sm:p-6 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#3E2333]/65 p-3 sm:p-6"
       onClick={onClose}
     >
       <div
@@ -132,7 +132,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                   </>
                 ) : null}
 
-                <span className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-[#3E2333]/80 px-3 py-1 text-[11px] font-semibold text-white backdrop-blur-xs">
+                <span className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-[#3E2333]/85 px-3 py-1 text-[11px] font-semibold text-white">
                   <Images className="h-3.5 w-3.5 text-[#F4CADA]" />
                   {safeIndex + 1} / {photos.length}
                 </span>

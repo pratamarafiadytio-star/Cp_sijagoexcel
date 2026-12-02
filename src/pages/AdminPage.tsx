@@ -200,7 +200,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
           className="pointer-events-none absolute -bottom-24 -right-24 h-72 w-72 rounded-full opacity-35 blur-3xl"
           style={{ backgroundColor: 'var(--theme-border)' }}
         />
-        <div className="cute-card relative w-full max-w-md p-7 sm:p-8 backdrop-blur-md">
+        <div className="cute-card relative w-full max-w-md p-7 sm:p-8">
           <button
             type="button"
             onClick={onNavigateHome}
@@ -279,7 +279,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
       {/* Mobile Sidebar Backdrop */}
       {mobileMenuOpen ? (
         <div
-          className="fixed inset-0 z-40 bg-black/40 backdrop-blur-xs lg:hidden"
+          className="fixed inset-0 z-40 bg-black/45 lg:hidden"
           onClick={() => setMobileMenuOpen(false)}
         />
       ) : null}
@@ -412,7 +412,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
       {/* Main Content Area */}
       <div className="flex flex-1 flex-col min-w-0">
         {/* Clean Single-Row Top Header (No duplicate horizontal tabs!) */}
-        <header className="sticky top-0 z-30 border-b t-border t-surface-glass backdrop-blur-sm">
+        <header className="sticky top-0 z-30 border-b t-border t-surface">
           <div className="flex h-16 items-center justify-between gap-3 px-4 sm:px-6">
             <div className="flex items-center gap-3 min-w-0">
               <button

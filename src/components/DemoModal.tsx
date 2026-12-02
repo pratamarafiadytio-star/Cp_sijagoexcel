@@ -14,7 +14,7 @@ import {
   ShoppingCart,
   X,
 } from 'lucide-react';
-import type { DemoSheetTab, Product } from '../types/site';
+import type { DemoAccessMode, DemoSheetTab, Product } from '../types/site';
 import {
   formatRupiah,
   normalizeExternalUrl,
@@ -33,27 +33,45 @@ interface DemoModalProps {
 export const DemoModal: React.FC<DemoModalProps> = ({ product, defaultLynkUrl, onClose }) => {
   const [iframeLoaded, setIframeLoaded] = useState(false);
   const [resolving, setResolving] = useState(true);
-  const [demoError, setDemoError] = useState(false);
+  const [demoError, setDemoError] = useState('');
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [showTips, setShowTips] = useState(true);
   const [sheets, setSheets] = useState<DemoSheetTab[]>([]);
   const [activeTabGid, setActiveTabGid] = useState<string>('');
   const [embedSrc, setEmbedSrc] = useState<string>('');
+  const [accessMode, setAccessMode] = useState<DemoAccessMode>('unknown');
+  const [accessLabel, setAccessLabel] = useState<string>('');
   const [switchingTab, setSwitchingTab] = useState(false);
   const [lockNotice, setLockNotice] = useState(false);
 
   const loadInitialDemo = useCallback(async (targetProduct: Product) => {
     setIframeLoaded(false);
     setResolving(true);
-    setDemoError(false);
+    setDemoError('');
     setSheets([]);
     setActiveTabGid('');
     setEmbedSrc('');
+    setAccessMode('unknown');
+    setAccessLabel('');
     setSwitchingTab(false);
 
     const info = await resolveDemoInfo(targetProduct.id);
+    setAccessMode(info.accessMode);
+    setAccessLabel(info.accessLabel);
+
+    if (info.accessMode === 'restricted') {
+      setDemoError(
+        info.accessLabel ||
+          'File Google Sheets masih disetel Privat. Buka akses Share menjadi "Anyone with link" di Google Sheets agar demo tampil.',
+      );
+      setResolving(false);
+      return;
+    }
+
     if (!info.embedUrl) {
-      setDemoError(true);
+      setDemoError(
+        'Tautan demo Google Sheets untuk template ini belum aktif atau belum valid.',
+      );
       setResolving(false);
       return;
     }
@@ -85,13 +103,15 @@ export const DemoModal: React.FC<DemoModalProps> = ({ product, defaultLynkUrl, o
     };
   }, [product, loadInitialDemo]);
 
-  // Safety timeout: never keep lightweight spinner blocking if iframe fires late
   useEffect(() => {
     if (!embedSrc || (iframeLoaded && !switchingTab)) return;
-    const capTimer = window.setTimeout(() => {
-      setIframeLoaded(true);
-      setSwitchingTab(false);
-    }, 3000);
+    const capTimer = window.setTimeout(
+      () => {
+        setIframeLoaded(true);
+        setSwitchingTab(false);
+      },
+      switchingTab ? 700 : 2500,
+    );
     return () => window.clearTimeout(capTimer);
   }, [embedSrc, iframeLoaded, switchingTab]);
 
@@ -110,16 +130,25 @@ export const DemoModal: React.FC<DemoModalProps> = ({ product, defaultLynkUrl, o
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [product, onClose]);
 
-  const handleSelectSheetTab = async (tab: DemoSheetTab) => {
-    if (!product || tab.gid === activeTabGid) return;
+  const handleSelectSheetTab = (tab: DemoSheetTab) => {
+    if (!product || tab.gid === activeTabGid || !embedSrc) return;
     setActiveTabGid(tab.gid);
-    setSwitchingTab(true);
-    const info = await resolveDemoInfo(product.id, tab.gid);
-    if (info.embedUrl && info.embedUrl !== embedSrc) {
-      setEmbedSrc(info.embedUrl);
-    } else {
-      setSwitchingTab(false);
+    // Hash-only switch (#gid=...) jumps directly inside the loaded Google Sheet without reloading the iframe
+    if (embedSrc.includes('/spreadsheets/d/') && !embedSrc.includes('/d/e/')) {
+      const base = embedSrc.split('#')[0];
+      setSwitchingTab(true);
+      setEmbedSrc(`${base}#gid=${encodeURIComponent(tab.gid)}`);
+      return;
     }
+
+    setSwitchingTab(true);
+    void resolveDemoInfo(product.id, tab.gid).then((info) => {
+      if (info.embedUrl && info.embedUrl !== embedSrc) {
+        setEmbedSrc(info.embedUrl);
+      } else {
+        setSwitchingTab(false);
+      }
+    });
   };
 
   if (!product) return null;
@@ -131,29 +160,30 @@ export const DemoModal: React.FC<DemoModalProps> = ({ product, defaultLynkUrl, o
     defaultLynkUrl,
   );
   const priceLabel = formatRupiah(product.price);
+  const isReadOnlyMode = accessMode === 'viewer' || accessMode === 'published';
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#1F1219]/75 p-2 sm:p-4 backdrop-blur-sm select-none"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#160D12]/80 p-2 sm:p-4"
       onClick={onClose}
-      onContextMenu={(e) => e.preventDefault()}
     >
       <div
-        className={`flex flex-col overflow-hidden border t-border bg-white shadow-2xl transition-all duration-200 ${
+        className={`flex flex-col overflow-hidden border t-border bg-white shadow-2xl ${
           isFullscreen
             ? 'h-[97vh] w-[98vw] rounded-xl'
             : 'h-[90vh] w-full max-w-6xl rounded-2xl'
         }`}
         onClick={(e) => e.stopPropagation()}
-        onContextMenu={(e) => e.preventDefault()}
       >
-        {/* Top Modal Header */}
+        {/* Top Header */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b t-border bg-white px-4 py-3 sm:px-6">
           <div className="flex items-center gap-3 min-w-0">
             {product.thumbnailUrl ? (
               <img
                 src={publicAssetUrl(product.thumbnailUrl)}
                 alt={product.name}
+                width={40}
+                height={40}
                 className="h-10 w-10 shrink-0 rounded-xl border t-border bg-white p-0.5 object-contain"
               />
             ) : (
@@ -167,12 +197,21 @@ export const DemoModal: React.FC<DemoModalProps> = ({ product, defaultLynkUrl, o
                 <h3 className="truncate font-editorial text-base font-bold t-text sm:text-lg">
                   {product.name}
                 </h3>
-                <span className="inline-flex items-center rounded-md border border-[#99E2D8] bg-[#F0FDFA] px-2 py-0.5 text-[10px] font-bold text-[#0E8A7C]">
-                  Demo Interaktif
+                <span
+                  className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[10px] font-bold ${
+                    isReadOnlyMode
+                      ? 'border-amber-200 bg-amber-50 text-amber-800'
+                      : 'border-[#99E2D8] bg-[#F0FDFA] text-[#0E8A7C]'
+                  }`}
+                  title={accessLabel}
+                >
+                  {isReadOnlyMode ? 'Mode Lihat (Sesuai Spreadsheet)' : 'Mode Interaktif Live'}
                 </span>
               </div>
               <p className="text-[11px] opacity-75">
-                Sel input bebas diisi, sel rumus/proteksi tetap terkunci &amp; nama sheet di bawah tidak bisa diubah.
+                {isReadOnlyMode
+                  ? 'Spreadsheet ini disetel hanya-baca oleh pemiliknya. Nama tab di bawah terkunci.'
+                  : 'Semua input langsung berjalan di spreadsheet — sel yang diproteksi di sheet tetap terkunci & nama tab terkunci.'}
               </p>
             </div>
           </div>
@@ -251,16 +290,20 @@ export const DemoModal: React.FC<DemoModalProps> = ({ product, defaultLynkUrl, o
         </div>
 
         {/* Collapsible Guided Experience Strip */}
-        {showTips ? (
+        {showTips && !demoError ? (
           <div className="flex flex-wrap items-center justify-between gap-2 border-b t-border bg-slate-50 px-4 py-2 text-[11px] sm:px-6">
             <div className="flex flex-wrap items-center gap-4 text-[#3E2333]">
               <span className="inline-flex items-center gap-1.5 font-semibold">
                 <MousePointerClick className="h-3.5 w-3.5 text-[#BC3469]" />
-                1. Pilih sheet di bawah &amp; coba ketik data input
+                {isReadOnlyMode
+                  ? '1. Pilih tab sheet di bawah untuk melihat setiap bagian template'
+                  : '1. Pilih sheet di bawah & isi sel yang dibuka aksesnya'}
               </span>
               <span className="inline-flex items-center gap-1.5 font-semibold">
                 <CheckCircle2 className="h-3.5 w-3.5 text-[#0E8A7C]" />
-                2. Rekap otomatis menyesuaikan
+                {isReadOnlyMode
+                  ? '2. Lihat struktur rekap & desain siap pakai'
+                  : '2. Rumus & rekap langsung berjalan di spreadsheet'}
               </span>
               <span className="inline-flex items-center gap-1.5 font-semibold">
                 <ShoppingCart className="h-3.5 w-3.5 text-[#047857]" />
@@ -277,17 +320,15 @@ export const DemoModal: React.FC<DemoModalProps> = ({ product, defaultLynkUrl, o
           </div>
         ) : null}
 
-        {/* Interactive Spreadsheet Stage — Streams Immediately */}
+        {/* Native Spreadsheet Viewport (Zero GPU blur overhead, direct spreadsheet input) */}
         <div className="relative flex-1 bg-white overflow-hidden">
-          {/* Lightweight Non-Blocking Loading Chip */}
           {(resolving || (embedSrc && !iframeLoaded)) && !demoError ? (
-            <div className="pointer-events-none absolute top-4 left-1/2 z-20 -translate-x-1/2 inline-flex items-center gap-2 rounded-full border t-border bg-white/95 px-4 py-2 text-xs font-semibold t-primary-text shadow-md">
+            <div className="pointer-events-none absolute top-4 left-1/2 z-20 -translate-x-1/2 inline-flex items-center gap-2 rounded-full border t-border bg-white px-4 py-2 text-xs font-semibold t-primary-text shadow-md">
               <Loader2 className="h-3.5 w-3.5 animate-spin text-[#0E8A7C]" />
-              <span>Memuat lembar kerja...</span>
+              <span>Memuat spreadsheet...</span>
             </div>
           ) : null}
 
-          {/* Error / Broken Link Fallback */}
           {demoError ? (
             <div className="flex h-full items-center justify-center p-6">
               <div className="max-w-md rounded-2xl border t-border bg-slate-50 p-6 text-center">
@@ -295,10 +336,7 @@ export const DemoModal: React.FC<DemoModalProps> = ({ product, defaultLynkUrl, o
                 <h4 className="mt-3 font-editorial text-lg font-bold t-text">
                   Link demo belum dapat dibuka
                 </h4>
-                <p className="mt-1.5 text-xs leading-relaxed opacity-75">
-                  Tautan demo Google Sheets untuk template ini belum aktif atau perlu diperbarui di
-                  Panel Admin.
-                </p>
+                <p className="mt-1.5 text-xs leading-relaxed opacity-80">{demoError}</p>
                 <div className="mt-4 flex items-center justify-center gap-2">
                   <button
                     type="button"
@@ -320,15 +358,13 @@ export const DemoModal: React.FC<DemoModalProps> = ({ product, defaultLynkUrl, o
             </div>
           ) : null}
 
-          {/* Subtle indicator when switching between locked sheet tabs */}
           {switchingTab && iframeLoaded ? (
-            <div className="pointer-events-none absolute top-3 right-4 z-20 inline-flex items-center gap-1.5 rounded-full border border-[#99E2D8] bg-white/95 px-3 py-1.5 text-xs font-semibold text-[#0E8A7C] shadow-md">
+            <div className="pointer-events-none absolute top-3 right-4 z-20 inline-flex items-center gap-1.5 rounded-full border border-[#99E2D8] bg-white px-3 py-1.5 text-xs font-semibold text-[#0E8A7C] shadow-md">
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              <span>Membuka sheet...</span>
+              <span>Berpindah sheet...</span>
             </div>
           ) : null}
 
-          {/* Embedded Spreadsheet Frame */}
           {embedSrc && !demoError ? (
             <iframe
               src={embedSrc}
@@ -343,7 +379,7 @@ export const DemoModal: React.FC<DemoModalProps> = ({ product, defaultLynkUrl, o
             />
           ) : null}
 
-          {/* Bottom Locked Sheet Bar (42px solid bar covers Google's native bottom bar & rename/delete menus completely) */}
+          {/* Bottom Locked Sheet Bar — keeps native tab clicks fast & locks tab names from rename/delete */}
           {!demoError && sheets.length > 0 ? (
             <div
               className="absolute bottom-0 inset-x-0 z-20 flex h-[42px] items-center gap-2 border-t border-slate-200 bg-[#F8FAFC] px-3 select-none shadow-[0_-4px_14px_rgba(15,23,42,0.06)]"
@@ -368,7 +404,7 @@ export const DemoModal: React.FC<DemoModalProps> = ({ product, defaultLynkUrl, o
                     <button
                       key={tab.gid}
                       type="button"
-                      onClick={() => void handleSelectSheetTab(tab)}
+                      onClick={() => handleSelectSheetTab(tab)}
                       onDoubleClick={(e) => {
                         e.preventDefault();
                         e.stopPropagation();
@@ -379,7 +415,7 @@ export const DemoModal: React.FC<DemoModalProps> = ({ product, defaultLynkUrl, o
                         setLockNotice(true);
                       }}
                       title={`Buka sheet "${tab.name}" (nama tab dikunci)`}
-                      className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-all ${
+                      className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
                         isActive
                           ? 'border-[#0E8A7C]/35 bg-white text-[#0E8A7C] shadow-2xs'
                           : 'border-transparent bg-slate-200/60 text-slate-600 hover:bg-slate-200 hover:text-slate-900'
@@ -414,7 +450,7 @@ export const DemoModal: React.FC<DemoModalProps> = ({ product, defaultLynkUrl, o
                   e.preventDefault();
                   setLockNotice(true);
                 }}
-                className="pointer-events-auto flex h-9 w-[50px] items-center justify-center border-t border-r border-slate-200 bg-white/95 text-[#0E8A7C] hover:bg-[#F0FDFA]"
+                className="pointer-events-auto flex h-9 w-[50px] items-center justify-center border-t border-r border-slate-200 bg-white text-[#0E8A7C] hover:bg-[#F0FDFA]"
                 title="Tambah sheet baru dinonaktifkan — klik tab sheet di kanan untuk pindah sheet"
                 aria-label="Info proteksi tambah sheet"
               >

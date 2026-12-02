@@ -9,6 +9,7 @@ import { dbRepo } from './db.js';
 import {
   buildInteractiveDemoEmbedUrl,
   fetchGoogleSheetTabs,
+  inspectGoogleSheetDemo,
   parsePastedLynkContent,
   pullProductsFromLynkUrl,
 } from './lynkParser.js';
@@ -284,7 +285,7 @@ app.get('/api/demo/:id/sheets', async (req, res) => {
   }
 });
 
-// Fast unified demo metadata + embed URL endpoint (1 round-trip instead of health + redirect + sheets)
+// Fast unified demo metadata + real access inspection + embed URL endpoint
 app.get('/api/demo/:id/info', async (req, res) => {
   try {
     const rawDemoUrl = await dbRepo.getProductDemoUrl(req.params.id);
@@ -292,14 +293,27 @@ app.get('/api/demo/:id/info', async (req, res) => {
       return res.status(404).json({ ok: false, error: 'Demo tidak tersedia untuk produk ini.' });
     }
     const gid = typeof req.query.gid === 'string' ? req.query.gid : undefined;
-    const embedUrl = buildInteractiveDemoEmbedUrl(rawDemoUrl, gid);
-    if (!embedUrl) {
+    const inspected = await inspectGoogleSheetDemo(rawDemoUrl, gid);
+    if (!inspected.embedUrl) {
       return res.status(400).json({ ok: false, error: 'Tautan demo tidak valid.' });
     }
-    const sheets = await fetchGoogleSheetTabs(rawDemoUrl).catch(() => []);
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('X-Robots-Tag', 'noindex, nofollow');
-    return res.json({ ok: true, embedUrl, sheets });
+    return res.json(inspected);
+  } catch (error) {
+    return res.status(500).json({ ok: false, error: String(error) });
+  }
+});
+
+// Admin endpoint: inspect a pasted demo URL's live access permissions & tabs
+app.post('/api/demo/inspect', requireAdmin, async (req, res) => {
+  try {
+    const demoUrl = typeof req.body?.demoUrl === 'string' ? req.body.demoUrl.trim() : '';
+    if (!demoUrl) {
+      return res.status(400).json({ ok: false, error: 'Tautan demo kosong.' });
+    }
+    const inspected = await inspectGoogleSheetDemo(demoUrl);
+    return res.json(inspected);
   } catch (error) {
     return res.status(500).json({ ok: false, error: String(error) });
   }

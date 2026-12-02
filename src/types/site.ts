@@ -129,6 +129,22 @@ export interface DemoSheetTab {
   isDefault?: boolean;
 }
 
+export type DemoAccessMode =
+  | 'editor'
+  | 'viewer'
+  | 'restricted'
+  | 'published'
+  | 'external'
+  | 'unknown';
+
+export interface DemoInspectResult {
+  ok: boolean;
+  embedUrl: string;
+  sheets: DemoSheetTab[];
+  accessMode: DemoAccessMode;
+  accessLabel: string;
+}
+
 export type AnalyticsEventType = 'web_view' | 'product_view' | 'product_click';
 
 export interface ProductAnalyticsItem {

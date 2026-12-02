@@ -112,7 +112,7 @@ export const FloatingWhatsApp: React.FC<FloatingWhatsAppProps> = ({
       {/* Floating Pill + Circular Glossy Orb */}
       <div className="flex items-center gap-3">
         {!isOpen && !hintDismissed ? (
-          <div className="hidden sm:flex items-center gap-2.5 rounded-2xl border border-[#A7F3D0]/90 bg-white/95 py-2 pl-3.5 pr-2 text-xs shadow-[0_12px_30px_rgba(15,23,42,0.12)] backdrop-blur-md">
+          <div className="hidden sm:flex items-center gap-2.5 rounded-2xl border border-[#A7F3D0]/90 bg-white py-2 pl-3.5 pr-2 text-xs shadow-[0_12px_30px_rgba(15,23,42,0.12)]">
             <span className="relative flex h-2.5 w-2.5 shrink-0">
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#25D366] opacity-75" />
               <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-[#25D366]" />

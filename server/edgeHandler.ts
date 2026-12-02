@@ -8,6 +8,7 @@ import {
 import {
   buildInteractiveDemoEmbedUrl,
   fetchGoogleSheetTabs,
+  inspectGoogleSheetDemo,
   parsePastedLynkContent,
   pullProductsFromLynkUrl,
 } from './lynkParser.js';
@@ -252,7 +253,7 @@ export async function handleEdgeApiRequest(request: Request, env: EdgeEnv): Prom
       return jsonResponse({ sheets }, 200, cors, { 'X-Robots-Tag': 'noindex, nofollow' });
     }
 
-    // 3b. Fast unified demo metadata + embed URL endpoint
+    // 3b. Fast unified demo metadata + real access inspection + embed URL endpoint
     const infoMatch = pathname.match(/^\/api\/demo\/([^/]+)\/info$/);
     if (infoMatch && request.method === 'GET') {
       const id = decodeURIComponent(infoMatch[1]);
@@ -261,12 +262,11 @@ export async function handleEdgeApiRequest(request: Request, env: EdgeEnv): Prom
         return jsonResponse({ ok: false, error: 'Demo tidak tersedia untuk produk ini.' }, 404, cors);
       }
       const gid = url.searchParams.get('gid') || undefined;
-      const embedUrl = buildInteractiveDemoEmbedUrl(rawDemoUrl, gid);
-      if (!embedUrl) {
+      const inspected = await inspectGoogleSheetDemo(rawDemoUrl, gid);
+      if (!inspected.embedUrl) {
         return jsonResponse({ ok: false, error: 'Tautan demo tidak valid.' }, 400, cors);
       }
-      const sheets = await fetchGoogleSheetTabs(rawDemoUrl).catch(() => []);
-      return jsonResponse({ ok: true, embedUrl, sheets }, 200, cors, {
+      return jsonResponse(inspected, 200, cors, {
         'X-Robots-Tag': 'noindex, nofollow',
       });
     }
@@ -348,6 +348,17 @@ export async function handleEdgeApiRequest(request: Request, env: EdgeEnv): Prom
       const ok = await repo.deleteFeedback(decodeURIComponent(fbDeleteMatch[1]));
       if (!ok) return jsonResponse({ error: 'Masukan tidak ditemukan' }, 404, cors);
       return jsonResponse({ ok: true }, 200, cors);
+    }
+
+    // 6d. Admin inspect a pasted demo URL's live access & tabs
+    if (pathname === '/api/demo/inspect' && request.method === 'POST') {
+      const body = await readJsonBody<{ demoUrl?: unknown }>(request);
+      const demoUrl = typeof body.demoUrl === 'string' ? body.demoUrl.trim() : '';
+      if (!demoUrl) {
+        return jsonResponse({ ok: false, error: 'Tautan demo kosong.' }, 400, cors);
+      }
+      const inspected = await inspectGoogleSheetDemo(demoUrl);
+      return jsonResponse(inspected, 200, cors);
     }
 
     // 7. Update owner / PIN

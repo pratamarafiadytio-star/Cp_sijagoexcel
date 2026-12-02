@@ -77,6 +77,8 @@ export const ProductCard: React.FC<ProductCardProps> = memo(({
             <img
               src={activePhoto}
               alt={product.name}
+              width={400}
+              height={400}
               className="h-full w-full object-contain p-2 transition-transform duration-300 group-hover:scale-[1.02]"
               loading="lazy"
               decoding="async"
@@ -131,6 +133,8 @@ export const ProductCard: React.FC<ProductCardProps> = memo(({
                     <img
                       src={url}
                       alt={`${product.name} preview ${idx + 1}`}
+                      width={48}
+                      height={48}
                       loading="lazy"
                       decoding="async"
                       className="h-full w-full object-contain"

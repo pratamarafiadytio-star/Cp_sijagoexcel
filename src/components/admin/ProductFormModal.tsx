@@ -20,11 +20,12 @@ import {
   Wand2,
   X,
 } from 'lucide-react';
-import type { Product, ProductDraft } from '../../types/site';
+import type { DemoInspectResult, Product, ProductDraft } from '../../types/site';
 import { ProductCard } from '../ProductCard';
 import {
   ensureCheckoutSuffix,
   formatRupiah,
+  inspectAdminDemoUrl,
   normalizeExternalUrl,
   resolveProductCheckoutUrl,
   uploadProductImages,
@@ -188,6 +189,8 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
   const [uploadError, setUploadError] = useState('');
   const [showLockScript, setShowLockScript] = useState(false);
   const [copiedLockScript, setCopiedLockScript] = useState(false);
+  const [inspectingDemo, setInspectingDemo] = useState(false);
+  const [demoInspectResult, setDemoInspectResult] = useState<DemoInspectResult | null>(null);
 
   const mainFileRef = useRef<HTMLInputElement | null>(null);
   const galleryFileRef = useRef<HTMLInputElement | null>(null);
@@ -196,8 +199,21 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
     if (open) {
       setForm(createInitialForm(editingProduct, defaultLynkUrl));
       setUploadError('');
+      setDemoInspectResult(null);
     }
   }, [open, editingProduct, defaultLynkUrl]);
+
+  const handleInspectDemo = async () => {
+    const clean = form.demoUrl.trim();
+    if (!clean) return;
+    setInspectingDemo(true);
+    try {
+      const res = await inspectAdminDemoUrl(clean);
+      setDemoInspectResult(res);
+    } finally {
+      setInspectingDemo(false);
+    }
+  };
 
   const parsedPrice = useMemo(() => {
     const digits = form.priceInput.replace(/[^\d]/g, '');
@@ -372,7 +388,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 sm:p-6 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 sm:p-6"
       onClick={onClose}
     >
       <div
@@ -778,10 +794,27 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
                     <FileSpreadsheet className="h-3.5 w-3.5" />
                     Link Demo Spreadsheet Interaktif (Opsional)
                   </label>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-white border border-[#99E2D8] px-2.5 py-0.5 text-[10px] font-semibold text-[#0E8A7C]">
-                    <ShieldCheck className="h-3 w-3" />
-                    Link Disembunyikan dari User
-                  </span>
+                  <div className="flex items-center gap-2">
+                    {form.demoUrl.trim() ? (
+                      <button
+                        type="button"
+                        disabled={inspectingDemo}
+                        onClick={() => void handleInspectDemo()}
+                        className="inline-flex items-center gap-1 rounded-full border border-[#0E8A7C]/30 bg-white px-2.5 py-0.5 text-[10px] font-bold text-[#0E8A7C] hover:bg-[#E6F7F5] disabled:opacity-50"
+                      >
+                        {inspectingDemo ? (
+                          <Loader2 className="h-3 w-3 animate-spin" />
+                        ) : (
+                          <ShieldCheck className="h-3 w-3" />
+                        )}
+                        <span>{inspectingDemo ? 'Mengecek...' : 'Cek Akses Sheet'}</span>
+                      </button>
+                    ) : null}
+                    <span className="inline-flex items-center gap-1 rounded-full bg-white border border-[#99E2D8] px-2.5 py-0.5 text-[10px] font-semibold text-[#0E8A7C]">
+                      <ShieldCheck className="h-3 w-3" />
+                      Link Disembunyikan dari User
+                    </span>
+                  </div>
                 </div>
 
                 <div className="relative">
@@ -789,11 +822,32 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
                   <input
                     type="text"
                     value={form.demoUrl}
-                    onChange={(e) => setForm({ ...form, demoUrl: e.target.value })}
+                    onChange={(e) => {
+                      setForm({ ...form, demoUrl: e.target.value });
+                      setDemoInspectResult(null);
+                    }}
                     placeholder="https://docs.google.com/spreadsheets/d/.../edit"
                     className="w-full rounded-2xl border border-[#99E2D8] bg-white py-2.5 pl-10 pr-4 text-sm text-slate-800 focus:border-[#0E8A7C] focus:outline-none focus:ring-2 focus:ring-[#BAE6FD]"
                   />
                 </div>
+
+                {demoInspectResult ? (
+                  <div
+                    className={`rounded-xl border px-3 py-2 text-[11px] font-semibold ${
+                      demoInspectResult.accessMode === 'restricted' || !demoInspectResult.ok
+                        ? 'border-red-200 bg-red-50 text-red-700'
+                        : demoInspectResult.accessMode === 'viewer' ||
+                            demoInspectResult.accessMode === 'published'
+                          ? 'border-amber-200 bg-amber-50 text-amber-800'
+                          : 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                    }`}
+                  >
+                    {demoInspectResult.accessLabel}
+                    {demoInspectResult.sheets.length > 0
+                      ? ` · ${demoInspectResult.sheets.length} tab sheet terdeteksi (${demoInspectResult.sheets.map((s) => s.name).slice(0, 4).join(', ')}${demoInspectResult.sheets.length > 4 ? ', ...' : ''})`
+                      : ''}
+                  </div>
+                ) : null}
 
                 <p className="text-[11px] leading-relaxed text-slate-700">
                   User bisa langsung klik antar tab sheet &amp; mengisi data input di dalam modal tanpa melihat menu{' '}
