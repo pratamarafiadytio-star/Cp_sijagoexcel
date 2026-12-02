@@ -18,7 +18,7 @@ import {
 import type { Product, PublicSitePayload } from '../types/site';
 import { ProductCard } from '../components/ProductCard';
 import { FloatingWhatsApp } from '../components/FloatingWhatsApp';
-import { ScrollReveal } from '../components/ScrollReveal';
+import { ScrollReveal, type RevealDirection } from '../components/ScrollReveal';
 import { DaySheetLogo } from '../components/DaySheetLogo';
 import { ExcelLoversLogo } from '../components/ExcelLoversLogo';
 import { InstagramIcon, TikTokIcon, WhatsAppIcon } from '../components/SocialIcons';
@@ -418,7 +418,7 @@ export const HomePage: React.FC<HomePageProps> = ({ data, entranceReady = true }
           <div className="mx-auto max-w-6xl px-4 pt-12 pb-14 sm:px-6 sm:pt-16 sm:pb-20">
             <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
               <div className="lg:col-span-7">
-                <ScrollReveal direction="left" ready={entranceReady} delayMs={60}>
+                <ScrollReveal direction="blur-left" ready={entranceReady} delayMs={60}>
                   {settings.heroBadge ? (
                   <p className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-wider t-accent-text">
                     <span className="h-[2px] w-6 rounded-full t-accent-bg" aria-hidden="true" />
@@ -493,7 +493,7 @@ export const HomePage: React.FC<HomePageProps> = ({ data, entranceReady = true }
 
               {/* Right Column: Custom Video (if configured) or Clean Featured Real Catalog Preview */}
               <div className="lg:col-span-5">
-                <ScrollReveal direction="left" ready={entranceReady} delayMs={240}>
+                <ScrollReveal direction="blur-right" ready={entranceReady} delayMs={240}>
                 {settings.heroVideoUrl?.trim() ? (
                   <div className="overflow-hidden rounded-2xl border t-border t-surface shadow-sm">
                     <video
@@ -598,7 +598,7 @@ export const HomePage: React.FC<HomePageProps> = ({ data, entranceReady = true }
         {/* 2. Layanan Utama — Simple & Crisp 2-Card Row */}
         <section id="layanan" className="border-y t-border t-soft py-12 sm:py-16">
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
-            <ScrollReveal>
+            <ScrollReveal direction="blur">
               <div className="flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
                 <div>
                   <span className="text-xs font-bold uppercase tracking-wider t-accent-text">
@@ -612,7 +612,7 @@ export const HomePage: React.FC<HomePageProps> = ({ data, entranceReady = true }
             </ScrollReveal>
 
             <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2">
-              <ScrollReveal delayMs={60}>
+              <ScrollReveal direction="left" delayMs={80}>
                 <div className="cute-card flex h-full flex-col justify-between p-6 sm:p-7 hover:-translate-y-0.5">
                   <div>
                     <div className="flex items-center gap-3.5">
@@ -645,7 +645,7 @@ export const HomePage: React.FC<HomePageProps> = ({ data, entranceReady = true }
                 </div>
               </ScrollReveal>
 
-              <ScrollReveal delayMs={130}>
+              <ScrollReveal direction="right" delayMs={180}>
                 <div className="cute-card flex h-full flex-col justify-between p-6 sm:p-7 hover:-translate-y-0.5">
                   <div>
                     <div className="flex items-center gap-3.5">
@@ -685,7 +685,7 @@ export const HomePage: React.FC<HomePageProps> = ({ data, entranceReady = true }
         {/* 3. Etalase Produk & Jasa */}
         <section id="etalase" ref={etalaseSectionRef} className="t-surface py-14 sm:py-20">
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
-            <ScrollReveal>
+            <ScrollReveal direction="blur">
               <div className="max-w-xl">
                 <span className="inline-block rounded-full border t-border t-soft px-3.5 py-1 text-xs font-bold uppercase tracking-wider t-primary-text">
                   {settings.showcaseEyebrow}
@@ -704,7 +704,7 @@ export const HomePage: React.FC<HomePageProps> = ({ data, entranceReady = true }
 
             {visibleProducts.length > 0 ? (
               <>
-                <ScrollReveal className="relative z-20">
+                <ScrollReveal direction="up" delayMs={80} className="relative z-20">
                   <div className="mt-7 flex flex-col gap-2.5 rounded-3xl border t-border t-bg p-3 sm:flex-row sm:items-center sm:justify-between shadow-2xs">
                   {/* Cute Category Dropdown */}
                   <div ref={categoryMenuRef} className="relative w-full sm:w-auto sm:min-w-[250px]">
@@ -831,26 +831,38 @@ export const HomePage: React.FC<HomePageProps> = ({ data, entranceReady = true }
                     <div
                       className={`mt-7 grid grid-cols-1 gap-6 transition-all duration-300 ease-out md:grid-cols-2 lg:grid-cols-3 ${
                         etalaseFadingOut
-                          ? 'pointer-events-none opacity-0 -translate-x-6 scale-[0.985]'
-                          : 'opacity-100 translate-x-0 scale-100'
+                          ? `pointer-events-none opacity-0 blur-[6px] scale-[0.975] ${
+                              etalaseAnimKey % 2 === 0 ? '-translate-x-6' : 'translate-x-6'
+                            }`
+                          : 'opacity-100 blur-0 translate-x-0 scale-100'
                       }`}
                     >
-                      {paginatedProducts.map((product, idx) => (
-                        <ScrollReveal
-                          key={`${etalaseAnimKey}-${product.id}`}
-                          direction="left"
-                          delayMs={(idx % 3) * 140}
-                        >
-                          <ProductCard
-                            product={product}
-                            defaultLynkUrl={lynkHref}
-                            onInspect={handleInspectProduct}
-                          />
-                        </ScrollReveal>
-                      ))}
+                      {paginatedProducts.map((product, idx) => {
+                        const rowIdx = Math.floor(idx / 3);
+                        const colIdx = idx % 3;
+                        const rowMode = rowIdx % 3;
+                        const revealDirection: RevealDirection =
+                          rowMode === 0 ? 'blur-left' : rowMode === 1 ? 'blur-right' : 'blur';
+                        const revealDelay =
+                          rowMode === 1 ? (2 - colIdx) * 140 : colIdx * 140;
+
+                        return (
+                          <ScrollReveal
+                            key={`${etalaseAnimKey}-${product.id}`}
+                            direction={revealDirection}
+                            delayMs={revealDelay}
+                          >
+                            <ProductCard
+                              product={product}
+                              defaultLynkUrl={lynkHref}
+                              onInspect={handleInspectProduct}
+                            />
+                          </ScrollReveal>
+                        );
+                      })}
                     </div>
 
-                    <ScrollReveal>
+                    <ScrollReveal direction="blur">
                       <PaginationControls
                         currentPage={safePage}
                         totalItems={filteredProducts.length}
@@ -913,7 +925,7 @@ export const HomePage: React.FC<HomePageProps> = ({ data, entranceReady = true }
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
             <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start">
               <div className="lg:col-span-5">
-                <ScrollReveal>
+                <ScrollReveal direction="blur-left">
                   <span className="inline-block rounded-full border t-border t-surface px-3.5 py-1 text-xs font-bold uppercase tracking-wider t-primary-text">
                     {settings.aboutEyebrow}
                   </span>
@@ -972,7 +984,11 @@ export const HomePage: React.FC<HomePageProps> = ({ data, entranceReady = true }
 
               <div className="lg:col-span-7 grid grid-cols-1 gap-3.5">
                 {visiblePainPoints.map((point, index) => (
-                  <ScrollReveal key={point.id} direction="left" delayMs={index * 130}>
+                  <ScrollReveal
+                    key={point.id}
+                    direction={index % 2 === 0 ? 'blur-right' : 'right'}
+                    delayMs={index * 130}
+                  >
                     <div className="cute-card p-5">
                       <div className="flex items-center gap-2.5">
                         <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md t-accent-bg font-formula text-[11px] font-bold text-white">
@@ -997,7 +1013,7 @@ export const HomePage: React.FC<HomePageProps> = ({ data, entranceReady = true }
         {/* 5. Kotak Masukan & Saran Pengunjung (Ketat 1 IP = 1 Masukan Anti-Spam) */}
         <section id="masukan" className="border-t t-border t-bg excel-grid-bg py-14 sm:py-20">
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
-            <ScrollReveal>
+            <ScrollReveal direction="blur">
               <div className="grid grid-cols-1 overflow-hidden rounded-2xl border t-border t-surface shadow-md lg:grid-cols-12">
                 {/* Left Branded Editorial Panel */}
                 <div className="flex flex-col justify-between t-gradient-btn p-7 text-white sm:p-9 lg:col-span-5">

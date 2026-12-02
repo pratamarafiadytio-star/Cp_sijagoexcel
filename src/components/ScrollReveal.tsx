@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 
-export type RevealDirection = 'left' | 'right' | 'up';
+export type RevealDirection = 'left' | 'right' | 'up' | 'blur' | 'blur-left' | 'blur-right';
 
 interface ScrollRevealProps {
   children: React.ReactNode;
@@ -63,6 +63,9 @@ const DIRECTION_CLASS: Record<RevealDirection, string> = {
   left: 'reveal-from-left',
   right: 'reveal-from-right',
   up: 'reveal-from-up',
+  blur: 'reveal-from-blur',
+  'blur-left': 'reveal-from-blur-left',
+  'blur-right': 'reveal-from-blur-right',
 };
 
 /**

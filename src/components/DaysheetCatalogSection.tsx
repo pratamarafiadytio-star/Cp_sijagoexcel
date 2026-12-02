@@ -11,7 +11,7 @@ import type { DaysheetCatalogResponse, DaysheetLynkProduct } from '../types/site
 import { fetchDaysheetProducts, publicAssetUrl } from '../services/siteApi';
 import { SITE_BRAND, STOREFRONT_CONFIG } from '../config/siteConfig';
 import { DaySheetLogo } from './DaySheetLogo';
-import { ScrollReveal } from './ScrollReveal';
+import { ScrollReveal, type RevealDirection } from './ScrollReveal';
 
 const DaysheetProductCard: React.FC<{ item: DaysheetLynkProduct }> = ({ item }) => {
   const [imgFailed, setImgFailed] = useState(false);
@@ -173,7 +173,7 @@ export const DaysheetCatalogSection: React.FC = () => {
       className="border-t t-border t-surface py-14 sm:py-20"
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        <ScrollReveal>
+        <ScrollReveal direction="blur">
           <div className="flex flex-col gap-5 rounded-3xl border border-[#99E2D8]/80 bg-gradient-to-br from-[#F0FDFA] via-white to-[#ECFDF5] p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8 shadow-2xs">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2.5">
@@ -228,11 +228,16 @@ export const DaysheetCatalogSection: React.FC = () => {
           </div>
         ) : (
           <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-3">
-            {items.map((item, idx) => (
-              <ScrollReveal key={item.id} direction="left" delayMs={idx * 140}>
-                <DaysheetProductCard item={item} />
-              </ScrollReveal>
-            ))}
+            {items.map((item, idx) => {
+              const cardDirection: RevealDirection =
+                idx === 0 ? 'blur-left' : idx === 1 ? 'blur' : 'blur-right';
+              const cardDelay = idx === 1 ? 150 : idx === 2 ? 260 : 0;
+              return (
+                <ScrollReveal key={item.id} direction={cardDirection} delayMs={cardDelay}>
+                  <DaysheetProductCard item={item} />
+                </ScrollReveal>
+              );
+            })}
           </div>
         )}
       </div>
