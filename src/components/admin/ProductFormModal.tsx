@@ -74,9 +74,16 @@ const APPS_SCRIPT_LOCK_FORMULAS = `function kunciSemuaSelRumus() {
   for (var s = 0; s < sheets.length; s++) {
     var sheet = sheets[s];
 
-    // Skip tab jika satu tab penuh sudah diproteksi (misal Read Me / Summary)
+    // Skip hanya jika 1 sheet penuh benar-benar terkunci ketat tanpa pengecualian
     var sheetProts = sheet.getProtections(SpreadsheetApp.ProtectionType.SHEET);
-    if (sheetProts.length > 0) continue;
+    var isStrictFullSheetLock = false;
+    for (var sp = 0; sp < sheetProts.length; sp++) {
+      if (!sheetProts[sp].isWarningOnly() && sheetProts[sp].getUnprotectedRanges().length === 0) {
+        isStrictFullSheetLock = true;
+        break;
+      }
+    }
+    if (isStrictFullSheetLock) continue;
 
     // Bersihkan proteksi rumus otomatis lama agar tidak dobel
     var rangeProts = sheet.getProtections(SpreadsheetApp.ProtectionType.RANGE);
@@ -89,17 +96,24 @@ const APPS_SCRIPT_LOCK_FORMULAS = `function kunciSemuaSelRumus() {
     var dataRange = sheet.getDataRange();
     if (dataRange.getNumRows() === 0 || dataRange.getNumColumns() === 0) continue;
     var formulas = dataRange.getFormulas();
+    var formulasR1 = dataRange.getFormulasR1C1();
     var startR = dataRange.getRow();
     var startC = dataRange.getColumn();
+
+    function isFormulaCell(rIdx, cIdx) {
+      var f1 = formulas[rIdx] && formulas[rIdx][cIdx];
+      var f2 = formulasR1[rIdx] && formulasR1[rIdx][cIdx];
+      return Boolean((f1 && f1.charAt(0) === '=') || (f2 && f2.charAt(0) === '='));
+    }
 
     // Gabungkan sel rumus berurutan menjadi blok persegi agar cepat & rapi
     var blocks = [];
     for (var r = 0; r < formulas.length; r++) {
       var c = 0;
       while (c < formulas[r].length) {
-        if (formulas[r][c] && formulas[r][c].charAt(0) === '=') {
+        if (isFormulaCell(r, c)) {
           var cStart = c;
-          while (c + 1 < formulas[r].length && formulas[r][c + 1] && formulas[r][c + 1].charAt(0) === '=') {
+          while (c + 1 < formulas[r].length && isFormulaCell(r, c + 1)) {
             c++;
           }
           var merged = false;
@@ -127,13 +141,14 @@ const APPS_SCRIPT_LOCK_FORMULAS = `function kunciSemuaSelRumus() {
         blk.cEnd - blk.cStart + 1
       );
       var prot = rng.protect().setDescription(tag);
+      prot.setWarningOnly(false);
       prot.removeEditors(prot.getEditors());
       if (prot.canDomainEdit()) prot.setDomainEdit(false);
       totalLockedRanges++;
     }
   }
 
-  SpreadsheetApp.getUi().alert('Selesai! ' + totalLockedRanges + ' blok sel berisi rumus berhasil dikunci.');
+  SpreadsheetApp.getUi().alert('Selesai! ' + totalLockedRanges + ' blok sel berisi rumus berhasil dikunci ketat (hanya Pemilik yang bisa edit). Uji lewat Incognito untuk melihat mode pengunjung.');
 }`;
 
 function createInitialForm(product: Product | null, defaultLynkUrl: string): ProductFormState {
@@ -877,6 +892,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
                       <ol className="list-decimal pl-4 text-[11px] space-y-0.5 text-slate-700">
                         <li>Buka file Google Sheets demo Anda → klik menu <strong>Ekstensi (Extensions) → Apps Script</strong>.</li>
                         <li>Hapus isi editor, paste script di bawah, klik <strong>Simpan (Ctrl+S)</strong> lalu klik <strong>Run</strong> &amp; izinkan akses.</li>
+                        <li><strong>Penting saat mengetes:</strong> Google Sheets selalu mengizinkan <em>akun Pemilik (Owner)</em> mengedit sel terkunci — uji lewat <strong>Incognito (Ctrl+Shift+N)</strong> agar melihat proteksi seperti pengunjung umum.</li>
                       </ol>
                       <pre className="max-h-40 overflow-auto rounded-lg bg-slate-900 p-2.5 text-[10px] text-emerald-300 font-mono">
                         {APPS_SCRIPT_LOCK_FORMULAS}

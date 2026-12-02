@@ -353,6 +353,7 @@ export const DemoModal: React.FC<DemoModalProps> = ({ product, defaultLynkUrl, o
               src={embedSrc}
               title={`Demo Interaktif ${product.name}`}
               referrerPolicy="no-referrer"
+              sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
               onLoad={() => {
                 setIframeLoaded(true);
                 setSwitchingTab(false);
