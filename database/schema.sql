@@ -859,6 +859,19 @@ grant execute on function public.submit_site_feedback(text, text, text) to anon,
 grant execute on function public.get_admin_feedback(text) to anon, authenticated;
 grant execute on function public.admin_delete_feedback(text, text) to anon, authenticated;
 
+-- Pastikan service_role (dipakai backend Node & Cloudflare Worker) punya izin penuh pada schema & semua tabel/sequence
+grant usage on schema public to service_role;
+grant all privileges on table
+  public.site_settings,
+  public.pain_points,
+  public.products,
+  public.admin_config,
+  public.admin_sessions,
+  public.analytics_uniques,
+  public.site_feedback
+to service_role;
+grant all privileges on all sequences in schema public to service_role;
+
 -- Seed Data Awal
 insert into public.site_settings (id) values (1) on conflict (id) do nothing;
 insert into public.admin_config (id) values (1) on conflict (id) do nothing;
