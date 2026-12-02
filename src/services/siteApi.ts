@@ -761,7 +761,7 @@ function formatClientDemoUrl(rawUrl: string, gid?: string): string {
     const parsed = new URL(/^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`);
     if (!/^https?:$/i.test(parsed.protocol)) return '';
 
-    const pubMatch = parsed.pathname.match(/\/spreadsheets\/d\/e\/([a-zA-Z0-9_-]+)/);
+    const pubMatch = parsed.pathname.match(/\/spreadsheets\/(?:u\/\d+\/)?d\/e\/([a-zA-Z0-9_-]+)/);
     if (parsed.hostname.includes('docs.google.com') && pubMatch) {
       const existingGid = `${parsed.search}${parsed.hash}`.match(/gid=(-?\d+)/)?.[1] || '';
       const activeGid = gid?.trim() || existingGid;
@@ -769,7 +769,7 @@ function formatClientDemoUrl(rawUrl: string, gid?: string): string {
       return `https://docs.google.com/spreadsheets/d/e/${pubMatch[1]}/pubhtml?widget=true&headers=false${gidQuery}`;
     }
 
-    const sheetMatch = parsed.pathname.match(/\/spreadsheets\/d\/([a-zA-Z0-9_-]+)/);
+    const sheetMatch = parsed.pathname.match(/\/spreadsheets\/(?:u\/\d+\/)?d\/([a-zA-Z0-9_-]+)/);
     if (parsed.hostname.includes('docs.google.com') && sheetMatch) {
       const existingGid = `${parsed.search}${parsed.hash}`.match(/gid=(-?\d+)/)?.[1] || '';
       const activeGid = gid?.trim() || existingGid;
@@ -819,7 +819,7 @@ export async function resolveDemoInfo(
         };
         const embedUrl = data.embedUrl || '';
         const sheets = Array.isArray(data.sheets) ? data.sheets : [];
-        if (embedUrl) {
+        if (embedUrl && (sheets.length > 0 || !embedUrl.includes('/spreadsheets/d/'))) {
           demoInfoCache.set(productId, {
             embedUrl,
             sheets,

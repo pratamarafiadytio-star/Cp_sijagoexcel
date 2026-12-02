@@ -233,16 +233,16 @@ begin
     v_clean := 'https://' || regexp_replace(v_clean, '^/+', '');
   end if;
 
-  if v_clean ~* 'docs\.google\.com/spreadsheets/d/e/([a-zA-Z0-9_-]+)' then
-    v_pub_id := (regexp_match(v_clean, 'spreadsheets/d/e/([a-zA-Z0-9_-]+)'))[1];
+  if v_clean ~* 'docs\.google\.com/spreadsheets/(?:u/\d+/)?d/e/([a-zA-Z0-9_-]+)' then
+    v_pub_id := (regexp_match(v_clean, 'spreadsheets/(?:u/\d+/)?d/e/([a-zA-Z0-9_-]+)'))[1];
     v_gid := (regexp_match(v_clean, 'gid=(-?\d+)'))[1];
     return 'https://docs.google.com/spreadsheets/d/e/' || v_pub_id ||
       '/pubhtml?widget=true&headers=false' ||
       case when v_gid is not null then '&gid=' || v_gid else '' end;
   end if;
 
-  if v_clean ~* 'docs\.google\.com/spreadsheets/d/([a-zA-Z0-9_-]+)' then
-    v_sheet_id := (regexp_match(v_clean, 'spreadsheets/d/([a-zA-Z0-9_-]+)'))[1];
+  if v_clean ~* 'docs\.google\.com/spreadsheets/(?:u/\d+/)?d/([a-zA-Z0-9_-]+)' then
+    v_sheet_id := (regexp_match(v_clean, 'spreadsheets/(?:u/\d+/)?d/([a-zA-Z0-9_-]+)'))[1];
     v_gid := (regexp_match(v_clean, 'gid=(-?\d+)'))[1];
     return 'https://docs.google.com/spreadsheets/d/' || v_sheet_id ||
       '/edit?rm=minimal&ui=2' ||

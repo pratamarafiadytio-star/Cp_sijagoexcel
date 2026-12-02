@@ -37,7 +37,7 @@ export function buildInteractiveDemoEmbedUrl(rawDemoUrl: string, gidOverride?: s
     if (!/^https?:$/i.test(url.protocol)) return '';
 
     // Google Sheets "Publish to web" (/spreadsheets/d/e/2PACX-.../pubhtml) must NOT be rewritten to /edit
-    const gsheetPublishedMatch = url.pathname.match(/\/spreadsheets\/d\/e\/([a-zA-Z0-9_-]+)/);
+    const gsheetPublishedMatch = url.pathname.match(/\/spreadsheets\/(?:u\/\d+\/)?d\/e\/([a-zA-Z0-9_-]+)/);
     if (url.hostname.includes('docs.google.com') && gsheetPublishedMatch) {
       const pubId = gsheetPublishedMatch[1];
       const gidMatch = `${url.search}${url.hash}`.match(/gid=(-?\d+)/);
@@ -46,8 +46,9 @@ export function buildInteractiveDemoEmbedUrl(rawDemoUrl: string, gidOverride?: s
       return `https://docs.google.com/spreadsheets/d/e/${pubId}/pubhtml?widget=true&headers=false${gidQuery}`;
     }
 
-    // Google Sheets standard URL: use rm=minimal to hide File/Edit/Home/Share toolbars while keeping cells editable
-    const gsheetMatch = url.pathname.match(/\/spreadsheets\/d\/([a-zA-Z0-9_-]+)/);
+    // Google Sheets standard URL (supports /spreadsheets/d/... and /spreadsheets/u/0/d/...):
+    // Keeps native Google Sheets cell/sheet protection rules intact (locked formulas stay uneditable, input cells stay editable)
+    const gsheetMatch = url.pathname.match(/\/spreadsheets\/(?:u\/\d+\/)?d\/([a-zA-Z0-9_-]+)/);
     if (url.hostname.includes('docs.google.com') && gsheetMatch) {
       const sheetId = gsheetMatch[1];
       const gidMatch = `${url.search}${url.hash}`.match(/gid=(-?\d+)/);
@@ -104,12 +105,12 @@ export async function fetchGoogleSheetTabs(
 
   try {
     const url = new URL(/^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`);
-    const gsheetPublished = url.pathname.match(/\/spreadsheets\/d\/e\/([a-zA-Z0-9_-]+)/);
+    const gsheetPublished = url.pathname.match(/\/spreadsheets\/(?:u\/\d+\/)?d\/e\/([a-zA-Z0-9_-]+)/);
     if (gsheetPublished) {
       return [];
     }
 
-    const gsheetMatch = url.pathname.match(/\/spreadsheets\/d\/([a-zA-Z0-9_-]+)/);
+    const gsheetMatch = url.pathname.match(/\/spreadsheets\/(?:u\/\d+\/)?d\/([a-zA-Z0-9_-]+)/);
     if (!url.hostname.includes('docs.google.com') || !gsheetMatch) {
       return [];
     }
@@ -128,6 +129,7 @@ export async function fetchGoogleSheetTabs(
 
     const htmlViewUrl = `https://docs.google.com/spreadsheets/d/${sheetId}/htmlview`;
     const res = await fetch(htmlViewUrl, {
+      redirect: 'follow',
       headers: {
         'User-Agent':
           'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
@@ -140,7 +142,7 @@ export async function fetchGoogleSheetTabs(
 
     const tabs: Array<{ name: string; gid: string }> = [];
     const seenGids = new Set<string>();
-    const regex = /items\.push\(\{name:\s*"((?:[^"\\]|\\.)*)"[^}]*?gid=(-?\d+)/g;
+    const regex = /items\.push\(\{name:\s*"((?:[^"\\]|\\.)*)"[^}]*?(?:gid=|gid:\s*"?)(-?\d+)/g;
     let match: RegExpExecArray | null;
     while ((match = regex.exec(html)) !== null) {
       const name = decodeJsStringEscapes(match[1]).trim();
@@ -148,6 +150,17 @@ export async function fetchGoogleSheetTabs(
       if (!name || !gid || seenGids.has(gid)) continue;
       seenGids.add(gid);
       tabs.push({ name, gid });
+    }
+
+    if (tabs.length === 0) {
+      const buttonRegex = /id=["']sheet-button-(-?\d+)["'][^>]*>([\s\S]*?)<\/li>/gi;
+      while ((match = buttonRegex.exec(html)) !== null) {
+        const gid = match[1];
+        const name = cleanText(match[2]);
+        if (!name || !gid || seenGids.has(gid)) continue;
+        seenGids.add(gid);
+        tabs.push({ name, gid });
+      }
     }
 
     if (tabs.length > 0) {

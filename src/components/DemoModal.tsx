@@ -87,13 +87,13 @@ export const DemoModal: React.FC<DemoModalProps> = ({ product, defaultLynkUrl, o
 
   // Safety timeout: never keep lightweight spinner blocking if iframe fires late
   useEffect(() => {
-    if (!embedSrc || iframeLoaded) return;
+    if (!embedSrc || (iframeLoaded && !switchingTab)) return;
     const capTimer = window.setTimeout(() => {
       setIframeLoaded(true);
       setSwitchingTab(false);
     }, 3000);
     return () => window.clearTimeout(capTimer);
-  }, [embedSrc, iframeLoaded]);
+  }, [embedSrc, iframeLoaded, switchingTab]);
 
   useEffect(() => {
     if (!lockNotice) return;
@@ -172,7 +172,7 @@ export const DemoModal: React.FC<DemoModalProps> = ({ product, defaultLynkUrl, o
                 </span>
               </div>
               <p className="text-[11px] opacity-75">
-                Klik tab sheet di bawah &amp; coba isi datanya — nama tab &amp; rumus tetap terkunci.
+                Sel input bebas diisi, sel rumus/proteksi tetap terkunci &amp; nama sheet di bawah tidak bisa diubah.
               </p>
             </div>
           </div>
@@ -343,10 +343,10 @@ export const DemoModal: React.FC<DemoModalProps> = ({ product, defaultLynkUrl, o
             />
           ) : null}
 
-          {/* Bottom Locked Sheet Bar */}
+          {/* Bottom Locked Sheet Bar (42px solid bar covers Google's native bottom bar & rename/delete menus completely) */}
           {!demoError && sheets.length > 0 ? (
             <div
-              className="absolute bottom-0 inset-x-0 z-20 flex h-10 items-center gap-2 border-t border-slate-200 bg-[#F8FAFC] px-3 select-none shadow-[0_-4px_14px_rgba(15,23,42,0.06)]"
+              className="absolute bottom-0 inset-x-0 z-20 flex h-[42px] items-center gap-2 border-t border-slate-200 bg-[#F8FAFC] px-3 select-none shadow-[0_-4px_14px_rgba(15,23,42,0.06)]"
               onContextMenu={(e) => e.preventDefault()}
               onDoubleClick={(e) => {
                 e.preventDefault();
