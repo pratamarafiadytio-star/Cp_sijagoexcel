@@ -418,7 +418,7 @@ export const HomePage: React.FC<HomePageProps> = ({ data, entranceReady = true }
           <div className="mx-auto max-w-6xl px-4 pt-12 pb-14 sm:px-6 sm:pt-16 sm:pb-20">
             <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
               <div className="lg:col-span-7">
-                <ScrollReveal direction="left" ready={entranceReady} delayMs={60} once>
+                <ScrollReveal direction="left" ready={entranceReady} delayMs={60}>
                   {settings.heroBadge ? (
                   <p className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-wider t-accent-text">
                     <span className="h-[2px] w-6 rounded-full t-accent-bg" aria-hidden="true" />
@@ -493,7 +493,7 @@ export const HomePage: React.FC<HomePageProps> = ({ data, entranceReady = true }
 
               {/* Right Column: Custom Video (if configured) or Clean Featured Real Catalog Preview */}
               <div className="lg:col-span-5">
-                <ScrollReveal direction="left" ready={entranceReady} delayMs={240} once>
+                <ScrollReveal direction="left" ready={entranceReady} delayMs={240}>
                 {settings.heroVideoUrl?.trim() ? (
                   <div className="overflow-hidden rounded-2xl border t-border t-surface shadow-sm">
                     <video
@@ -596,7 +596,7 @@ export const HomePage: React.FC<HomePageProps> = ({ data, entranceReady = true }
         </section>
 
         {/* 2. Layanan Utama — Simple & Crisp 2-Card Row */}
-        <section id="layanan" className="cv-auto border-y t-border t-soft py-12 sm:py-16">
+        <section id="layanan" className="border-y t-border t-soft py-12 sm:py-16">
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
             <ScrollReveal>
               <div className="flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
@@ -683,7 +683,7 @@ export const HomePage: React.FC<HomePageProps> = ({ data, entranceReady = true }
         </section>
 
         {/* 3. Etalase Produk & Jasa */}
-        <section id="etalase" ref={etalaseSectionRef} className="cv-auto t-surface py-14 sm:py-20">
+        <section id="etalase" ref={etalaseSectionRef} className="t-surface py-14 sm:py-20">
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
             <ScrollReveal>
               <div className="max-w-xl">
@@ -704,7 +704,8 @@ export const HomePage: React.FC<HomePageProps> = ({ data, entranceReady = true }
 
             {visibleProducts.length > 0 ? (
               <>
-                <div className="relative z-20 mt-7 flex flex-col gap-2.5 rounded-3xl border t-border t-bg p-3 sm:flex-row sm:items-center sm:justify-between shadow-2xs">
+                <ScrollReveal className="relative z-20">
+                  <div className="mt-7 flex flex-col gap-2.5 rounded-3xl border t-border t-bg p-3 sm:flex-row sm:items-center sm:justify-between shadow-2xs">
                   {/* Cute Category Dropdown */}
                   <div ref={categoryMenuRef} className="relative w-full sm:w-auto sm:min-w-[250px]">
                     <button
@@ -823,6 +824,7 @@ export const HomePage: React.FC<HomePageProps> = ({ data, entranceReady = true }
                     </select>
                   </div>
                 </div>
+                </ScrollReveal>
 
                 {filteredProducts.length > 0 ? (
                   <>
@@ -837,7 +839,7 @@ export const HomePage: React.FC<HomePageProps> = ({ data, entranceReady = true }
                         <ScrollReveal
                           key={`${etalaseAnimKey}-${product.id}`}
                           direction="left"
-                          delayMs={Math.min(idx * 100, 320)}
+                          delayMs={(idx % 3) * 140}
                         >
                           <ProductCard
                             product={product}
@@ -848,13 +850,15 @@ export const HomePage: React.FC<HomePageProps> = ({ data, entranceReady = true }
                       ))}
                     </div>
 
-                    <PaginationControls
-                      currentPage={safePage}
-                      totalItems={filteredProducts.length}
-                      pageSize={STOREFRONT_PAGE_SIZE}
-                      itemLabel="template"
-                      onPageChange={handlePageChange}
-                    />
+                    <ScrollReveal>
+                      <PaginationControls
+                        currentPage={safePage}
+                        totalItems={filteredProducts.length}
+                        pageSize={STOREFRONT_PAGE_SIZE}
+                        itemLabel="template"
+                        onPageChange={handlePageChange}
+                      />
+                    </ScrollReveal>
                   </>
                 ) : (
                   <div className="mt-8 rounded-3xl border border-dashed t-border t-soft p-8 text-center">
@@ -905,7 +909,7 @@ export const HomePage: React.FC<HomePageProps> = ({ data, entranceReady = true }
         </section>
 
         {/* 4. Tentang & Solusi — Simple High-Contrast Layout */}
-        <section id="tentang" className="cv-auto border-t t-border t-soft py-14 sm:py-20">
+        <section id="tentang" className="border-t t-border t-soft py-14 sm:py-20">
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
             <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start">
               <div className="lg:col-span-5">
@@ -991,7 +995,7 @@ export const HomePage: React.FC<HomePageProps> = ({ data, entranceReady = true }
         </Suspense>
 
         {/* 5. Kotak Masukan & Saran Pengunjung (Ketat 1 IP = 1 Masukan Anti-Spam) */}
-        <section id="masukan" className="cv-auto border-t t-border t-bg excel-grid-bg py-14 sm:py-20">
+        <section id="masukan" className="border-t t-border t-bg excel-grid-bg py-14 sm:py-20">
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
             <ScrollReveal>
               <div className="grid grid-cols-1 overflow-hidden rounded-2xl border t-border t-surface shadow-md lg:grid-cols-12">

@@ -315,26 +315,27 @@
 }
 
 .reveal-base.reveal-fade-out {
+  opacity: 0;
   transition:
     opacity 0.55s cubic-bezier(0.4, 0, 0.2, 1),
     transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .reveal-from-left {
-  transform: translate3d(-44px, 0, 0);
+  transform: translate3d(-44px, 0, 0) scale(0.975);
 }
 
 .reveal-from-right {
-  transform: translate3d(44px, 0, 0);
+  transform: translate3d(44px, 0, 0) scale(0.975);
 }
 
 .reveal-from-up {
-  transform: translate3d(0, 26px, 0);
+  transform: translate3d(0, 26px, 0) scale(0.975);
 }
 
 .reveal-base.reveal-visible {
   opacity: 1;
-  transform: translate3d(0, 0, 0);
+  transform: translate3d(0, 0, 0) scale(1);
   will-change: auto;
 }
 

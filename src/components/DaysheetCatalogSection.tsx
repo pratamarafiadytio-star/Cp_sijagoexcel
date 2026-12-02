@@ -170,7 +170,7 @@ export const DaysheetCatalogSection: React.FC = () => {
     <section
       id="daysheet-produk"
       ref={sectionRef}
-      className="cv-auto border-t t-border t-surface py-14 sm:py-20"
+      className="border-t t-border t-surface py-14 sm:py-20"
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <ScrollReveal>

@@ -15,6 +15,7 @@ interface ScrollRevealProps {
 interface ObserverEntryConfig {
   onChange: (isVisible: boolean) => void;
   once: boolean;
+  isVisible: boolean;
 }
 
 const revealConfigs = new WeakMap<Element, ObserverEntryConfig>();
@@ -30,18 +31,29 @@ function getSharedRevealObserver(): IntersectionObserver | null {
         for (const entry of entries) {
           const cfg = revealConfigs.get(entry.target);
           if (!cfg) continue;
-          if (entry.isIntersecting) {
+
+          const elHeight = entry.boundingClientRect.height || 1;
+          const visiblePx = entry.intersectionRect.height;
+          const enterPx = Math.min(elHeight * 0.14, 90);
+          const exitPx = Math.min(elHeight * 0.11, 72);
+
+          if (!cfg.isVisible && entry.isIntersecting && visiblePx >= enterPx) {
+            cfg.isVisible = true;
             cfg.onChange(true);
             if (cfg.once) {
               revealConfigs.delete(entry.target);
               sharedObserver?.unobserve(entry.target);
             }
-          } else if (!cfg.once) {
+          } else if (cfg.isVisible && !cfg.once && (!entry.isIntersecting || visiblePx < exitPx)) {
+            cfg.isVisible = false;
             cfg.onChange(false);
           }
         }
       },
-      { threshold: 0.06, rootMargin: '-44px 0px -44px 0px' },
+      {
+        threshold: [0, 0.05, 0.1, 0.14, 0.2, 0.3],
+        rootMargin: '-60px 0px -60px 0px',
+      },
     );
   }
   return sharedObserver;
@@ -82,22 +94,30 @@ export const ScrollReveal: React.FC<ScrollRevealProps> = ({
     }
 
     const rect = el.getBoundingClientRect();
-    const inViewNow = rect.top < window.innerHeight - 44 && rect.bottom > 44;
+    const visibleTop = Math.max(rect.top, 60);
+    const visibleBottom = Math.min(rect.bottom, window.innerHeight - 60);
+    const visiblePx = Math.max(0, visibleBottom - visibleTop);
+    const enterPx = Math.min((rect.height || 1) * 0.14, 90);
+    const inViewNow = visiblePx >= enterPx;
 
     if (once && inViewNow) {
       const frame = window.requestAnimationFrame(() => setVisible(true));
       return () => window.cancelAnimationFrame(frame);
     }
 
-    revealConfigs.set(el, {
+    const cfg: ObserverEntryConfig = {
       once,
+      isVisible: inViewNow,
       onChange: (next) => setVisible(next),
-    });
+    };
+    revealConfigs.set(el, cfg);
     observer.observe(el);
 
     let frame = 0;
     if (inViewNow) {
       frame = window.requestAnimationFrame(() => setVisible(true));
+    } else {
+      setVisible(false);
     }
 
     return () => {
