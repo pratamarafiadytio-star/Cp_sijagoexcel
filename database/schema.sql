@@ -214,7 +214,9 @@ set search_path = public
 as $$
 declare
   v_raw text;
+  v_clean text;
   v_sheet_id text;
+  v_pub_id text;
   v_gid text;
 begin
   select demo_url into v_raw
@@ -222,19 +224,37 @@ begin
   where id = p_product_id and is_visible = true
   limit 1;
 
-  if coalesce(trim(v_raw), '') = '' then
+  v_clean := trim(coalesce(v_raw, ''));
+  if v_clean = '' then
     return '';
   end if;
 
-  if v_raw ~* 'docs\.google\.com/spreadsheets/d/([a-zA-Z0-9_-]+)' then
-    v_sheet_id := (regexp_match(v_raw, 'spreadsheets/d/([a-zA-Z0-9_-]+)'))[1];
-    v_gid := (regexp_match(v_raw, 'gid=(-?\d+)'))[1];
+  if v_clean !~* '^https?://' then
+    v_clean := 'https://' || regexp_replace(v_clean, '^/+', '');
+  end if;
+
+  if v_clean ~* 'docs\.google\.com/spreadsheets/d/e/([a-zA-Z0-9_-]+)' then
+    v_pub_id := (regexp_match(v_clean, 'spreadsheets/d/e/([a-zA-Z0-9_-]+)'))[1];
+    v_gid := (regexp_match(v_clean, 'gid=(-?\d+)'))[1];
+    return 'https://docs.google.com/spreadsheets/d/e/' || v_pub_id ||
+      '/pubhtml?widget=true&headers=false' ||
+      case when v_gid is not null then '&gid=' || v_gid else '' end;
+  end if;
+
+  if v_clean ~* 'docs\.google\.com/spreadsheets/d/([a-zA-Z0-9_-]+)' then
+    v_sheet_id := (regexp_match(v_clean, 'spreadsheets/d/([a-zA-Z0-9_-]+)'))[1];
+    v_gid := (regexp_match(v_clean, 'gid=(-?\d+)'))[1];
     return 'https://docs.google.com/spreadsheets/d/' || v_sheet_id ||
       '/edit?rm=minimal&ui=2' ||
       case when v_gid is not null then '&gid=' || v_gid || '#gid=' || v_gid else '' end;
   end if;
 
-  return trim(v_raw);
+  if v_clean ~* 'drive\.google\.com/file/d/([a-zA-Z0-9_-]+)' then
+    v_sheet_id := (regexp_match(v_clean, 'file/d/([a-zA-Z0-9_-]+)'))[1];
+    return 'https://drive.google.com/file/d/' || v_sheet_id || '/preview';
+  end if;
+
+  return v_clean;
 end;
 $$;
 
@@ -651,6 +671,176 @@ begin
 end;
 $$;
 
+-- =============================================================================
+-- Kotak Masukan & Saran Pengunjung (Anti-Spam: Maksimal 1 IP = 1 Komentar)
+-- =============================================================================
+create table if not exists public.site_feedback (
+  id text primary key,
+  sender_name text not null default 'Pengunjung',
+  message text not null check (char_length(message) between 5 and 600),
+  ip_hash text not null unique,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_site_feedback_created_at
+  on public.site_feedback (created_at desc);
+
+alter table public.site_feedback enable row level security;
+revoke all on public.site_feedback from anon, authenticated;
+
+create or replace function public._resolve_client_ip_hash(p_ip_hash text default '')
+returns text
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_hash text := trim(coalesce(p_ip_hash, ''));
+  v_hdrs jsonb;
+  v_raw_ip text;
+begin
+  if v_hash <> '' then
+    return v_hash;
+  end if;
+  begin
+    v_hdrs := coalesce(current_setting('request.headers', true), '{}')::jsonb;
+  exception when others then
+    v_hdrs := '{}'::jsonb;
+  end;
+  v_raw_ip := coalesce(
+    nullif(trim(v_hdrs->>'cf-connecting-ip'), ''),
+    nullif(trim(split_part(coalesce(v_hdrs->>'x-forwarded-for', ''), ',', 1)), ''),
+    nullif(trim(v_hdrs->>'x-real-ip'), ''),
+    nullif(trim(v_hdrs->>'user-agent'), ''),
+    'anonymous'
+  );
+  return encode(sha256(convert_to(v_raw_ip, 'UTF8')), 'hex');
+end;
+$$;
+
+-- RPC Publik: cek apakah IP pengunjung sudah pernah mengirim masukan
+create or replace function public.get_feedback_status(p_ip_hash text default '')
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_hash text := public._resolve_client_ip_hash(p_ip_hash);
+begin
+  return jsonb_build_object(
+    'alreadySubmitted',
+    exists(select 1 from public.site_feedback where ip_hash = v_hash)
+  );
+end;
+$$;
+
+-- RPC Publik: kirim 1 masukan per IP (ketat anti-spam & anti-DoS)
+create or replace function public.submit_site_feedback(
+  p_name text default '',
+  p_message text default '',
+  p_ip_hash text default ''
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_name text := left(coalesce(nullif(trim(p_name), ''), 'Pengunjung'), 60);
+  v_msg text := trim(coalesce(p_message, ''));
+  v_hash text := public._resolve_client_ip_hash(p_ip_hash);
+  v_id text;
+  v_row public.site_feedback;
+begin
+  if char_length(v_msg) < 5 then
+    return jsonb_build_object('ok', false, 'error', 'Masukan minimal 5 karakter.');
+  end if;
+  if char_length(v_msg) > 600 then
+    return jsonb_build_object('ok', false, 'error', 'Masukan maksimal 600 karakter.');
+  end if;
+
+  if exists(select 1 from public.site_feedback where ip_hash = v_hash) then
+    return jsonb_build_object(
+      'ok', false,
+      'alreadySubmitted', true,
+      'error', 'Alamat IP Anda sudah mengirim masukan. Maksimal 1 masukan per IP untuk mencegah spam.'
+    );
+  end if;
+
+  v_id := 'fb-' || substr(md5(random()::text || clock_timestamp()::text || v_hash), 1, 10);
+  insert into public.site_feedback (id, sender_name, message, ip_hash)
+  values (v_id, v_name, v_msg, v_hash)
+  on conflict (ip_hash) do nothing
+  returning * into v_row;
+
+  if v_row.id is null then
+    return jsonb_build_object(
+      'ok', false,
+      'alreadySubmitted', true,
+      'error', 'Alamat IP Anda sudah mengirim masukan. Maksimal 1 masukan per IP untuk mencegah spam.'
+    );
+  end if;
+
+  return jsonb_build_object(
+    'ok', true,
+    'alreadySubmitted', true,
+    'item', jsonb_build_object(
+      'id', v_row.id,
+      'senderName', v_row.sender_name,
+      'message', v_row.message,
+      'createdAt', v_row.created_at
+    )
+  );
+end;
+$$;
+
+-- RPC Admin: daftar masukan pengunjung
+create or replace function public.get_admin_feedback(p_token text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  perform public._assert_admin_token(p_token);
+  return coalesce(
+    (
+      select jsonb_agg(
+        jsonb_build_object(
+          'id', f.id,
+          'senderName', f.sender_name,
+          'message', f.message,
+          'createdAt', f.created_at
+        )
+        order by f.created_at desc
+      )
+      from (
+        select id, sender_name, message, created_at
+        from public.site_feedback
+        order by created_at desc
+        limit 100
+      ) f
+    ),
+    '[]'::jsonb
+  );
+end;
+$$;
+
+-- RPC Admin: hapus masukan pengunjung
+create or replace function public.admin_delete_feedback(p_token text, p_id text)
+returns boolean
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  perform public._assert_admin_token(p_token);
+  delete from public.site_feedback where id = p_id;
+  return found;
+end;
+$$;
+
 -- Izinkan client anonim memanggil RPC (keamanan mutlak diverifikasi di dalam fungsi)
 grant execute on function public.get_public_site() to anon, authenticated;
 grant execute on function public.get_demo_embed_url(text) to anon, authenticated;
@@ -664,6 +854,10 @@ grant execute on function public.admin_reorder_products(text, jsonb) to anon, au
 grant execute on function public.admin_update_config(text, text, text) to anon, authenticated;
 grant execute on function public.track_analytics_event(text, text, text) to anon, authenticated;
 grant execute on function public.get_admin_analytics(text) to anon, authenticated;
+grant execute on function public.get_feedback_status(text) to anon, authenticated;
+grant execute on function public.submit_site_feedback(text, text, text) to anon, authenticated;
+grant execute on function public.get_admin_feedback(text) to anon, authenticated;
+grant execute on function public.admin_delete_feedback(text, text) to anon, authenticated;
 
 -- Seed Data Awal
 insert into public.site_settings (id) values (1) on conflict (id) do nothing;

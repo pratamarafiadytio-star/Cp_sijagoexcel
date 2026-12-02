@@ -144,3 +144,17 @@ export interface AnalyticsSummary {
   products: ProductAnalyticsItem[];
   updatedAt: string;
 }
+
+export interface SiteFeedback {
+  id: string;
+  senderName: string;
+  message: string;
+  createdAt: string;
+}
+
+export interface FeedbackSubmitResult {
+  ok: boolean;
+  alreadySubmitted?: boolean;
+  error?: string;
+  item?: SiteFeedback;
+}

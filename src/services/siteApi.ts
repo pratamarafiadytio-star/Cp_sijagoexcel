@@ -2,11 +2,13 @@ import type {
   AnalyticsEventType,
   AnalyticsSummary,
   DemoSheetTab,
+  FeedbackSubmitResult,
   LynkPullResult,
   PainPoint,
   Product,
   ProductDraft,
   PublicSitePayload,
+  SiteFeedback,
   SiteSettings,
 } from '../types/site';
 import {
@@ -750,7 +752,127 @@ export async function reorderProducts(orderedIds: string[]): Promise<Product[]> 
   }
 }
 
+const demoInfoCache = new Map<string, { embedUrl: string; sheets: DemoSheetTab[]; expiresAt: number }>();
+
+function formatClientDemoUrl(rawUrl: string, gid?: string): string {
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return '';
+  try {
+    const parsed = new URL(/^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`);
+    if (!/^https?:$/i.test(parsed.protocol)) return '';
+
+    const pubMatch = parsed.pathname.match(/\/spreadsheets\/d\/e\/([a-zA-Z0-9_-]+)/);
+    if (parsed.hostname.includes('docs.google.com') && pubMatch) {
+      const existingGid = `${parsed.search}${parsed.hash}`.match(/gid=(-?\d+)/)?.[1] || '';
+      const activeGid = gid?.trim() || existingGid;
+      const gidQuery = activeGid ? `&gid=${encodeURIComponent(activeGid)}` : '';
+      return `https://docs.google.com/spreadsheets/d/e/${pubMatch[1]}/pubhtml?widget=true&headers=false${gidQuery}`;
+    }
+
+    const sheetMatch = parsed.pathname.match(/\/spreadsheets\/d\/([a-zA-Z0-9_-]+)/);
+    if (parsed.hostname.includes('docs.google.com') && sheetMatch) {
+      const existingGid = `${parsed.search}${parsed.hash}`.match(/gid=(-?\d+)/)?.[1] || '';
+      const activeGid = gid?.trim() || existingGid;
+      const gidQuery = activeGid ? `&gid=${encodeURIComponent(activeGid)}` : '';
+      const gidHash = activeGid ? `#gid=${encodeURIComponent(activeGid)}` : '';
+      return `https://docs.google.com/spreadsheets/d/${sheetMatch[1]}/edit?rm=minimal&ui=2${gidQuery}${gidHash}`;
+    }
+
+    const driveMatch = parsed.pathname.match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
+    if (parsed.hostname.includes('drive.google.com') && driveMatch) {
+      return `https://drive.google.com/file/d/${driveMatch[1]}/preview`;
+    }
+
+    return parsed.toString();
+  } catch {
+    return '';
+  }
+}
+
+export async function resolveDemoInfo(
+  productId: string,
+  gid?: string,
+): Promise<{ embedUrl: string; sheets: DemoSheetTab[] }> {
+  const cached = demoInfoCache.get(productId);
+  if (cached && cached.expiresAt > Date.now()) {
+    const nextUrl = gid ? formatClientDemoUrl(cached.embedUrl, gid) || cached.embedUrl : cached.embedUrl;
+    const nextSheets =
+      gid && cached.sheets.length > 0
+        ? cached.sheets.map((s) => ({ ...s, isDefault: s.gid === gid }))
+        : cached.sheets;
+    return { embedUrl: nextUrl, sheets: nextSheets };
+  }
+
+  if (shouldTryBackendApi()) {
+    try {
+      const query = gid ? `?gid=${encodeURIComponent(gid)}` : '';
+      const res = await fetch(apiUrl(`/api/demo/${encodeURIComponent(productId)}/info${query}`), {
+        cache: 'no-store',
+      });
+      const contentType = res.headers.get('content-type') || '';
+      if (res.ok && contentType.includes('application/json')) {
+        backendApiAvailable = true;
+        const data = (await res.json()) as {
+          ok?: boolean;
+          embedUrl?: string;
+          sheets?: DemoSheetTab[];
+        };
+        const embedUrl = data.embedUrl || '';
+        const sheets = Array.isArray(data.sheets) ? data.sheets : [];
+        if (embedUrl) {
+          demoInfoCache.set(productId, {
+            embedUrl,
+            sheets,
+            expiresAt: Date.now() + 5 * 60 * 1000,
+          });
+        }
+        return { embedUrl, sheets };
+      }
+      if (res.status === 404 || res.status === 400) {
+        // Check if backend JSON responded with missing demo vs missing API route
+        if (contentType.includes('application/json')) {
+          backendApiAvailable = true;
+          return { embedUrl: '', sheets: [] };
+        }
+        backendApiAvailable = false;
+      }
+    } catch {
+      backendApiAvailable = false;
+    }
+  }
+
+  if (isSupabaseClientConfigured()) {
+    try {
+      const rawUrl = await supabaseRpc<string>('get_demo_embed_url', { p_product_id: productId });
+      if (rawUrl) {
+        const formatted = formatClientDemoUrl(rawUrl, gid) || rawUrl;
+        demoInfoCache.set(productId, {
+          embedUrl: formatted,
+          sheets: [],
+          expiresAt: Date.now() + 5 * 60 * 1000,
+        });
+        return { embedUrl: formatted, sheets: [] };
+      }
+    } catch {
+      // fallback to local cache below
+    }
+  }
+
+  const offline = getOfflineDb();
+  const localProduct = offline.products.find((p) => p.id === productId);
+  if (localProduct?.demoUrl?.trim()) {
+    const formatted = formatClientDemoUrl(localProduct.demoUrl, gid);
+    return { embedUrl: formatted, sheets: [] };
+  }
+
+  return { embedUrl: '', sheets: [] };
+}
+
 export async function fetchDemoSheets(productId: string): Promise<DemoSheetTab[]> {
+  const cached = demoInfoCache.get(productId);
+  if (cached && cached.expiresAt > Date.now() && cached.sheets.length > 0) {
+    return cached.sheets;
+  }
   if (!shouldTryBackendApi()) return [];
   try {
     const res = await fetch(apiUrl(`/api/demo/${encodeURIComponent(productId)}/sheets`), {
@@ -766,34 +888,8 @@ export async function fetchDemoSheets(productId: string): Promise<DemoSheetTab[]
 }
 
 export async function resolveDemoEmbedUrl(productId: string, gid?: string): Promise<string> {
-  if (shouldTryBackendApi()) {
-    try {
-      const res = await fetch(apiUrl('/api/health'), { cache: 'no-store' });
-      const contentType = res.headers.get('content-type') || '';
-      if (res.ok && contentType.includes('application/json')) {
-        backendApiAvailable = true;
-        return apiUrl(
-          gid
-            ? `/api/demo/${encodeURIComponent(productId)}?gid=${encodeURIComponent(gid)}`
-            : `/api/demo/${encodeURIComponent(productId)}`,
-        );
-      }
-      backendApiAvailable = false;
-    } catch {
-      backendApiAvailable = false;
-    }
-  }
-
-  if (isSupabaseClientConfigured()) {
-    try {
-      const url = await supabaseRpc<string>('get_demo_embed_url', { p_product_id: productId });
-      if (url) return url;
-    } catch {
-      // ignore
-    }
-  }
-
-  return '';
+  const info = await resolveDemoInfo(productId, gid);
+  return info.embedUrl;
 }
 
 export async function exportDatabase(): Promise<PublicSitePayload> {
@@ -1012,6 +1108,191 @@ export async function fetchAdminAnalytics(): Promise<AnalyticsSummary> {
         products: [],
         updatedAt: new Date().toISOString(),
       };
+    }
+  }
+}
+
+const FEEDBACK_SUBMITTED_KEY = 'si_jago_excel_feedback_sent_v1';
+const OFFLINE_FEEDBACK_LIST_KEY = 'si_jago_excel_offline_feedback_v1';
+
+export async function fetchFeedbackStatus(): Promise<boolean> {
+  if (shouldTryBackendApi()) {
+    try {
+      const res = await fetch(apiUrl('/api/feedback/status'), { cache: 'no-store' });
+      const contentType = res.headers.get('content-type') || '';
+      if (res.ok && contentType.includes('application/json')) {
+        backendApiAvailable = true;
+        const data = (await res.json()) as { alreadySubmitted?: boolean };
+        if (data.alreadySubmitted) {
+          try {
+            localStorage.setItem(FEEDBACK_SUBMITTED_KEY, '1');
+          } catch {
+            // ignore
+          }
+        }
+        return Boolean(data.alreadySubmitted);
+      }
+      if (res.status === 404 || res.status === 405) backendApiAvailable = false;
+    } catch {
+      backendApiAvailable = false;
+    }
+  }
+
+  if (isSupabaseClientConfigured()) {
+    try {
+      const rpc = await supabaseRpc<{ alreadySubmitted?: boolean }>('get_feedback_status', {});
+      if (rpc?.alreadySubmitted) {
+        try {
+          localStorage.setItem(FEEDBACK_SUBMITTED_KEY, '1');
+        } catch {
+          // ignore
+        }
+        return true;
+      }
+      return false;
+    } catch {
+      // fall through
+    }
+  }
+
+  try {
+    return localStorage.getItem(FEEDBACK_SUBMITTED_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export async function submitSiteFeedback(input: {
+  senderName: string;
+  message: string;
+  website?: string;
+}): Promise<FeedbackSubmitResult> {
+  const cleanName = input.senderName.trim().slice(0, 60) || 'Pengunjung';
+  const cleanMsg = input.message.trim();
+  if (cleanMsg.length < 5) {
+    return { ok: false, error: 'Masukan minimal 5 karakter.' };
+  }
+  if (cleanMsg.length > 600) {
+    return { ok: false, error: 'Masukan maksimal 600 karakter.' };
+  }
+
+  if (shouldTryBackendApi()) {
+    try {
+      const res = await fetch(apiUrl('/api/feedback'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          senderName: cleanName,
+          message: cleanMsg.slice(0, 600),
+          website: input.website || '',
+        }),
+      });
+      const contentType = res.headers.get('content-type') || '';
+      if (contentType.includes('application/json')) {
+        backendApiAvailable = true;
+        const data = (await res.json()) as FeedbackSubmitResult;
+        if (data.ok || data.alreadySubmitted) {
+          try {
+            localStorage.setItem(FEEDBACK_SUBMITTED_KEY, '1');
+          } catch {
+            // ignore
+          }
+        }
+        return data;
+      }
+      if (res.status === 404 || res.status === 405) backendApiAvailable = false;
+    } catch {
+      backendApiAvailable = false;
+    }
+  }
+
+  if (isSupabaseClientConfigured()) {
+    try {
+      const rpc = await supabaseRpc<FeedbackSubmitResult>('submit_site_feedback', {
+        p_name: cleanName,
+        p_message: cleanMsg.slice(0, 600),
+      });
+      if (rpc.ok || rpc.alreadySubmitted) {
+        try {
+          localStorage.setItem(FEEDBACK_SUBMITTED_KEY, '1');
+        } catch {
+          // ignore
+        }
+      }
+      return rpc;
+    } catch (err) {
+      return {
+        ok: false,
+        error: err instanceof Error ? err.message : 'Gagal mengirim masukan ke server.',
+      };
+    }
+  }
+
+  try {
+    if (localStorage.getItem(FEEDBACK_SUBMITTED_KEY) === '1') {
+      return {
+        ok: false,
+        alreadySubmitted: true,
+        error: 'Anda sudah mengirim masukan sebelumnya.',
+      };
+    }
+    const raw = localStorage.getItem(OFFLINE_FEEDBACK_LIST_KEY);
+    const list: SiteFeedback[] = raw ? JSON.parse(raw) : [];
+    const entry: SiteFeedback = {
+      id: `fb-${Date.now().toString(36)}`,
+      senderName: cleanName,
+      message: cleanMsg.slice(0, 600),
+      createdAt: new Date().toISOString(),
+    };
+    localStorage.setItem(OFFLINE_FEEDBACK_LIST_KEY, JSON.stringify([entry, ...list].slice(0, 100)));
+    localStorage.setItem(FEEDBACK_SUBMITTED_KEY, '1');
+    return { ok: true, alreadySubmitted: true, item: entry };
+  } catch {
+    return { ok: false, error: 'Gagal menyimpan masukan.' };
+  }
+}
+
+export async function fetchAdminFeedback(): Promise<SiteFeedback[]> {
+  try {
+    const res = await apiFetch<{ items: SiteFeedback[] }>('/api/admin/feedback');
+    return Array.isArray(res.items) ? res.items : [];
+  } catch (err) {
+    if (!(err instanceof ApiUnavailableError)) throw err;
+    if (isSupabaseClientConfigured()) {
+      try {
+        const res = await callSupabaseAdmin<SiteFeedback[]>('get_admin_feedback', {});
+        return Array.isArray(res) ? res : [];
+      } catch (rpcErr) {
+        if (rpcErr instanceof UnauthorizedError) throw rpcErr;
+      }
+    }
+    try {
+      const raw = localStorage.getItem(OFFLINE_FEEDBACK_LIST_KEY);
+      return raw ? (JSON.parse(raw) as SiteFeedback[]) : [];
+    } catch {
+      return [];
+    }
+  }
+}
+
+export async function deleteAdminFeedback(id: string): Promise<void> {
+  try {
+    await apiFetch(`/api/admin/feedback/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  } catch (err) {
+    if (!(err instanceof ApiUnavailableError)) throw err;
+    if (isSupabaseClientConfigured()) {
+      await callSupabaseAdmin<boolean>('admin_delete_feedback', { p_id: id });
+      return;
+    }
+    try {
+      const raw = localStorage.getItem(OFFLINE_FEEDBACK_LIST_KEY);
+      const list: SiteFeedback[] = raw ? JSON.parse(raw) : [];
+      localStorage.setItem(
+        OFFLINE_FEEDBACK_LIST_KEY,
+        JSON.stringify(list.filter((item) => item.id !== id)),
+      );
+    } catch {
+      // ignore
     }
   }
 }

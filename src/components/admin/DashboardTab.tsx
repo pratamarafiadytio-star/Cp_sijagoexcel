@@ -12,6 +12,7 @@ import {
   KeyRound,
   ListOrdered,
   MessageCircle,
+  MessageSquare,
   MousePointerClick,
   PackageCheck,
   Palette,
@@ -20,12 +21,15 @@ import {
   Share2,
   ShieldCheck,
   ShoppingBag,
+  Trash2,
   TrendingUp,
   Zap,
 } from 'lucide-react';
-import type { AnalyticsSummary, Product, SiteSettings } from '../../types/site';
+import type { AnalyticsSummary, Product, SiteFeedback, SiteSettings } from '../../types/site';
 import {
+  deleteAdminFeedback,
   fetchAdminAnalytics,
+  fetchAdminFeedback,
   formatRupiah,
   type StorageMode,
   UnauthorizedError,
@@ -54,6 +58,7 @@ const EMPTY_SUMMARY: AnalyticsSummary = {
 };
 
 let cachedAnalyticsSummary: AnalyticsSummary | null = null;
+let cachedAdminFeedback: SiteFeedback[] | null = null;
 
 /**
  * Main overview tab inside the Admin Panel displaying unique-IP web traffic,
@@ -70,6 +75,10 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
   const [summary, setSummary] = useState<AnalyticsSummary>(
     () => cachedAnalyticsSummary ?? EMPTY_SUMMARY,
   );
+  const [feedbackList, setFeedbackList] = useState<SiteFeedback[]>(
+    () => cachedAdminFeedback ?? [],
+  );
+  const [deletingFeedbackId, setDeletingFeedbackId] = useState<string | null>(null);
   const [loading, setLoading] = useState(() => cachedAnalyticsSummary === null);
   const [refreshing, setRefreshing] = useState(false);
   const [sortBy, setSortBy] = useState<'clicks' | 'views' | 'order'>('clicks');
@@ -84,12 +93,21 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
       }
 
       try {
-        const result = await fetchAdminAnalytics();
+        const [result, fbItems] = await Promise.all([
+          fetchAdminAnalytics(),
+          fetchAdminFeedback().catch((fbErr) => {
+            if (fbErr instanceof UnauthorizedError) throw fbErr;
+            return cachedAdminFeedback ?? [];
+          }),
+        ]);
         cachedAnalyticsSummary = result;
+        cachedAdminFeedback = fbItems;
         setSummary(result);
+        setFeedbackList(fbItems);
       } catch (err) {
         if (err instanceof UnauthorizedError) {
           cachedAnalyticsSummary = null;
+          cachedAdminFeedback = null;
           onAuthExpired();
           return;
         }
@@ -104,6 +122,28 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
     },
     [onAuthExpired, onNotify],
   );
+
+  const handleDeleteFeedback = async (id: string) => {
+    setDeletingFeedbackId(id);
+    const prev = feedbackList;
+    const next = prev.filter((item) => item.id !== id);
+    setFeedbackList(next);
+    cachedAdminFeedback = next;
+    try {
+      await deleteAdminFeedback(id);
+      onNotify('Masukan pengunjung dihapus.');
+    } catch (err) {
+      setFeedbackList(prev);
+      cachedAdminFeedback = prev;
+      if (err instanceof UnauthorizedError) {
+        onAuthExpired();
+        return;
+      }
+      onNotify(err instanceof Error ? err.message : 'Gagal menghapus masukan.', 'error');
+    } finally {
+      setDeletingFeedbackId(null);
+    }
+  };
 
   useEffect(() => {
     void loadAnalytics(false);
@@ -421,8 +461,8 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                   <div className="flex items-center gap-3 min-w-0">
                     <span
                       className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[11px] font-bold ${idx === 0
-                          ? 't-gradient-btn shadow-2xs'
-                          : 'border t-border t-soft t-primary-text'
+                        ? 't-gradient-btn shadow-2xs'
+                        : 'border t-border t-soft t-primary-text'
                         }`}
                     >
                       0{idx + 1}
@@ -486,8 +526,8 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                 </div>
                 <span
                   className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold ${item.ready
-                      ? 'border t-border t-soft t-primary-text'
-                      : 'border border-amber-300 bg-amber-50 text-amber-800'
+                    ? 'border t-border t-soft t-primary-text'
+                    : 'border border-amber-300 bg-amber-50 text-amber-800'
                     }`}
                 >
                   <CheckCircle2 className="h-3 w-3" />
@@ -539,8 +579,8 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                 type="button"
                 onClick={() => setSortBy(option.id)}
                 className={`cute-pill inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold ${sortBy === option.id
-                    ? 't-primary-bg text-white shadow-sm'
-                    : 'border t-border t-soft t-text hover:opacity-85'
+                  ? 't-primary-bg text-white shadow-sm'
+                  : 'border t-border t-soft t-text hover:opacity-85'
                   }`}
               >
                 {option.icon}
@@ -590,8 +630,8 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                             <span className="font-bold t-text">{row.product.name}</span>
                             <span
                               className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${row.product.isVisible
-                                  ? 'border t-border t-soft t-primary-text'
-                                  : 'bg-stone-100 text-stone-500'
+                                ? 'border t-border t-soft t-primary-text'
+                                : 'bg-stone-100 text-stone-500'
                                 }`}
                             >
                               {row.product.isVisible ? 'Tampil' : 'Tersembunyi'}
@@ -749,6 +789,81 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
             <ArrowRight className="h-4 w-4 t-primary-text opacity-60 transition group-hover:translate-x-0.5" />
           </button>
         </div>
+      </div>
+
+      {/* Visitor Feedback Viewer (Strict 1 IP = 1 Comment Anti-Spam) */}
+      <div className="cute-card p-5 sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b t-border pb-4">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border t-border t-soft t-primary-text">
+              <MessageSquare className="h-4 w-4" />
+            </span>
+            <div>
+              <h3 className="font-editorial text-lg font-bold t-text">
+                Masukan &amp; Saran Pengunjung ({feedbackList.length})
+              </h3>
+              <p className="text-[11px] opacity-65">
+                Dibatasi ketat 1 pesan per IP unik di database untuk mencegah spam &amp; DoS.
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            disabled={refreshing}
+            onClick={() => void loadAnalytics(true)}
+            className="inline-flex items-center gap-1.5 rounded-xl border t-border t-surface px-3.5 py-2 text-xs font-semibold t-primary-text hover:t-soft disabled:opacity-60"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`} />
+            <span>Muat Ulang</span>
+          </button>
+        </div>
+
+        {feedbackList.length === 0 ? (
+          <div className="py-8 text-center text-xs opacity-65">
+            Belum ada pesan masukan dari pengunjung.
+          </div>
+        ) : (
+          <div className="mt-4 space-y-3">
+            {feedbackList.map((fb) => {
+              const dt = new Date(fb.createdAt);
+              const dateText = Number.isNaN(dt.getTime())
+                ? ''
+                : dt.toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' });
+              return (
+                <div
+                  key={fb.id}
+                  className="flex flex-col gap-2 rounded-xl border t-border t-bg p-4 sm:flex-row sm:items-start sm:justify-between"
+                >
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-xs font-bold t-primary-text">
+                        {fb.senderName || 'Pengunjung'}
+                      </span>
+                      {dateText ? (
+                        <span className="text-[11px] opacity-55">• {dateText}</span>
+                      ) : null}
+                    </div>
+                    <p className="mt-1.5 text-sm leading-relaxed t-text break-words">
+                      {fb.message}
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    disabled={deletingFeedbackId === fb.id}
+                    onClick={() => void handleDeleteFeedback(fb.id)}
+                    className="inline-flex shrink-0 items-center gap-1 self-start rounded-lg border border-red-200 bg-red-50/70 px-2.5 py-1.5 text-[11px] font-semibold text-red-700 hover:bg-red-100 disabled:opacity-50"
+                    title="Hapus masukan"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    <span>Hapus</span>
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </div>
     </div>
   );

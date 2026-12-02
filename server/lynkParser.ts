@@ -36,7 +36,17 @@ export function buildInteractiveDemoEmbedUrl(rawDemoUrl: string, gidOverride?: s
     const url = new URL(/^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`);
     if (!/^https?:$/i.test(url.protocol)) return '';
 
-    // Google Sheets: use rm=minimal to hide File/Edit/Home/Share toolbars while keeping cells editable
+    // Google Sheets "Publish to web" (/spreadsheets/d/e/2PACX-.../pubhtml) must NOT be rewritten to /edit
+    const gsheetPublishedMatch = url.pathname.match(/\/spreadsheets\/d\/e\/([a-zA-Z0-9_-]+)/);
+    if (url.hostname.includes('docs.google.com') && gsheetPublishedMatch) {
+      const pubId = gsheetPublishedMatch[1];
+      const gidMatch = `${url.search}${url.hash}`.match(/gid=(-?\d+)/);
+      const gid = gidOverride?.trim() || gidMatch?.[1] || '';
+      const gidQuery = gid ? `&gid=${encodeURIComponent(gid)}` : '';
+      return `https://docs.google.com/spreadsheets/d/e/${pubId}/pubhtml?widget=true&headers=false${gidQuery}`;
+    }
+
+    // Google Sheets standard URL: use rm=minimal to hide File/Edit/Home/Share toolbars while keeping cells editable
     const gsheetMatch = url.pathname.match(/\/spreadsheets\/d\/([a-zA-Z0-9_-]+)/);
     if (url.hostname.includes('docs.google.com') && gsheetMatch) {
       const sheetId = gsheetMatch[1];
@@ -45,6 +55,12 @@ export function buildInteractiveDemoEmbedUrl(rawDemoUrl: string, gidOverride?: s
       const gidQuery = gid ? `&gid=${encodeURIComponent(gid)}` : '';
       const gidHash = gid ? `#gid=${encodeURIComponent(gid)}` : '';
       return `https://docs.google.com/spreadsheets/d/${sheetId}/edit?rm=minimal&ui=2${gidQuery}${gidHash}`;
+    }
+
+    // Google Drive file preview link
+    const driveMatch = url.pathname.match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
+    if (url.hostname.includes('drive.google.com') && driveMatch) {
+      return `https://drive.google.com/file/d/${driveMatch[1]}/preview`;
     }
 
     // Microsoft OneDrive / Excel Online embed interactivity
@@ -88,6 +104,11 @@ export async function fetchGoogleSheetTabs(
 
   try {
     const url = new URL(/^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`);
+    const gsheetPublished = url.pathname.match(/\/spreadsheets\/d\/e\/([a-zA-Z0-9_-]+)/);
+    if (gsheetPublished) {
+      return [];
+    }
+
     const gsheetMatch = url.pathname.match(/\/spreadsheets\/d\/([a-zA-Z0-9_-]+)/);
     if (!url.hostname.includes('docs.google.com') || !gsheetMatch) {
       return [];
@@ -111,7 +132,7 @@ export async function fetchGoogleSheetTabs(
         'User-Agent':
           'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
       },
-      signal: AbortSignal.timeout(7000),
+      signal: AbortSignal.timeout(4500),
     });
 
     if (!res.ok) return [];

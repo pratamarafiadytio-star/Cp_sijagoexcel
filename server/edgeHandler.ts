@@ -201,6 +201,47 @@ export async function handleEdgeApiRequest(request: Request, env: EdgeEnv): Prom
       return jsonResponse({ ok: true }, 200, cors);
     }
 
+    // 2c. Public feedback status & strict 1-IP-1-feedback submission
+    if (pathname === '/api/feedback/status' && request.method === 'GET') {
+      const cfIp = request.headers.get('cf-connecting-ip') || '';
+      const fwdIp = (request.headers.get('x-forwarded-for') || '').split(',')[0]?.trim() || '';
+      const realIp = request.headers.get('x-real-ip') || '';
+      const rawIp = cfIp || fwdIp || realIp || request.headers.get('user-agent') || 'anonymous';
+      const ipHash = await sha256Hex(rawIp);
+      const alreadySubmitted = await repo.hasFeedbackFromIp(ipHash);
+      return jsonResponse({ alreadySubmitted }, 200, cors);
+    }
+
+    if (pathname === '/api/feedback' && request.method === 'POST') {
+      const body = await readJsonBody<{
+        senderName?: unknown;
+        message?: unknown;
+        website?: unknown;
+      }>(request);
+      if (typeof body.website === 'string' && body.website.trim() !== '') {
+        return jsonResponse({ ok: false, error: 'Permintaan tidak valid.' }, 400, cors);
+      }
+      const senderName = typeof body.senderName === 'string' ? body.senderName.trim() : 'Pengunjung';
+      const message = typeof body.message === 'string' ? body.message.trim() : '';
+      if (message.length < 5) {
+        return jsonResponse({ ok: false, error: 'Masukan minimal 5 karakter.' }, 400, cors);
+      }
+      if (message.length > 600) {
+        return jsonResponse({ ok: false, error: 'Masukan maksimal 600 karakter.' }, 400, cors);
+      }
+      const cfIp = request.headers.get('cf-connecting-ip') || '';
+      const fwdIp = (request.headers.get('x-forwarded-for') || '').split(',')[0]?.trim() || '';
+      const realIp = request.headers.get('x-real-ip') || '';
+      const rawIp = cfIp || fwdIp || realIp || request.headers.get('user-agent') || 'anonymous';
+      const ipHash = await sha256Hex(rawIp);
+      const result = await repo.submitFeedback({
+        senderName: senderName.slice(0, 60) || 'Pengunjung',
+        message: message.slice(0, 600),
+        ipHash,
+      });
+      return jsonResponse(result, result.ok ? 201 : result.alreadySubmitted ? 409 : 400, cors);
+    }
+
     // 3. Protected demo sheet tabs discovery
     const sheetsMatch = pathname.match(/^\/api\/demo\/([^/]+)\/sheets$/);
     if (sheetsMatch && request.method === 'GET') {
@@ -209,6 +250,25 @@ export async function handleEdgeApiRequest(request: Request, env: EdgeEnv): Prom
       if (!rawDemoUrl) return jsonResponse({ sheets: [] }, 200, cors);
       const sheets = await fetchGoogleSheetTabs(rawDemoUrl);
       return jsonResponse({ sheets }, 200, cors, { 'X-Robots-Tag': 'noindex, nofollow' });
+    }
+
+    // 3b. Fast unified demo metadata + embed URL endpoint
+    const infoMatch = pathname.match(/^\/api\/demo\/([^/]+)\/info$/);
+    if (infoMatch && request.method === 'GET') {
+      const id = decodeURIComponent(infoMatch[1]);
+      const rawDemoUrl = await repo.getProductDemoUrl(id);
+      if (!rawDemoUrl) {
+        return jsonResponse({ ok: false, error: 'Demo tidak tersedia untuk produk ini.' }, 404, cors);
+      }
+      const gid = url.searchParams.get('gid') || undefined;
+      const embedUrl = buildInteractiveDemoEmbedUrl(rawDemoUrl, gid);
+      if (!embedUrl) {
+        return jsonResponse({ ok: false, error: 'Tautan demo tidak valid.' }, 400, cors);
+      }
+      const sheets = await fetchGoogleSheetTabs(rawDemoUrl).catch(() => []);
+      return jsonResponse({ ok: true, embedUrl, sheets }, 200, cors, {
+        'X-Robots-Tag': 'noindex, nofollow',
+      });
     }
 
     // 4. Protected demo embed redirect
@@ -275,6 +335,19 @@ export async function handleEdgeApiRequest(request: Request, env: EdgeEnv): Prom
     if (pathname === '/api/admin/analytics' && request.method === 'GET') {
       const summary = await repo.getAnalyticsSummary();
       return jsonResponse(summary, 200, cors);
+    }
+
+    // 6c. Admin feedback list & deletion
+    if (pathname === '/api/admin/feedback' && request.method === 'GET') {
+      const items = await repo.listFeedback();
+      return jsonResponse({ items }, 200, cors);
+    }
+
+    const fbDeleteMatch = pathname.match(/^\/api\/admin\/feedback\/([^/]+)$/);
+    if (fbDeleteMatch && request.method === 'DELETE') {
+      const ok = await repo.deleteFeedback(decodeURIComponent(fbDeleteMatch[1]));
+      if (!ok) return jsonResponse({ error: 'Masukan tidak ditemukan' }, 404, cors);
+      return jsonResponse({ ok: true }, 200, cors);
     }
 
     // 7. Update owner / PIN

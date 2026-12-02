@@ -8,8 +8,6 @@ import {
   Images,
   Play,
   ShoppingCart,
-  Sparkles,
-  Tag,
 } from 'lucide-react';
 import type { Product } from '../types/site';
 import {
@@ -66,69 +64,52 @@ export const ProductCard: React.FC<ProductCardProps> = memo(({
   const extraCount = photos.length - visibleThumbs.length;
 
   return (
-    <article className="group relative flex h-full flex-col justify-between overflow-hidden cute-card hover:-translate-y-1">
-      {/* Cute Pastel Window Top Strip (zero overlap over artwork) */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b t-border t-soft px-4 py-2.5">
-        <div className="flex items-center gap-2 min-w-0">
-          <span className="flex items-center gap-1 shrink-0" aria-hidden="true">
-            <span className="h-2 w-2 rounded-full bg-[var(--theme-primary)] opacity-55" />
-            <span className="h-2 w-2 rounded-full bg-[var(--theme-accent)] opacity-75" />
-            <span className="h-2 w-2 rounded-full bg-emerald-400/80" />
-          </span>
-          <span className="inline-flex items-center gap-1 truncate text-[11px] font-semibold t-primary-text">
-            <FormatIcon className="h-3 w-3 shrink-0 t-accent-text" />
-            <span className="truncate">{fileFormat}</span>
-          </span>
-        </div>
-
-        <div className="flex items-center gap-1.5 shrink-0">
-          {product.badge ? (
-            <span className="inline-flex items-center gap-1 rounded-full t-accent-bg px-2.5 py-0.5 text-[10px] font-bold text-white shadow-2xs">
-              <Sparkles className="h-2.5 w-2.5" />
-              {product.badge}
-            </span>
-          ) : null}
-
-          {!isPreview && onInspect ? (
-            <button
-              type="button"
-              onClick={() => onInspect(product)}
-              className="cute-pill inline-flex items-center gap-1 rounded-full border t-border t-surface px-2.5 py-0.5 text-[10px] font-bold t-primary-text shadow-2xs hover:opacity-85"
-              title="Lihat detail & galeri foto"
-            >
-              <Eye className="h-3 w-3 t-accent-text" />
-              <span>Detail</span>
-            </button>
-          ) : null}
-        </div>
-      </div>
-
-      {/* Uncropped Square Framed Artwork Stage */}
+    <article className="group relative flex h-full flex-col justify-between overflow-hidden cute-card hover:-translate-y-0.5">
+      {/* Clean Flush Cover Stage (No fake macOS dots, no nested double frames) */}
       {photos.length > 0 ? (
-        <div className="border-b t-border t-bg/60">
+        <div className="border-b t-border bg-white">
           <div
-            className={`relative p-3 ${!isPreview && onInspect ? 'cursor-pointer' : ''}`}
+            className={`relative aspect-square w-full overflow-hidden bg-white ${!isPreview && onInspect ? 'cursor-pointer' : ''}`}
             onClick={() => {
               if (!isPreview && onInspect) onInspect(product);
             }}
           >
-            <div className="relative aspect-square w-full overflow-hidden rounded-2xl border t-border bg-white p-1.5 shadow-2xs">
-              <img
-                src={activePhoto}
-                alt={product.name}
-                className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-[1.03]"
-                loading="lazy"
-                decoding="async"
-                onError={() => handleImageError(activePhoto)}
-              />
+            <img
+              src={activePhoto}
+              alt={product.name}
+              className="h-full w-full object-contain p-2 transition-transform duration-300 group-hover:scale-[1.02]"
+              loading="lazy"
+              decoding="async"
+              onError={() => handleImageError(activePhoto)}
+            />
 
-              {photos.length > 1 ? (
-                <span className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-full bg-slate-900/75 px-2.5 py-0.5 text-[10px] font-semibold text-white">
-                  <Images className="h-3 w-3" />
-                  {safeIdx + 1}/{photos.length}
-                </span>
-              ) : null}
-            </div>
+            {product.badge ? (
+              <span className="absolute top-3 left-3 rounded-md t-accent-bg px-2.5 py-1 text-[10px] font-bold tracking-wide text-white shadow-xs">
+                {product.badge}
+              </span>
+            ) : null}
+
+            {!isPreview && onInspect ? (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onInspect(product);
+                }}
+                className="absolute top-3 right-3 inline-flex items-center gap-1 rounded-lg border t-border bg-white/95 px-2.5 py-1 text-[11px] font-semibold t-primary-text shadow-xs hover:t-soft"
+                title="Lihat detail & galeri foto"
+              >
+                <Eye className="h-3 w-3 t-accent-text" />
+                <span>Detail</span>
+              </button>
+            ) : null}
+
+            {photos.length > 1 ? (
+              <span className="absolute bottom-2.5 right-2.5 inline-flex items-center gap-1 rounded-md bg-slate-900/75 px-2 py-0.5 text-[10px] font-semibold text-white">
+                <Images className="h-3 w-3" />
+                {safeIdx + 1}/{photos.length}
+              </span>
+            ) : null}
           </div>
 
           {photos.length > 1 ? (
@@ -140,10 +121,11 @@ export const ProductCard: React.FC<ProductCardProps> = memo(({
                     key={`${url}-${idx}`}
                     type="button"
                     onClick={() => setActivePhotoIdx(idx)}
-                    className={`relative h-10 flex-1 overflow-hidden rounded-lg border bg-white p-0.5 transition-all ${isActive
-                      ? 'border-[var(--theme-accent)] ring-1 ring-[var(--theme-accent)]'
-                      : 't-border opacity-80 hover:opacity-100'
-                      }`}
+                    className={`relative h-10 flex-1 overflow-hidden rounded-lg border bg-white p-0.5 transition-all ${
+                      isActive
+                        ? 'border-[var(--theme-accent)] ring-1 ring-[var(--theme-accent)]'
+                        : 't-border opacity-80 hover:opacity-100'
+                    }`}
                     title={`Lihat foto ${idx + 1}`}
                   >
                     <img
@@ -175,12 +157,20 @@ export const ProductCard: React.FC<ProductCardProps> = memo(({
         </div>
       ) : null}
 
-      <div className="flex flex-1 flex-col p-5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full border t-border t-soft px-3 py-1 text-[11px] font-semibold t-primary-text">
-            <Tag className="h-3 w-3" />
-            {product.category || 'Umum'}
+      <div className="flex flex-1 flex-col p-4 sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold">
+          <span className="inline-flex items-center gap-1.5 t-primary-text">
+            <FormatIcon className="h-3.5 w-3.5 shrink-0 t-accent-text" />
+            <span>{product.category || 'Umum'}</span>
+            <span className="opacity-35">·</span>
+            <span className="opacity-70">{fileFormat}</span>
           </span>
+
+          {photos.length === 0 && product.badge ? (
+            <span className="rounded-md t-accent-bg px-2 py-0.5 text-[10px] font-bold text-white">
+              {product.badge}
+            </span>
+          ) : null}
         </div>
 
         {/* Product Title */}

@@ -2,20 +2,21 @@ import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useStat
 import {
   ArrowRight,
   ArrowUpRight,
-  Award,
   Check,
   CheckCircle2,
   ChevronDown,
   FileSpreadsheet,
   Globe,
   MessageCircle,
+  MessageSquarePlus,
+  Play,
   Search,
+  Send,
+  ShieldCheck,
   ShoppingBag,
-  Sparkles,
   Tag,
 } from 'lucide-react';
 import type { Product, PublicSitePayload } from '../types/site';
-import { SpreadsheetIllustration } from '../components/SpreadsheetIllustration';
 import { ProductCard } from '../components/ProductCard';
 import { FloatingWhatsApp } from '../components/FloatingWhatsApp';
 import { ScrollReveal } from '../components/ScrollReveal';
@@ -24,8 +25,12 @@ import { ExcelLoversLogo } from '../components/ExcelLoversLogo';
 import { InstagramIcon, TikTokIcon, WhatsAppIcon } from '../components/SocialIcons';
 import { PaginationControls, paginateItems } from '../components/PaginationControls';
 import {
+  fetchFeedbackStatus,
+  formatRupiah,
   normalizeExternalUrl,
+  publicAssetUrl,
   resolveWhatsAppUrl,
+  submitSiteFeedback,
   trackAnalyticsEvent,
 } from '../services/siteApi';
 
@@ -55,21 +60,30 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
   const etalaseSectionRef = useRef<HTMLElement | null>(null);
   const [activeProduct, setActiveProduct] = useState<Product | null>(null);
   const [demoProduct, setDemoProduct] = useState<Product | null>(null);
+  const [feedbackName, setFeedbackName] = useState('');
+  const [feedbackMessage, setFeedbackMessage] = useState('');
+  const [feedbackWebsite, setFeedbackWebsite] = useState('');
+  const [feedbackSubmitted, setFeedbackSubmitted] = useState(false);
+  const [feedbackSubmitting, setFeedbackSubmitting] = useState(false);
+  const [feedbackError, setFeedbackError] = useState('');
+  const [feedbackSuccess, setFeedbackSuccess] = useState(false);
 
   useEffect(() => {
+    const runIdleTasks = () => {
+      void trackAnalyticsEvent('web_view');
+      void fetchFeedbackStatus().then((already) => {
+        if (already) setFeedbackSubmitted(true);
+      });
+    };
     const win = window as Window & {
       requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
       cancelIdleCallback?: (id: number) => void;
     };
     if (typeof win.requestIdleCallback === 'function') {
-      const idleId = win.requestIdleCallback(() => {
-        void trackAnalyticsEvent('web_view');
-      }, { timeout: 1500 });
+      const idleId = win.requestIdleCallback(runIdleTasks, { timeout: 1500 });
       return () => win.cancelIdleCallback?.(idleId);
     }
-    const timer = window.setTimeout(() => {
-      void trackAnalyticsEvent('web_view');
-    }, 800);
+    const timer = window.setTimeout(runIdleTasks, 800);
     return () => window.clearTimeout(timer);
   }, []);
 
@@ -108,6 +122,43 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
   const handleCloseDetail = useCallback(() => setActiveProduct(null), []);
   const handleCloseDemo = useCallback(() => setDemoProduct(null), []);
 
+  const handleSubmitFeedback = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (feedbackSubmitted || feedbackSubmitting) return;
+    setFeedbackError('');
+
+    const trimmed = feedbackMessage.trim();
+    if (trimmed.length < 5) {
+      setFeedbackError('Tulis masukan minimal 5 karakter terlebih dahulu.');
+      return;
+    }
+    if (trimmed.length > 600) {
+      setFeedbackError('Masukan maksimal 600 karakter.');
+      return;
+    }
+
+    setFeedbackSubmitting(true);
+    try {
+      const res = await submitSiteFeedback({
+        senderName: feedbackName,
+        message: trimmed,
+        website: feedbackWebsite,
+      });
+      if (res.ok) {
+        setFeedbackSubmitted(true);
+        setFeedbackSuccess(true);
+        setFeedbackMessage('');
+      } else {
+        if (res.alreadySubmitted) {
+          setFeedbackSubmitted(true);
+        }
+        setFeedbackError(res.error || 'Masukan gagal dikirim.');
+      }
+    } finally {
+      setFeedbackSubmitting(false);
+    }
+  };
+
   const visiblePainPoints = useMemo(
     () => painPoints.filter((item) => item.isVisible !== false),
     [painPoints],
@@ -116,6 +167,11 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
   const visibleProducts = useMemo(
     () => products.filter((item) => item.isVisible !== false),
     [products],
+  );
+
+  const featuredHeroProducts = useMemo(
+    () => visibleProducts.slice(0, 3),
+    [visibleProducts],
   );
 
   const categoryCounts = useMemo(() => {
@@ -178,7 +234,7 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
   const whatsappHref = resolveWhatsAppUrl(
     settings.whatsappUrl,
     settings.whatsappGreeting?.trim() ||
-      `Halo ${settings.brandName || 'Excel Lovers'}, saya ingin konsultasi seputar template & layanannya.`,
+    `Halo ${settings.brandName || 'Excel Lovers'}, saya ingin konsultasi seputar template & layanannya.`,
   );
   const instagramHref = settings.instagramUrl?.trim()
     ? normalizeExternalUrl(settings.instagramUrl, 'https://www.instagram.com/')
@@ -272,54 +328,33 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
       </header>
 
       <main className="flex-1">
-        {/* 1. Hero Section */}
-        <section className="relative overflow-hidden t-bg excel-grid-bg">
-          {/* Soft pastel ambient blobs (cute & eye-catching yet subtle) */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -top-24 -left-24 h-80 w-80 rounded-full opacity-45 blur-3xl"
-            style={{ backgroundColor: 'var(--theme-soft)' }}
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -bottom-24 right-0 h-96 w-96 rounded-full opacity-25 blur-3xl"
-            style={{ backgroundColor: 'var(--theme-border)' }}
-          />
-
-          <div className="relative mx-auto max-w-6xl px-4 pt-12 pb-16 sm:px-6 sm:pt-16 sm:pb-24">
-            <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-14">
-              <div className="lg:col-span-6">
+        {/* 1. Hero Section — Clean Editorial Studio Layout */}
+        <section className="t-bg excel-grid-bg">
+          <div className="mx-auto max-w-6xl px-4 pt-12 pb-14 sm:px-6 sm:pt-16 sm:pb-20">
+            <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
+              <div className="lg:col-span-7">
                 {settings.heroBadge ? (
-                  <span className="animate-fade-up mb-4 inline-flex items-center gap-1.5 rounded-full border t-border t-surface px-3.5 py-1.5 text-xs font-bold t-primary-text shadow-2xs">
-                    <Sparkles className="h-3.5 w-3.5 t-accent-text" />
+                  <p className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-wider t-accent-text">
+                    <span className="h-[2px] w-6 rounded-full t-accent-bg" aria-hidden="true" />
                     <span>{settings.heroBadge}</span>
-                  </span>
+                  </p>
                 ) : null}
 
-                <h1
-                  className="animate-fade-up font-editorial text-4xl font-bold tracking-tight t-text sm:text-5xl lg:text-[3.5rem] lg:leading-[1.1]"
-                  style={{ animationDelay: '60ms' }}
-                >
+                <h1 className="font-editorial text-4xl font-bold tracking-tight t-text sm:text-5xl lg:text-[3.4rem] lg:leading-[1.1]">
                   {settings.heroTitlePrefix}{' '}
                   <span className="italic font-semibold t-accent-text">
                     {settings.heroTitleItalic}
                   </span>
                 </h1>
 
-                <p
-                  className="animate-fade-up mt-5 max-w-xl text-[15px] leading-[1.7] t-text opacity-80 sm:text-[17px]"
-                  style={{ animationDelay: '140ms' }}
-                >
+                <p className="mt-5 max-w-xl text-[15px] leading-[1.7] t-text opacity-80 sm:text-[17px]">
                   {settings.heroDescription}
                 </p>
 
-                <div
-                  className="animate-fade-up mt-7 flex flex-wrap items-center gap-3"
-                  style={{ animationDelay: '220ms' }}
-                >
+                <div className="mt-7 flex flex-wrap items-center gap-3">
                   <a
                     href="#etalase"
-                    className="cute-pill inline-flex items-center gap-2 rounded-full t-gradient-btn px-6 py-3.5 text-sm font-semibold shadow-md hover:-translate-y-0.5 hover:opacity-95"
+                    className="cute-pill inline-flex items-center gap-2 rounded-xl t-gradient-btn px-6 py-3 text-sm font-semibold shadow-sm hover:opacity-95"
                   >
                     <ShoppingBag className="h-4 w-4" />
                     <span>{settings.heroPrimaryCta}</span>
@@ -330,7 +365,7 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
                     href={tiktokHref || primaryContactHref}
                     target={(tiktokHref || primaryContactHref).startsWith('#') ? undefined : '_blank'}
                     rel={(tiktokHref || primaryContactHref).startsWith('#') ? undefined : 'noopener noreferrer'}
-                    className="cute-pill inline-flex items-center gap-2 rounded-full border t-border t-surface px-6 py-3.5 text-sm font-semibold t-primary-text shadow-2xs hover:-translate-y-0.5"
+                    className="cute-pill inline-flex items-center gap-2 rounded-xl border t-border t-surface px-6 py-3 text-sm font-semibold t-primary-text hover:t-soft"
                   >
                     <MessageCircle className="h-4 w-4" />
                     <span>{settings.heroSecondaryCta}</span>
@@ -338,25 +373,19 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
                   </a>
                 </div>
 
-                {/* Compact 3-Item Executive Highlights */}
-                <div
-                  className="animate-fade-up mt-9 grid grid-cols-3 gap-3 sm:max-w-lg"
-                  style={{ animationDelay: '300ms' }}
-                >
-                  <div className="cute-card px-4 py-3">
-                    <div className="flex items-center gap-1.5">
-                      <Award className="h-4 w-4 t-accent-text shrink-0" />
-                      <span className="font-editorial text-lg font-bold t-primary-text">
-                        {projectsLabel}
-                      </span>
-                    </div>
+                {/* Clean Typographic Studio Metrics */}
+                <div className="mt-9 grid grid-cols-3 gap-4 border-t t-border pt-6 sm:max-w-lg">
+                  <div>
+                    <span className="block font-editorial text-xl font-bold t-primary-text sm:text-2xl">
+                      {projectsLabel}
+                    </span>
                     <span className="mt-0.5 block text-xs font-medium t-text opacity-70">
                       Project Selesai
                     </span>
                   </div>
 
-                  <div className="cute-card px-4 py-3">
-                    <span className="block font-editorial text-base font-bold t-primary-text">
+                  <div>
+                    <span className="block font-editorial text-xl font-bold t-text sm:text-2xl">
                       Olah Data
                     </span>
                     <span className="mt-0.5 block text-xs font-medium t-text opacity-70">
@@ -364,24 +393,111 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
                     </span>
                   </div>
 
-                  <div className="cute-card px-4 py-3">
-                    <span className="block font-editorial text-base font-bold text-[#0E8A7C]">
+                  <div>
+                    <span className="block font-editorial text-xl font-bold text-[#0E8A7C] sm:text-2xl">
                       Website
                     </span>
                     <span className="mt-0.5 block text-xs font-medium t-text opacity-70">
-                      Profil &amp; Sistem
+                      Profil &amp; Admin
                     </span>
                   </div>
                 </div>
               </div>
 
-              <div className="lg:col-span-6 animate-fade-up" style={{ animationDelay: '160ms' }}>
-                <SpreadsheetIllustration
-                  metricLabel={settings.heroMetricLabel}
-                  metricValue={settings.heroMetricValue}
-                  metricGrowth={settings.heroMetricGrowth}
-                  heroVideoUrl={settings.heroVideoUrl}
-                />
+              {/* Right Column: Custom Video (if configured) or Clean Featured Real Catalog Preview */}
+              <div className="lg:col-span-5">
+                {settings.heroVideoUrl?.trim() ? (
+                  <div className="overflow-hidden rounded-2xl border t-border t-surface shadow-sm">
+                    <video
+                      src={settings.heroVideoUrl}
+                      autoPlay
+                      loop
+                      muted
+                      playsInline
+                      className="h-72 w-full object-cover sm:h-80"
+                    />
+                  </div>
+                ) : featuredHeroProducts.length > 0 ? (
+                  <div className="cute-card overflow-hidden p-4 sm:p-5">
+                    <div className="flex items-center justify-between border-b t-border pb-3">
+                      <span className="text-xs font-bold uppercase tracking-wider t-primary-text">
+                        Pilihan Populer di Etalase
+                      </span>
+                      <a
+                        href="#etalase"
+                        className="inline-flex items-center gap-1 text-xs font-semibold t-accent-text hover:underline"
+                      >
+                        <span>Lihat semua ({visibleProducts.length})</span>
+                        <ArrowRight className="h-3 w-3" />
+                      </a>
+                    </div>
+
+                    <div className="mt-3 divide-y divide-[var(--theme-border)]/70">
+                      {featuredHeroProducts.map((item) => {
+                        const cover = item.thumbnailUrl ? publicAssetUrl(item.thumbnailUrl) : '';
+                        const priceText = formatRupiah(item.price);
+                        return (
+                          <div
+                            key={item.id}
+                            className="flex items-center justify-between gap-3 py-3 first:pt-1 last:pb-1"
+                          >
+                            <button
+                              type="button"
+                              onClick={() => handleInspectProduct(item)}
+                              className="flex min-w-0 flex-1 items-center gap-3 text-left group"
+                            >
+                              {cover ? (
+                                <img
+                                  src={cover}
+                                  alt={item.name}
+                                  loading="eager"
+                                  decoding="async"
+                                  className="h-14 w-14 shrink-0 rounded-xl border t-border bg-white object-contain p-1"
+                                />
+                              ) : (
+                                <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border t-border t-soft t-primary-text">
+                                  <FileSpreadsheet className="h-5 w-5" />
+                                </span>
+                              )}
+
+                              <div className="min-w-0">
+                                <span className="block truncate text-[10px] font-semibold uppercase tracking-wide t-accent-text">
+                                  {item.category}
+                                </span>
+                                <span className="block truncate font-editorial text-sm font-bold t-text group-hover:underline">
+                                  {item.name}
+                                </span>
+                                <span className="mt-0.5 block text-xs font-semibold t-primary-text">
+                                  {priceText || 'Konsultasi'}
+                                </span>
+                              </div>
+                            </button>
+
+                            {item.hasDemo || item.demoUrl ? (
+                              <button
+                                type="button"
+                                onClick={() => handleOpenDemo(item)}
+                                className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-[#99E2D8] bg-[#F0FDFA] px-2.5 py-1.5 text-[11px] font-semibold text-[#0E8A7C] hover:bg-[#CCFBF1]"
+                                title="Coba demo sheet"
+                              >
+                                <Play className="h-3 w-3 fill-current" />
+                                <span>Demo</span>
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => handleInspectProduct(item)}
+                                className="shrink-0 rounded-lg border t-border t-surface px-2.5 py-1.5 text-[11px] font-semibold t-primary-text hover:t-soft"
+                              >
+                                Detail
+                              </button>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ) : null}
               </div>
             </div>
           </div>
@@ -393,8 +509,7 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
             <ScrollReveal>
               <div className="flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
                 <div>
-                  <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider t-accent-text">
-                    <Sparkles className="h-3.5 w-3.5" />
+                  <span className="text-xs font-bold uppercase tracking-wider t-accent-text">
                     {projectsLabel} Project Selesai
                   </span>
                   <h2 className="mt-1 font-editorial text-2xl font-bold t-text sm:text-3xl">
@@ -523,9 +638,8 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
                             : categoryCounts.get(selectedCategory) || 0}
                         </span>
                         <ChevronDown
-                          className={`h-3.5 w-3.5 t-primary-text transition-transform duration-200 ${
-                            categoryMenuOpen ? 'rotate-180' : ''
-                          }`}
+                          className={`h-3.5 w-3.5 t-primary-text transition-transform duration-200 ${categoryMenuOpen ? 'rotate-180' : ''
+                            }`}
                         />
                       </span>
                     </button>
@@ -551,28 +665,25 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
                                 setSelectedCategory(cat);
                                 setCategoryMenuOpen(false);
                               }}
-                              className={`flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-xs font-semibold transition-colors ${
-                                active
-                                  ? 't-soft t-primary-text'
-                                  : 't-text opacity-85 hover:t-bg hover:opacity-100'
-                              }`}
+                              className={`flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-xs font-semibold transition-colors ${active
+                                ? 't-soft t-primary-text'
+                                : 't-text opacity-85 hover:t-bg hover:opacity-100'
+                                }`}
                             >
                               <span className="flex items-center gap-2 min-w-0">
                                 <span
-                                  className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full ${
-                                    active ? 't-primary-bg text-white' : 'border t-border t-surface'
-                                  }`}
+                                  className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full ${active ? 't-primary-bg text-white' : 'border t-border t-surface'
+                                    }`}
                                 >
                                   {active ? <Check className="h-2.5 w-2.5" /> : null}
                                 </span>
                                 <span className="truncate">{label}</span>
                               </span>
                               <span
-                                className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                                  active
-                                    ? 't-primary-bg text-white'
-                                    : 't-soft t-primary-text'
-                                }`}
+                                className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${active
+                                  ? 't-primary-bg text-white'
+                                  : 't-soft t-primary-text'
+                                  }`}
                               >
                                 {count}
                               </span>
@@ -695,16 +806,9 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
                   </p>
 
                   <div className="cute-card mt-6 p-5">
-                    <div className="flex items-center justify-between gap-2">
-                      <p className="text-xs font-bold uppercase tracking-wider t-accent-text">
-                        Diskusi Kebutuhan Custom
-                      </p>
-                      <span className="flex items-center gap-1" aria-hidden="true">
-                        <span className="h-2 w-2 rounded-full bg-[var(--theme-primary)] opacity-50" />
-                        <span className="h-2 w-2 rounded-full bg-[var(--theme-accent)] opacity-75" />
-                        <span className="h-2 w-2 rounded-full bg-emerald-400/80" />
-                      </span>
-                    </div>
+                    <p className="text-xs font-bold uppercase tracking-wider t-accent-text">
+                      Diskusi Kebutuhan Custom
+                    </p>
                     <p className="mt-1.5 text-sm leading-relaxed t-text opacity-80">
                       Ceritakan kebutuhanmu langsung melalui kontak resmi kami di bawah ini:
                     </p>
@@ -762,6 +866,132 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
                   </ScrollReveal>
                 ))}
               </div>
+            </div>
+          </div>
+        </section>
+
+        {/* 5. Kotak Masukan & Saran Pengunjung (Ketat 1 IP = 1 Masukan Anti-Spam) */}
+        <section id="masukan" className="cv-auto border-t t-border t-surface py-12 sm:py-16">
+          <div className="mx-auto max-w-4xl px-4 sm:px-6">
+            <div className="cute-card p-6 sm:p-8">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                <div>
+                  <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider t-accent-text">
+                    <MessageSquarePlus className="h-3.5 w-3.5" />
+                    Masukan &amp; Saran
+                  </span>
+                  <h2 className="mt-1.5 font-editorial text-2xl font-bold t-text sm:text-3xl">
+                    Kirim masukan agar website ini makin nyaman
+                  </h2>
+                  <p className="mt-1.5 text-sm leading-relaxed t-text opacity-75">
+                    Punya usulan template baru, perbaikan tampilan, atau kendala saat membuka demo?
+                    Tulis langsung di sini.
+                  </p>
+                </div>
+
+                <span className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border t-border t-soft px-3 py-1.5 text-[11px] font-semibold t-primary-text">
+                  <ShieldCheck className="h-3.5 w-3.5 text-[#0E8A7C]" />
+                  Maks. 1 masukan / IP
+                </span>
+              </div>
+
+              {feedbackSubmitted ? (
+                <div className="mt-6 flex items-start gap-3 rounded-xl border border-[#99E2D8] bg-[#F0FDFA] p-4 text-[#0E8A7C]">
+                  <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" />
+                  <div>
+                    <p className="text-sm font-bold text-slate-900">
+                      {feedbackSuccess
+                        ? 'Terima kasih! Masukan Anda sudah terkirim.'
+                        : 'Masukan dari alamat IP Anda sudah tercatat.'}
+                    </p>
+                    <p className="mt-0.5 text-xs text-slate-600">
+                      Untuk menjaga keamanan dan mencegah spam, sistem membatasi maksimal 1 masukan
+                      per alamat IP.
+                    </p>
+                  </div>
+                </div>
+              ) : (
+                <form onSubmit={handleSubmitFeedback} className="mt-6 space-y-4">
+                  {/* Honeypot anti-bot field (hidden from human visitors) */}
+                  <div className="hidden" aria-hidden="true">
+                    <label htmlFor="fb-website">Website</label>
+                    <input
+                      id="fb-website"
+                      name="website"
+                      type="text"
+                      tabIndex={-1}
+                      autoComplete="off"
+                      value={feedbackWebsite}
+                      onChange={(e) => setFeedbackWebsite(e.target.value)}
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                    <div>
+                      <label
+                        htmlFor="fb-name"
+                        className="block text-xs font-bold uppercase tracking-wide t-primary-text"
+                      >
+                        Nama (Opsional)
+                      </label>
+                      <input
+                        id="fb-name"
+                        type="text"
+                        maxLength={60}
+                        value={feedbackName}
+                        onChange={(e) => setFeedbackName(e.target.value)}
+                        placeholder="Misal: Rina / UMKM"
+                        className="mt-1.5 w-full rounded-xl border t-input px-3.5 py-2.5 text-sm"
+                      />
+                    </div>
+
+                    <div className="sm:col-span-2">
+                      <div className="flex items-center justify-between">
+                        <label
+                          htmlFor="fb-message"
+                          className="block text-xs font-bold uppercase tracking-wide t-primary-text"
+                        >
+                          Pesan Masukan *
+                        </label>
+                        <span className="text-[11px] opacity-55">
+                          {feedbackMessage.length}/600
+                        </span>
+                      </div>
+                      <textarea
+                        id="fb-message"
+                        required
+                        minLength={5}
+                        maxLength={600}
+                        rows={3}
+                        value={feedbackMessage}
+                        onChange={(e) => setFeedbackMessage(e.target.value)}
+                        placeholder="Tulis saran fitur, template yang kamu butuhkan, atau pengalaman menggunakan website ini..."
+                        className="mt-1.5 w-full rounded-xl border t-input px-3.5 py-2.5 text-sm leading-relaxed"
+                      />
+                    </div>
+                  </div>
+
+                  {feedbackError ? (
+                    <p className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2 text-xs font-semibold text-red-700">
+                      {feedbackError}
+                    </p>
+                  ) : null}
+
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <p className="text-[11px] opacity-65">
+                      Masukan langsung masuk ke dashboard admin dan bersifat privat.
+                    </p>
+                    <button
+                      type="submit"
+                      disabled={feedbackSubmitting}
+                      className="inline-flex items-center gap-2 rounded-xl t-gradient-btn px-5 py-2.5 text-xs font-semibold shadow-sm hover:opacity-95 disabled:opacity-60"
+                    >
+                      <Send className="h-3.5 w-3.5" />
+                      <span>{feedbackSubmitting ? 'Mengirim...' : 'Kirim Masukan'}</span>
+                    </button>
+                  </div>
+                </form>
+              )}
             </div>
           </div>
         </section>

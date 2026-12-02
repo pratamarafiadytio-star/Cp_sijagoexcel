@@ -716,4 +716,103 @@ export class SupabaseRestRepository {
       };
     }
   }
+
+  async hasFeedbackFromIp(ipHash: string): Promise<boolean> {
+    if (!ipHash) return false;
+    try {
+      const rows = await this.request<Array<{ id: string }>>(
+        `/site_feedback?ip_hash=eq.${encodeURIComponent(ipHash)}&select=id&limit=1`,
+      );
+      return Boolean(rows && rows.length > 0);
+    } catch {
+      return false;
+    }
+  }
+
+  async submitFeedback(input: {
+    senderName: string;
+    message: string;
+    ipHash: string;
+  }): Promise<{
+    ok: boolean;
+    alreadySubmitted?: boolean;
+    error?: string;
+    item?: { id: string; senderName: string; message: string; createdAt: string };
+  }> {
+    if (!input.ipHash) {
+      return { ok: false, error: 'Gagal memverifikasi IP pengunjung.' };
+    }
+    const existing = await this.hasFeedbackFromIp(input.ipHash);
+    if (existing) {
+      return {
+        ok: false,
+        alreadySubmitted: true,
+        error: 'Alamat IP Anda sudah mengirim masukan. Maksimal 1 masukan per IP untuk mencegah spam.',
+      };
+    }
+    const row = {
+      id: `fb-${crypto.randomUUID().slice(0, 10)}`,
+      sender_name: input.senderName.trim().slice(0, 60) || 'Pengunjung',
+      message: input.message.trim().slice(0, 600),
+      ip_hash: input.ipHash,
+      created_at: nowIso(),
+    };
+    try {
+      const inserted = await this.request<Array<Record<string, unknown>>>('/site_feedback', {
+        method: 'POST',
+        headers: { Prefer: 'return=representation' },
+        body: JSON.stringify(row),
+      });
+      const first = inserted?.[0];
+      return {
+        ok: true,
+        alreadySubmitted: true,
+        item: {
+          id: String(first?.id ?? row.id),
+          senderName: String(first?.sender_name ?? row.sender_name),
+          message: String(first?.message ?? row.message),
+          createdAt: String(first?.created_at ?? row.created_at),
+        },
+      };
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      if (/23505|duplicate|unique/i.test(msg)) {
+        return {
+          ok: false,
+          alreadySubmitted: true,
+          error: 'Alamat IP Anda sudah mengirim masukan. Maksimal 1 masukan per IP untuk mencegah spam.',
+        };
+      }
+      throw err;
+    }
+  }
+
+  async listFeedback(): Promise<
+    Array<{ id: string; senderName: string; message: string; createdAt: string }>
+  > {
+    try {
+      const rows = await this.request<Array<Record<string, unknown>>>(
+        '/site_feedback?select=id,sender_name,message,created_at&order=created_at.desc&limit=100',
+      );
+      return (rows || []).map((r) => ({
+        id: String(r.id),
+        senderName: String(r.sender_name ?? 'Pengunjung'),
+        message: String(r.message ?? ''),
+        createdAt: String(r.created_at ?? nowIso()),
+      }));
+    } catch {
+      return [];
+    }
+  }
+
+  async deleteFeedback(id: string): Promise<boolean> {
+    const rows = await this.request<Array<Record<string, unknown>>>(
+      `/site_feedback?id=eq.${encodeURIComponent(id)}`,
+      {
+        method: 'DELETE',
+        headers: { Prefer: 'return=representation' },
+      },
+    );
+    return Boolean(rows && rows.length > 0);
+  }
 }

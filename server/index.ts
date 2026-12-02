@@ -24,6 +24,21 @@ const loginAttempts = new Map<string, { count: number; resetAt: number }>();
 const MAX_PIN_ATTEMPTS = 8;
 const PIN_WINDOW_MS = 10 * 60 * 1000;
 
+// Anti-DoS burst throttle per IP for feedback endpoint
+const feedbackAttempts = new Map<string, { count: number; resetAt: number }>();
+const MAX_FEEDBACK_ATTEMPTS_PER_MIN = 5;
+
+function getClientIpHash(req: Request): string {
+  const cfIp = typeof req.headers['cf-connecting-ip'] === 'string' ? req.headers['cf-connecting-ip'] : '';
+  const fwdIp =
+    typeof req.headers['x-forwarded-for'] === 'string'
+      ? req.headers['x-forwarded-for'].split(',')[0]?.trim() || ''
+      : '';
+  const realIp = typeof req.headers['x-real-ip'] === 'string' ? req.headers['x-real-ip'] : '';
+  const rawIp = cfIp || fwdIp || realIp || req.ip || req.socket.remoteAddress || 'unknown';
+  return crypto.createHash('sha256').update(rawIp).digest('hex');
+}
+
 const ALLOWED_MEDIA_MIMES: Record<string, { ext: string; maxBytes: number }> = {
   'image/jpeg': { ext: 'jpg', maxBytes: 8 * 1024 * 1024 },
   'image/jpg': { ext: 'jpg', maxBytes: 8 * 1024 * 1024 },
@@ -171,6 +186,88 @@ app.get('/api/admin/analytics', requireAdmin, async (_req, res) => {
   }
 });
 
+// Public feedback status check (strict 1 comment per IP)
+app.get('/api/feedback/status', async (req, res) => {
+  try {
+    const ipHash = getClientIpHash(req);
+    const alreadySubmitted = await dbRepo.hasFeedbackFromIp(ipHash);
+    res.setHeader('Cache-Control', 'no-store');
+    return res.json({ alreadySubmitted });
+  } catch {
+    return res.json({ alreadySubmitted: false });
+  }
+});
+
+// Submit visitor feedback (strict 1 IP = 1 comment + burst anti-DoS + honeypot + bounded payload)
+app.post('/api/feedback', async (req, res) => {
+  try {
+    const ipHash = getClientIpHash(req);
+    const now = Date.now();
+    const rate = feedbackAttempts.get(ipHash);
+    if (rate && rate.resetAt > now && rate.count >= MAX_FEEDBACK_ATTEMPTS_PER_MIN) {
+      return res.status(429).json({
+        ok: false,
+        error: 'Terlalu banyak permintaan dari IP Anda. Coba lagi sebentar.',
+      });
+    }
+    feedbackAttempts.set(ipHash, {
+      count: rate && rate.resetAt > now ? rate.count + 1 : 1,
+      resetAt: rate && rate.resetAt > now ? rate.resetAt : now + 60_000,
+    });
+    if (feedbackAttempts.size > 5000) {
+      feedbackAttempts.clear();
+    }
+
+    const body = req.body ?? {};
+    // Honeypot field filled by automated spam bots
+    if (typeof body.website === 'string' && body.website.trim() !== '') {
+      return res.status(400).json({ ok: false, error: 'Permintaan tidak valid.' });
+    }
+
+    const senderName = typeof body.senderName === 'string' ? body.senderName.trim() : 'Pengunjung';
+    const message = typeof body.message === 'string' ? body.message.trim() : '';
+    if (message.length < 5) {
+      return res.status(400).json({ ok: false, error: 'Masukan minimal 5 karakter.' });
+    }
+    if (message.length > 600) {
+      return res.status(400).json({ ok: false, error: 'Masukan maksimal 600 karakter.' });
+    }
+
+    const result = await dbRepo.submitFeedback({
+      senderName: senderName.slice(0, 60) || 'Pengunjung',
+      message: message.slice(0, 600),
+      ipHash,
+    });
+
+    if (!result.ok) {
+      return res.status(result.alreadySubmitted ? 409 : 400).json(result);
+    }
+    return res.status(201).json(result);
+  } catch (error) {
+    return res.status(500).json({ ok: false, error: String(error) });
+  }
+});
+
+// Admin feedback list & deletion
+app.get('/api/admin/feedback', requireAdmin, async (_req, res) => {
+  try {
+    const items = await dbRepo.listFeedback();
+    res.json({ items });
+  } catch (error) {
+    res.status(500).json({ error: 'Gagal memuat pesan masukan', detail: String(error) });
+  }
+});
+
+app.delete('/api/admin/feedback/:id', requireAdmin, async (req, res) => {
+  try {
+    const deleted = await dbRepo.deleteFeedback(String(req.params.id));
+    if (!deleted) return res.status(404).json({ error: 'Masukan tidak ditemukan' });
+    return res.json({ ok: true });
+  } catch (error) {
+    return res.status(500).json({ error: 'Gagal menghapus masukan', detail: String(error) });
+  }
+});
+
 // Discover sheet tabs server-side for locked interactive switcher without leaking raw sheet URL
 app.get('/api/demo/:id/sheets', async (req, res) => {
   try {
@@ -184,6 +281,27 @@ app.get('/api/demo/:id/sheets', async (req, res) => {
     return res.json({ sheets });
   } catch {
     return res.json({ sheets: [] });
+  }
+});
+
+// Fast unified demo metadata + embed URL endpoint (1 round-trip instead of health + redirect + sheets)
+app.get('/api/demo/:id/info', async (req, res) => {
+  try {
+    const rawDemoUrl = await dbRepo.getProductDemoUrl(req.params.id);
+    if (!rawDemoUrl) {
+      return res.status(404).json({ ok: false, error: 'Demo tidak tersedia untuk produk ini.' });
+    }
+    const gid = typeof req.query.gid === 'string' ? req.query.gid : undefined;
+    const embedUrl = buildInteractiveDemoEmbedUrl(rawDemoUrl, gid);
+    if (!embedUrl) {
+      return res.status(400).json({ ok: false, error: 'Tautan demo tidak valid.' });
+    }
+    const sheets = await fetchGoogleSheetTabs(rawDemoUrl).catch(() => []);
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+    return res.json({ ok: true, embedUrl, sheets });
+  } catch (error) {
+    return res.status(500).json({ ok: false, error: String(error) });
   }
 });
 

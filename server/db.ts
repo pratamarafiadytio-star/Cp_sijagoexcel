@@ -19,6 +19,7 @@ import { createDefaultDatabase as buildDefaultDatabase } from './defaults.js';
 const DATA_DIR = path.resolve(process.cwd(), 'data');
 const DB_FILE = path.join(DATA_DIR, 'db.json');
 const ANALYTICS_FILE = path.join(DATA_DIR, 'analytics.json');
+const FEEDBACK_FILE = path.join(DATA_DIR, 'feedback.json');
 
 function nowIso(): string {
   return new Date().toISOString();
@@ -51,6 +52,7 @@ export function createDefaultDatabase(): SiteDatabase {
  */
 class JsonDatabaseRepository {
   private writeLock: Promise<void> = Promise.resolve();
+  private feedbackLock: Promise<void> = Promise.resolve();
 
   async ensureInitialized(): Promise<SiteDatabase> {
     await fs.mkdir(DATA_DIR, { recursive: true });
@@ -510,6 +512,105 @@ class JsonDatabaseRepository {
       updatedAt: nowIso(),
     };
   }
+
+  private async readFeedbackStore(): Promise<
+    Array<{ id: string; senderName: string; message: string; ipHash: string; createdAt: string }>
+  > {
+    try {
+      const raw = await fs.readFile(FEEDBACK_FILE, 'utf-8');
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+
+  private async withFeedbackLock<T>(fn: () => Promise<T>): Promise<T> {
+    const run = this.feedbackLock.then(fn);
+    this.feedbackLock = run.then(
+      () => undefined,
+      () => undefined,
+    );
+    return run;
+  }
+
+  async hasFeedbackFromIp(ipHash: string): Promise<boolean> {
+    if (!ipHash) return false;
+    const list = await this.readFeedbackStore();
+    return list.some((item) => item.ipHash === ipHash);
+  }
+
+  async submitFeedback(input: {
+    senderName: string;
+    message: string;
+    ipHash: string;
+  }): Promise<{
+    ok: boolean;
+    alreadySubmitted?: boolean;
+    error?: string;
+    item?: { id: string; senderName: string; message: string; createdAt: string };
+  }> {
+    if (!input.ipHash) {
+      return { ok: false, error: 'Gagal memverifikasi IP pengunjung.' };
+    }
+    return this.withFeedbackLock(async () => {
+      await fs.mkdir(DATA_DIR, { recursive: true });
+      const list = await this.readFeedbackStore();
+      if (list.some((item) => item.ipHash === input.ipHash)) {
+        return {
+          ok: false,
+          alreadySubmitted: true,
+          error:
+            'Alamat IP Anda sudah mengirim masukan. Maksimal 1 masukan per IP untuk mencegah spam.',
+        };
+      }
+      const entry = {
+        id: `fb-${crypto.randomUUID().slice(0, 10)}`,
+        senderName: input.senderName.trim().slice(0, 60) || 'Pengunjung',
+        message: input.message.trim().slice(0, 600),
+        ipHash: input.ipHash,
+        createdAt: nowIso(),
+      };
+      const next = [entry, ...list].slice(0, 500);
+      const tmp = `${FEEDBACK_FILE}.tmp`;
+      await fs.writeFile(tmp, JSON.stringify(next, null, 2), 'utf-8');
+      await fs.rename(tmp, FEEDBACK_FILE);
+      return {
+        ok: true,
+        alreadySubmitted: true,
+        item: {
+          id: entry.id,
+          senderName: entry.senderName,
+          message: entry.message,
+          createdAt: entry.createdAt,
+        },
+      };
+    });
+  }
+
+  async listFeedback(): Promise<
+    Array<{ id: string; senderName: string; message: string; createdAt: string }>
+  > {
+    const list = await this.readFeedbackStore();
+    return list.slice(0, 100).map(({ id, senderName, message, createdAt }) => ({
+      id,
+      senderName,
+      message,
+      createdAt,
+    }));
+  }
+
+  async deleteFeedback(id: string): Promise<boolean> {
+    return this.withFeedbackLock(async () => {
+      const list = await this.readFeedbackStore();
+      const next = list.filter((item) => item.id !== id);
+      if (next.length === list.length) return false;
+      const tmp = `${FEEDBACK_FILE}.tmp`;
+      await fs.writeFile(tmp, JSON.stringify(next, null, 2), 'utf-8');
+      await fs.rename(tmp, FEEDBACK_FILE);
+      return true;
+    });
+  }
 }
 
 export interface DatabaseStatusInfo {
@@ -671,6 +772,26 @@ class HybridDatabaseRepository {
 
   async getAnalyticsSummary(): Promise<AnalyticsSummary> {
     return (await this.active()).getAnalyticsSummary();
+  }
+
+  async hasFeedbackFromIp(ipHash: string): Promise<boolean> {
+    return (await this.active()).hasFeedbackFromIp(ipHash);
+  }
+
+  async submitFeedback(input: {
+    senderName: string;
+    message: string;
+    ipHash: string;
+  }) {
+    return (await this.active()).submitFeedback(input);
+  }
+
+  async listFeedback() {
+    return (await this.active()).listFeedback();
+  }
+
+  async deleteFeedback(id: string): Promise<boolean> {
+    return (await this.active()).deleteFeedback(id);
   }
 
   async syncLocalToSupabase(): Promise<{ ok: boolean; productsCount: number; painPointsCount: number }> {
