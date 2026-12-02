@@ -1,4 +1,4 @@
-import { env } from './env.js';
+import { env, getLynkApiKey } from './env.js';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
@@ -147,7 +147,7 @@ app.get('/api/site', async (_req, res) => {
 // Get live Daysheet.id products via Lynk.id Open API (LYNK_API_KEY kept server-side)
 app.get('/api/daysheet/products', async (_req, res) => {
   try {
-    const payload = await fetchDaysheetLynkCatalog(env.lynkApiKey);
+    const payload = await fetchDaysheetLynkCatalog(getLynkApiKey());
     if (payload.ok) {
       res.setHeader('Cache-Control', 'public, max-age=300');
     }

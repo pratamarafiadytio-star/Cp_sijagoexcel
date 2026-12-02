@@ -67,6 +67,42 @@ export const env = {
   lynkApiKey: (process.env.LYNK_API_KEY || '').trim(),
 } as const;
 
+/**
+ * Reads LYNK_API_KEY from process.env or refreshes from local .env if added while server is running.
+ */
+export function getLynkApiKey(): string {
+  const fromProcess = (process.env.LYNK_API_KEY || '').trim();
+  if (fromProcess) return fromProcess;
+
+  const envPath = path.resolve(process.cwd(), '.env');
+  if (!fs.existsSync(envPath)) return '';
+  try {
+    const content = fs.readFileSync(envPath, 'utf-8');
+    for (const rawLine of content.split(/\r?\n/)) {
+      const line = rawLine.trim();
+      if (!line || line.startsWith('#')) continue;
+      const eqIdx = line.indexOf('=');
+      if (eqIdx === -1) continue;
+      const key = line.slice(0, eqIdx).trim();
+      if (key !== 'LYNK_API_KEY') continue;
+      let val = line.slice(eqIdx + 1).trim();
+      if (
+        (val.startsWith('"') && val.endsWith('"')) ||
+        (val.startsWith("'") && val.endsWith("'"))
+      ) {
+        val = val.slice(1, -1);
+      }
+      if (val) {
+        process.env.LYNK_API_KEY = val;
+        return val;
+      }
+    }
+  } catch {
+    // ignore read error
+  }
+  return '';
+}
+
 export function hashPinScrypt(plainPin: string): string {
   const salt = crypto.randomBytes(16).toString('hex');
   const derived = crypto.scryptSync(plainPin.trim(), salt, 32).toString('hex');
