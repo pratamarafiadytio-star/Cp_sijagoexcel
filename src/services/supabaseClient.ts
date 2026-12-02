@@ -86,6 +86,15 @@ export function mapSettingsRow(row: Record<string, unknown> | null | undefined, 
     serviceWebsiteDesc: row.service_website_desc
       ? String(row.service_website_desc)
       : fallback.serviceWebsiteDesc,
+    heroFeaturedIds:
+      row.theme &&
+      typeof row.theme === 'object' &&
+      Array.isArray((row.theme as Record<string, unknown>).heroFeaturedIds)
+        ? ((row.theme as Record<string, unknown>).heroFeaturedIds as unknown[])
+            .map((id) => String(id).trim())
+            .filter(Boolean)
+            .slice(0, 3)
+        : fallback.heroFeaturedIds,
     theme:
       row.theme && typeof row.theme === 'object'
         ? (row.theme as SiteSettings['theme'])

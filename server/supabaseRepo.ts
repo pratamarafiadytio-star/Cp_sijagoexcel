@@ -32,6 +32,15 @@ function sanitizeMediaList(urls: unknown): string[] {
 }
 
 function mapSettingsFromRow(row: Record<string, unknown>, fallback: SiteSettings): SiteSettings {
+  const rawThemeObj =
+    row.theme && typeof row.theme === 'object' ? (row.theme as Record<string, unknown>) : null;
+  const heroFeaturedIds = Array.isArray(rawThemeObj?.heroFeaturedIds)
+    ? rawThemeObj.heroFeaturedIds
+        .map((id) => String(id).trim())
+        .filter(Boolean)
+        .slice(0, 3)
+    : fallback.heroFeaturedIds;
+
   return {
     brandName: String(row.brand_name ?? fallback.brandName),
     heroBadge: String(row.hero_badge ?? fallback.heroBadge),
@@ -81,10 +90,10 @@ function mapSettingsFromRow(row: Record<string, unknown>, fallback: SiteSettings
     serviceWebsiteDesc: row.service_website_desc
       ? String(row.service_website_desc)
       : fallback.serviceWebsiteDesc,
-    theme:
-      row.theme && typeof row.theme === 'object'
-        ? (row.theme as SiteSettings['theme'])
-        : fallback.theme,
+    heroFeaturedIds,
+    theme: rawThemeObj
+      ? (rawThemeObj as unknown as SiteSettings['theme'])
+      : fallback.theme,
     updatedAt: String(row.updated_at ?? nowIso()),
   };
 }
@@ -319,14 +328,41 @@ export class SupabaseRestRepository {
   }
 
   async updateSettings(patch: Partial<SiteSettings>): Promise<SiteSettings> {
-    const row = { id: 1, ...mapSettingsToRow(patch) };
+    let nextPatch: Partial<SiteSettings> = patch;
+    if (patch.theme !== undefined || patch.heroFeaturedIds !== undefined) {
+      const existingRows = await this.request<Record<string, unknown>[]>(
+        '/site_settings?id=eq.1&select=theme&limit=1',
+      );
+      const currentTheme =
+        existingRows?.[0]?.theme && typeof existingRows[0].theme === 'object'
+          ? (existingRows[0].theme as Record<string, unknown>)
+          : {};
+      const mergedTheme: Record<string, unknown> = {
+        ...currentTheme,
+        ...(patch.theme && typeof patch.theme === 'object' ? patch.theme : {}),
+        ...(patch.heroFeaturedIds !== undefined
+          ? {
+              heroFeaturedIds: patch.heroFeaturedIds
+                .map((id) => String(id).trim())
+                .filter(Boolean)
+                .slice(0, 3),
+            }
+          : {}),
+      };
+      nextPatch = {
+        ...patch,
+        theme: mergedTheme as unknown as SiteSettings['theme'],
+      };
+    }
+
+    const row = { id: 1, ...mapSettingsToRow(nextPatch) };
     const rows = await this.request<Record<string, unknown>[]>('/site_settings?on_conflict=id', {
       method: 'POST',
       headers: { Prefer: 'resolution=merge-duplicates,return=representation' },
       body: JSON.stringify(row),
     });
     const defaults = this.fallbackFactory().settings;
-    return rows?.[0] ? mapSettingsFromRow(rows[0], defaults) : { ...defaults, ...patch };
+    return rows?.[0] ? mapSettingsFromRow(rows[0], defaults) : { ...defaults, ...nextPatch };
   }
 
   async updatePainPoints(painPoints: PainPoint[]): Promise<PainPoint[]> {

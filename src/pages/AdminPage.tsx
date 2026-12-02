@@ -505,6 +505,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
             {activeTab === 'products' ? (
               <ProductManager
                 products={data.products}
+                heroFeaturedIds={data.settings.heroFeaturedIds}
                 defaultLynkUrl={data.settings.lynkUrl}
                 onRefresh={onRefresh}
                 onProductsChange={onProductsChange}

@@ -14,9 +14,11 @@ import {
   Link2,
   Plus,
   Play,
+  Save,
   Search,
   ShoppingBag,
   ShoppingCart,
+  Sparkles,
   Trash2,
 } from 'lucide-react';
 import type { Product, ProductDraft } from '../../types/site';
@@ -30,6 +32,7 @@ import {
   resolveProductCheckoutUrl,
   UnauthorizedError,
   updateProduct,
+  updateSiteSettings,
 } from '../../services/siteApi';
 import { PaginationControls, paginateItems } from '../PaginationControls';
 
@@ -42,6 +45,7 @@ const LynkPullModal = lazy(() =>
 
 interface ProductManagerProps {
   products: Product[];
+  heroFeaturedIds?: string[];
   defaultLynkUrl: string;
   onRefresh: () => Promise<void>;
   onProductsChange: (products: Product[]) => void;
@@ -54,6 +58,7 @@ const ADMIN_PRODUCTS_PAGE_SIZE = 8;
 
 export const ProductManager: React.FC<ProductManagerProps> = ({
   products,
+  heroFeaturedIds,
   defaultLynkUrl,
   onRefresh,
   onProductsChange,
@@ -72,6 +77,47 @@ export const ProductManager: React.FC<ProductManagerProps> = ({
   const [savingCheckoutId, setSavingCheckoutId] = useState<string | null>(null);
   const [demoDrafts, setDemoDrafts] = useState<Record<string, string>>({});
   const [savingDemoId, setSavingDemoId] = useState<string | null>(null);
+  const [slotIds, setSlotIds] = useState<[string, string, string]>(['', '', '']);
+  const [onlyDemoInTopThree, setOnlyDemoInTopThree] = useState(true);
+  const [savingTopThree, setSavingTopThree] = useState(false);
+
+  const defaultTopThreeIds = useMemo<[string, string, string]>(() => {
+    const visible = products.filter((p) => p.isVisible);
+    const configured = Array.isArray(heroFeaturedIds) ? heroFeaturedIds.filter(Boolean) : [];
+    const picked: string[] = [];
+    const seen = new Set<string>();
+
+    for (const id of configured) {
+      if (visible.some((p) => p.id === id) && !seen.has(id)) {
+        picked.push(id);
+        seen.add(id);
+      }
+      if (picked.length >= 3) break;
+    }
+    if (picked.length < 3) {
+      for (const p of visible) {
+        if (seen.has(p.id)) continue;
+        if (p.hasDemo || Boolean(p.demoUrl?.trim())) {
+          picked.push(p.id);
+          seen.add(p.id);
+        }
+        if (picked.length >= 3) break;
+      }
+    }
+    if (picked.length < 3) {
+      for (const p of visible) {
+        if (seen.has(p.id)) continue;
+        picked.push(p.id);
+        seen.add(p.id);
+        if (picked.length >= 3) break;
+      }
+    }
+    return [picked[0] || '', picked[1] || '', picked[2] || ''];
+  }, [products, heroFeaturedIds]);
+
+  useEffect(() => {
+    setSlotIds(defaultTopThreeIds);
+  }, [defaultTopThreeIds]);
 
   const { visibleCount, hiddenCount, demoCount } = useMemo(() => {
     let visible = 0;
@@ -295,6 +341,65 @@ export const ProductManager: React.FC<ProductManagerProps> = ({
     }
   };
 
+  const handleSaveTopThree = async () => {
+    const cleanIds: string[] = [];
+    for (const rawId of slotIds) {
+      const id = rawId.trim();
+      if (id && !cleanIds.includes(id)) cleanIds.push(id);
+    }
+    if (cleanIds.length === 0) {
+      onNotify('Pilih minimal 1 produk untuk kotak 3 produk teratas.', 'error');
+      return;
+    }
+
+    const cleanSet = new Set(cleanIds);
+    const normalizeDemo = (raw: string) => {
+      const t = raw.trim();
+      if (!t) return '';
+      return /^https?:\/\//i.test(t) ? t : `https://${t.replace(/^\/+/, '')}`;
+    };
+
+    setSavingTopThree(true);
+    try {
+      const updates: Array<{ id: string; demoUrl: string }> = [];
+      for (const id of cleanIds) {
+        const prod = products.find((p) => p.id === id);
+        if (!prod) continue;
+        const nextUrl = normalizeDemo(demoDrafts[id] ?? prod.demoUrl ?? '');
+        const currentUrl = (prod.demoUrl || '').trim();
+        if (nextUrl !== currentUrl) {
+          updates.push({ id, demoUrl: nextUrl });
+        }
+      }
+
+      if (onlyDemoInTopThree) {
+        for (const prod of products) {
+          if (cleanSet.has(prod.id)) continue;
+          if ((prod.demoUrl || '').trim() || prod.hasDemo) {
+            updates.push({ id: prod.id, demoUrl: '' });
+          }
+        }
+      }
+
+      await Promise.all([
+        ...updates.map((u) => updateProduct(u.id, { demoUrl: u.demoUrl })),
+        updateSiteSettings({ heroFeaturedIds: cleanIds }),
+      ]);
+
+      setDemoDrafts((prev) => {
+        const next = { ...prev };
+        for (const u of updates) delete next[u.id];
+        return next;
+      });
+      await onRefresh();
+      onNotify('3 Produk Teratas (Hero) & Link Demo berhasil diperbarui!');
+    } catch (err) {
+      handleError(err, 'Gagal menyimpan pengaturan 3 produk teratas');
+    } finally {
+      setSavingTopThree(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       {/* Compact Stats + Primary Actions + Helpful Guidance */}
@@ -369,6 +474,160 @@ export const ProductManager: React.FC<ProductManagerProps> = ({
             atau tempel <strong>Link Demo Google Sheets</strong> langsung di setiap baris.
           </span>
         </p>
+      </div>
+
+      {/* Top-3 Hero Showcase & Demo Picker */}
+      <div className="cute-card p-5 sm:p-6">
+        <div className="flex flex-col gap-3 border-b t-border pb-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex h-7 w-7 items-center justify-center rounded-xl border t-border t-soft t-primary-text">
+                <Sparkles className="h-3.5 w-3.5" />
+              </span>
+              <h3 className="font-editorial text-lg font-bold t-text">
+                3 Produk Teratas &amp; Link Demo (Kotak Paling Atas)
+              </h3>
+            </div>
+            <p className="mt-1 text-xs leading-relaxed opacity-75">
+              Pilih produk mana saja untuk tampil di kotak <strong>Pilihan Populer di Etalase</strong>{' '}
+              bagian paling atas halaman utama &amp; urutan teratas etalase, sekaligus atur link demo
+              Google Sheets-nya langsung di sini.
+            </p>
+          </div>
+
+          <button
+            type="button"
+            disabled={savingTopThree}
+            onClick={() => void handleSaveTopThree()}
+            className="cute-pill inline-flex w-full shrink-0 items-center justify-center gap-2 rounded-full t-gradient-btn px-5 py-2.5 text-xs font-semibold shadow-sm hover:opacity-95 disabled:opacity-60 sm:w-auto"
+          >
+            <Save className="h-3.5 w-3.5" />
+            <span>{savingTopThree ? 'Menyimpan...' : 'Simpan 3 Produk & Demo'}</span>
+          </button>
+        </div>
+
+        <div className="mt-4 grid grid-cols-1 gap-3.5 lg:grid-cols-3">
+          {[0, 1, 2].map((slotIdx) => {
+            const selectedId = slotIds[slotIdx] || '';
+            const selectedProd = products.find((p) => p.id === selectedId);
+            const demoValue = selectedProd
+              ? demoDrafts[selectedProd.id] ?? selectedProd.demoUrl ?? ''
+              : '';
+            const hasDemoLink = Boolean(demoValue.trim());
+
+            return (
+              <div
+                key={slotIdx}
+                className="flex min-w-0 flex-col justify-between rounded-2xl border t-border t-bg p-4"
+              >
+                <div className="space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 rounded-full t-primary-bg px-2.5 py-0.5 text-[10px] font-bold text-white">
+                      Slot #{slotIdx + 1}
+                    </span>
+                    <span
+                      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
+                        hasDemoLink
+                          ? 'border border-[#99E2D8] bg-[#F0FDFA] text-[#0E8A7C]'
+                          : 'bg-slate-200/70 text-slate-600'
+                      }`}
+                    >
+                      {hasDemoLink ? (
+                        <>
+                          <Play className="h-2.5 w-2.5 fill-current" />
+                          Demo Aktif
+                        </>
+                      ) : (
+                        'Tanpa Demo'
+                      )}
+                    </span>
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-bold uppercase tracking-wide t-primary-text">
+                      Pilih Produk
+                    </label>
+                    <select
+                      value={selectedId}
+                      onChange={(e) => {
+                        const nextVal = e.target.value;
+                        setSlotIds((prev) => {
+                          const updated: [string, string, string] = [...prev] as [
+                            string,
+                            string,
+                            string,
+                          ];
+                          updated[slotIdx] = nextVal;
+                          return updated;
+                        });
+                      }}
+                      className="mt-1 w-full rounded-xl border t-input px-3 py-2 text-xs font-semibold"
+                    >
+                      <option value="">-- Pilih produk slot #{slotIdx + 1} --</option>
+                      {products.map((p) => {
+                        const prodHasDemo = Boolean(
+                          (demoDrafts[p.id] ?? p.demoUrl ?? '').trim() || p.hasDemo,
+                        );
+                        return (
+                          <option key={p.id} value={p.id}>
+                            {p.name}
+                            {!p.isVisible ? ' (Tersembunyi)' : ''}
+                            {prodHasDemo ? ' ★ Demo' : ''}
+                          </option>
+                        );
+                      })}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-bold uppercase tracking-wide text-[#0E8A7C]">
+                      Link Demo Google Sheets
+                    </label>
+                    <div className="mt-1 flex items-center gap-1.5">
+                      <input
+                        type="url"
+                        disabled={!selectedProd}
+                        value={demoValue}
+                        onChange={(e) => {
+                          if (!selectedProd) return;
+                          const val = e.target.value;
+                          setDemoDrafts((prev) => ({ ...prev, [selectedProd.id]: val }));
+                        }}
+                        placeholder="https://docs.google.com/spreadsheets/d/..."
+                        className="min-w-0 flex-1 rounded-xl border t-input px-3 py-2 text-xs disabled:opacity-50"
+                      />
+                      {selectedProd && hasDemoLink ? (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setDemoDrafts((prev) => ({ ...prev, [selectedProd.id]: '' }))
+                          }
+                          title="Hapus link demo slot ini"
+                          className="shrink-0 rounded-xl border t-border bg-white px-2.5 py-2 text-[11px] font-semibold text-red-600 hover:bg-red-50"
+                        >
+                          Hapus
+                        </button>
+                      ) : null}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        <label className="mt-3.5 inline-flex cursor-pointer items-center gap-2 text-xs font-medium t-text opacity-85">
+          <input
+            type="checkbox"
+            checked={onlyDemoInTopThree}
+            onChange={(e) => setOnlyDemoInTopThree(e.target.checked)}
+            className="h-4 w-4 rounded border-slate-300 accent-[var(--theme-primary)]"
+          />
+          <span>
+            Hanya aktifkan tombol <strong>Demo</strong> untuk 3 produk teratas di atas (otomatis
+            kosongkan demo pada produk lainnya saat disimpan)
+          </span>
+        </label>
       </div>
 
       {/* Product List & Filters */}

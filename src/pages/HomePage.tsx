@@ -171,10 +171,44 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
     [products],
   );
 
-  const featuredHeroProducts = useMemo(
-    () => visibleProducts.slice(0, 3),
-    [visibleProducts],
-  );
+  const featuredHeroProducts = useMemo(() => {
+    const configuredIds = Array.isArray(settings.heroFeaturedIds)
+      ? settings.heroFeaturedIds.filter(Boolean)
+      : [];
+    const picked: Product[] = [];
+    const seenIds = new Set<string>();
+
+    for (const id of configuredIds) {
+      const match = visibleProducts.find((p) => p.id === id);
+      if (match && !seenIds.has(match.id)) {
+        picked.push(match);
+        seenIds.add(match.id);
+      }
+      if (picked.length >= 3) break;
+    }
+
+    if (picked.length < 3) {
+      for (const p of visibleProducts) {
+        if (seenIds.has(p.id)) continue;
+        if (p.hasDemo || Boolean(p.demoUrl?.trim())) {
+          picked.push(p);
+          seenIds.add(p.id);
+        }
+        if (picked.length >= 3) break;
+      }
+    }
+
+    if (picked.length < 3) {
+      for (const p of visibleProducts) {
+        if (seenIds.has(p.id)) continue;
+        picked.push(p);
+        seenIds.add(p.id);
+        if (picked.length >= 3) break;
+      }
+    }
+
+    return picked;
+  }, [visibleProducts, settings.heroFeaturedIds]);
 
   const categoryCounts = useMemo(() => {
     const counts = new Map<string, number>();
@@ -214,8 +248,19 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
     if (sortBy === 'name') {
       return [...list].sort((a, b) => a.name.localeCompare(b.name, 'id'));
     }
-    return list;
-  }, [visibleProducts, selectedCategory, searchQuery, sortBy]);
+
+    // Default order: show chosen top-3 Hero products first at the top of the storefront
+    const featuredOrder = new Map<string, number>();
+    featuredHeroProducts.forEach((p, idx) => featuredOrder.set(p.id, idx));
+    return [...list].sort((a, b) => {
+      const rankA = featuredOrder.get(a.id);
+      const rankB = featuredOrder.get(b.id);
+      if (rankA !== undefined && rankB !== undefined) return rankA - rankB;
+      if (rankA !== undefined) return -1;
+      if (rankB !== undefined) return 1;
+      return 0;
+    });
+  }, [visibleProducts, selectedCategory, searchQuery, sortBy, featuredHeroProducts]);
 
   useEffect(() => {
     setCurrentPage(1);
@@ -283,9 +328,6 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
             </a>
             <a href="#tentang" className="hover:opacity-75 transition-opacity">
               Tentang
-            </a>
-            <a href="#daysheet-produk" className="text-[#0E8A7C] hover:opacity-75 transition-opacity">
-              Daysheet.id
             </a>
           </nav>
 

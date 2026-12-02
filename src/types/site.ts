@@ -47,6 +47,7 @@ export interface SiteSettings {
   serviceSpreadsheetDesc?: string;
   serviceWebsiteTitle?: string;
   serviceWebsiteDesc?: string;
+  heroFeaturedIds?: string[];
   theme?: ThemeSettings;
   updatedAt: string;
 }
