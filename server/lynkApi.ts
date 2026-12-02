@@ -34,6 +34,7 @@ interface LynkBlockDetailResponse {
   status?: string;
   data?: {
     block_id?: string;
+    image_url?: string | null;
     description_text?: string;
   };
 }
@@ -45,23 +46,24 @@ interface BestsellerPreset {
   rank: number;
   badge: string;
   category: string;
-  hdImageUrl: string;
+  fallbackImageUrl: string;
   fallbackName: string;
   description: string;
   features: string[];
   fallbackRating?: string;
 }
 
-// Top 3 Daysheet.id Best Sellers paired with crisp lossless HD previews from daysheet.id
-const DAYSHEET_BESTSELLER_IDS = ['41mmqo71ln5v', 'jg5erj23l7ve', 'pyrexx1d1e4d'] as const;
+// Target 3 featured Daysheet.id products from Lynk.id:
+// Inventory Control v1, Finance FnB + HPP Calculator, Financial Planner v3
+const DAYSHEET_FEATURED_IDS = ['41mmqo71ln5v', 'jg5erj23l7ve', 'pyrexx1d1e4d'] as const;
 
-const DAYSHEET_BESTSELLER_META: Record<string, BestsellerPreset> = {
+const DAYSHEET_FEATURED_META: Record<string, BestsellerPreset> = {
   '41mmqo71ln5v': {
     rank: 1,
     badge: 'Terlaris #1',
     category: 'Personal Finance',
-    hdImageUrl: 'https://daysheet.id/Financev3.png',
-    fallbackName: 'Financial Planner V3',
+    fallbackImageUrl: 'https://cdn.lynkid.my.id/products/18-11-2025/1763459491967_2121492.webp',
+    fallbackName: 'Financial Planner v3',
     description:
       'Template pengelolaan keuangan pribadi untuk mencatat pemasukan, pengeluaran, tabungan, dan saldo bank dalam satu tempat dengan dashboard otomatis.',
     features: ['Arus kas', 'Rekap pemasukan & pengeluaran', 'Ringkasan keuangan bulanan'],
@@ -71,18 +73,19 @@ const DAYSHEET_BESTSELLER_META: Record<string, BestsellerPreset> = {
     rank: 2,
     badge: 'Terlaris #2',
     category: 'F&B Finance',
-    hdImageUrl: 'https://daysheet.id/f%26b.png',
+    fallbackImageUrl: 'https://cdn.lynkid.my.id/products/07-09-2025/1757236439532_2328309.webp',
     fallbackName: 'Finance FnB + HPP Calculator',
     description:
       'Sistem spreadsheet untuk mencatat penjualan dan keuangan bisnis F&B, menghitung HPP termasuk upah karyawan, serta memantau omzet dan laba otomatis.',
     features: ['Ringkasan KPI', 'Visualisasi data', 'Filter laporan berkala'],
+    fallbackRating: '⭐5.0 | 98 terjual',
   },
   pyrexx1d1e4d: {
     rank: 3,
     badge: 'Terlaris #3',
     category: 'Inventory',
-    hdImageUrl: 'https://daysheet.id/produk1.png',
-    fallbackName: 'Inventory Control V1',
+    fallbackImageUrl: 'https://cdn.lynkid.my.id/products/10-07-2026/1783701545322_9137069.webp',
+    fallbackName: 'Inventory Control v1',
     description:
       'Semua pencatatan stok jadi lebih rapi dalam satu template: stok masuk, keluar, opname, adjustment, hingga monitoring kondisi stok real-time.',
     features: ['Ringkasan stok', 'Pencatatan barang masuk & keluar', 'Monitoring kondisi stok'],
@@ -90,15 +93,25 @@ const DAYSHEET_BESTSELLER_META: Record<string, BestsellerPreset> = {
   },
 };
 
-const DAYSHEET_BESTSELLER_FALLBACK: DaysheetLynkProduct[] = DAYSHEET_BESTSELLER_IDS.map((id) => {
-  const meta = DAYSHEET_BESTSELLER_META[id];
+function matchFeaturedBlockId(item: LynkBlockItem): string | null {
+  const id = typeof item.block_id === 'string' ? item.block_id.trim() : '';
+  if (id && id in DAYSHEET_FEATURED_META) return id;
+  const name = typeof item.name === 'string' ? item.name.trim().toLowerCase() : '';
+  if (/financial\s*planner\s*v?3\b/.test(name)) return '41mmqo71ln5v';
+  if (/finance\s*f\s*&?\s*b/.test(name)) return 'jg5erj23l7ve';
+  if (/inventory\s*control/.test(name)) return 'pyrexx1d1e4d';
+  return null;
+}
+
+const DAYSHEET_FEATURED_FALLBACK: DaysheetLynkProduct[] = DAYSHEET_FEATURED_IDS.map((id) => {
+  const meta = DAYSHEET_FEATURED_META[id];
   return {
     id,
     name: meta.fallbackName,
     price: null,
     originalPrice: null,
     currency: 'IDR',
-    imageUrl: meta.hdImageUrl,
+    imageUrl: meta.fallbackImageUrl,
     productUrl: `https://lynk.id/daysheet/${id}`,
     checkoutUrl: `https://lynk.id/daysheet/${id}/checkout`,
     type: 'digital',
@@ -165,14 +178,14 @@ function buildFallbackCatalog(reason?: string): DaysheetCatalogResponse {
     storeName: 'Daysheet.id',
     username: 'daysheet',
     storeUrl: 'https://lynk.id/daysheet',
-    items: DAYSHEET_BESTSELLER_FALLBACK,
+    items: DAYSHEET_FEATURED_FALLBACK,
     ...(reason ? { error: reason } : {}),
   };
 }
 
 /**
- * Fetches Daysheet.id's Top 3 Best Seller storefront items via Lynk.id Open API (/v1/me & /v1/blocks)
- * enriched with crisp HD preview images from daysheet.id and an in-memory cache.
+ * Fetches Daysheet.id's 3 featured products via Lynk.id Open API (/v1/me, /v1/blocks, /v1/blocks/{block_id})
+ * using each block's live Lynk.id `image_url` directly with in-memory caching.
  */
 export async function fetchDaysheetLynkCatalog(apiKey: string): Promise<DaysheetCatalogResponse> {
   const cleanKey = apiKey.trim();
@@ -181,7 +194,7 @@ export async function fetchDaysheetLynkCatalog(apiKey: string): Promise<Daysheet
     return buildFallbackCatalog('LYNK_API_KEY belum diatur — menampilkan 3 produk terlaris Daysheet.id.');
   }
 
-  const keyTag = `top3:${cleanKey.slice(-10)}`;
+  const keyTag = `lynk-cover-v2:${cleanKey.slice(-10)}`;
   if (catalogCache && catalogCache.keyHash === keyTag && catalogCache.expiresAt > Date.now()) {
     return { ...catalogCache.payload, cached: true };
   }
@@ -194,7 +207,7 @@ export async function fetchDaysheetLynkCatalog(apiKey: string): Promise<Daysheet
 
     const rawBlocks: LynkBlockItem[] = [];
     let cursor = '';
-    for (let page = 0; page < 5; page += 1) {
+    for (let page = 0; page < 10; page += 1) {
       const qs = cursor ? `?limit=50&cursor=${encodeURIComponent(cursor)}` : '?limit=50';
       const listRes = await fetchLynkJson<LynkBlocksListResponse>(`/blocks${qs}`, cleanKey, 6500);
       const batch = Array.isArray(listRes?.data?.items) ? listRes.data.items : [];
@@ -204,26 +217,29 @@ export async function fetchDaysheetLynkCatalog(apiKey: string): Promise<Daysheet
       cursor = next;
     }
 
-    const bestsellerSet = new Set<string>(DAYSHEET_BESTSELLER_IDS);
-    const selectedBlocks = rawBlocks
-      .filter((item) => {
-        const id = typeof item.block_id === 'string' ? item.block_id.trim() : '';
-        return bestsellerSet.has(id) && Boolean(sanitizeHttpUrl(item.checkout_url));
-      })
+    const matchedEntries = rawBlocks
+      .map((item) => ({ item, matchedKey: matchFeaturedBlockId(item) }))
+      .filter(
+        (entry): entry is { item: LynkBlockItem; matchedKey: string } =>
+          Boolean(entry.matchedKey) && Boolean(sanitizeHttpUrl(entry.item.checkout_url)),
+      )
       .sort((a, b) => {
-        const rankA = DAYSHEET_BESTSELLER_META[String(a.block_id || '').trim()]?.rank ?? 99;
-        const rankB = DAYSHEET_BESTSELLER_META[String(b.block_id || '').trim()]?.rank ?? 99;
+        const rankA = DAYSHEET_FEATURED_META[a.matchedKey]?.rank ?? 99;
+        const rankB = DAYSHEET_FEATURED_META[b.matchedKey]?.rank ?? 99;
         return rankA - rankB;
       })
       .slice(0, 3);
 
-    if (selectedBlocks.length === 0) {
+    if (matchedEntries.length === 0) {
       return buildFallbackCatalog('Produk terlaris tidak ditemukan di API — memakai katalog bawaan.');
     }
 
-    const detailMap = new Map<string, { description: string; ratingText: string }>();
+    const detailMap = new Map<
+      string,
+      { description: string; ratingText: string; imageUrl: string }
+    >();
     const detailResults = await Promise.allSettled(
-      selectedBlocks.map(async (item) => {
+      matchedEntries.map(async ({ item }) => {
         const blockId = typeof item.block_id === 'string' ? item.block_id.trim() : '';
         if (!blockId) return null;
         const detail = await fetchLynkJson<LynkBlockDetailResponse>(
@@ -231,25 +247,35 @@ export async function fetchDaysheetLynkCatalog(apiKey: string): Promise<Daysheet
           cleanKey,
           4000,
         );
-        if (!detail?.data?.description_text) return null;
+        const parsed = cleanBlockDescription(detail?.data?.description_text);
         return {
           blockId,
-          parsed: cleanBlockDescription(detail.data.description_text),
+          imageUrl: sanitizeHttpUrl(detail?.data?.image_url),
+          ...parsed,
         };
       }),
     );
     for (const res of detailResults) {
       if (res.status === 'fulfilled' && res.value) {
-        detailMap.set(res.value.blockId, res.value.parsed);
+        detailMap.set(res.value.blockId, {
+          description: res.value.description,
+          ratingText: res.value.ratingText,
+          imageUrl: res.value.imageUrl,
+        });
       }
     }
 
-    const items: DaysheetLynkProduct[] = selectedBlocks.map((item) => {
-      const blockId = String(item.block_id || '').trim();
-      const meta = DAYSHEET_BESTSELLER_META[blockId];
+    const items: DaysheetLynkProduct[] = matchedEntries.map(({ item, matchedKey }) => {
+      const blockId = String(item.block_id || matchedKey).trim();
+      const meta = DAYSHEET_FEATURED_META[matchedKey];
       const checkoutUrl = sanitizeHttpUrl(item.checkout_url);
       const productUrl = checkoutUrl.replace(/\/checkout(?:\?.*)?$/i, '') || storeUrl;
       const detailInfo = detailMap.get(blockId);
+      const apiImageUrl =
+        detailInfo?.imageUrl ||
+        sanitizeHttpUrl(item.image_url) ||
+        meta?.fallbackImageUrl ||
+        '';
 
       return {
         id: blockId,
@@ -257,7 +283,7 @@ export async function fetchDaysheetLynkCatalog(apiKey: string): Promise<Daysheet
         price: null,
         originalPrice: null,
         currency: (item.currency || 'IDR').trim(),
-        imageUrl: meta?.hdImageUrl || sanitizeHttpUrl(item.image_url),
+        imageUrl: apiImageUrl,
         productUrl,
         checkoutUrl,
         type: (item.type || 'digital').trim(),

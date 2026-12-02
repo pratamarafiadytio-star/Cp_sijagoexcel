@@ -18,53 +18,57 @@ const DaysheetProductCard: React.FC<{ item: DaysheetLynkProduct }> = ({ item }) 
   return (
     <article className="group flex h-full flex-col justify-between overflow-hidden rounded-3xl border border-[#99E2D8]/80 bg-white shadow-xs transition-all duration-300 hover:-translate-y-1 hover:shadow-lg">
       <div>
-        {/* Crisp 16:10 HD Preview Frame */}
-        <div className="relative aspect-[16/10] w-full overflow-hidden border-b border-[#99E2D8]/60 bg-slate-50">
-          {item.imageUrl && !imgFailed ? (
-            <img
-              src={item.imageUrl}
-              alt={item.name}
-              width={960}
-              height={600}
-              loading="lazy"
-              decoding="async"
-              onError={() => setImgFailed(true)}
-              className="h-full w-full object-cover object-top transition-transform duration-500 group-hover:scale-[1.03]"
-            />
-          ) : (
-            <div className="flex h-full w-full items-center justify-center bg-[#F0FDFA] text-[#0E8A7C]">
-              <FileSpreadsheet className="h-12 w-12 opacity-60" />
+        {/* Crisp Native-Scale Framed Cover Header from Lynk.id API */}
+        <div className="flex items-center gap-4 border-b border-[#99E2D8]/60 bg-gradient-to-br from-[#F0FDFA] via-white to-[#ECFDF5] p-5">
+          <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-2xl border border-[#99E2D8] bg-white p-1 shadow-xs transition-transform duration-300 group-hover:scale-[1.03]">
+            {item.imageUrl && !imgFailed ? (
+              <img
+                src={item.imageUrl}
+                alt={item.name}
+                width={100}
+                height={100}
+                loading="lazy"
+                decoding="async"
+                onError={() => setImgFailed(true)}
+                className="h-full w-full rounded-xl object-contain"
+              />
+            ) : (
+              <div className="flex h-full w-full items-center justify-center rounded-xl bg-[#F0FDFA] text-[#0E8A7C]">
+                <FileSpreadsheet className="h-9 w-9 opacity-70" />
+              </div>
+            )}
+          </div>
+
+          <div className="min-w-0 flex-1 space-y-2">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {item.badge ? (
+                <span className="rounded-full bg-[#0E8A7C] px-2.5 py-0.5 text-[10px] font-bold tracking-wide text-white shadow-2xs">
+                  {item.badge}
+                </span>
+              ) : null}
+
+              <span className="inline-flex items-center gap-1 rounded-full border border-[#99E2D8] bg-white px-2.5 py-0.5 text-[10px] font-semibold text-[#0E8A7C]">
+                <FileSpreadsheet className="h-2.5 w-2.5 shrink-0" />
+                <span>{item.category || 'Daysheet.id'}</span>
+              </span>
             </div>
-          )}
 
-          {item.badge ? (
-            <span className="absolute top-3 left-3 rounded-full bg-[#0E8A7C] px-3 py-1 text-[10px] font-bold tracking-wide text-white shadow-sm">
-              {item.badge}
-            </span>
-          ) : null}
+            <h3 className="line-clamp-2 font-editorial text-lg font-bold leading-snug t-text">
+              {item.name}
+            </h3>
 
-          {item.ratingText ? (
-            <span className="absolute bottom-3 left-3 rounded-full border border-[#99E2D8] bg-white/95 px-2.5 py-1 text-[10px] font-bold text-[#0F766E] shadow-xs">
-              {item.ratingText}
-            </span>
-          ) : null}
+            {item.ratingText ? (
+              <p className="inline-flex items-center rounded-full border border-[#99E2D8]/80 bg-white px-2.5 py-0.5 text-[10px] font-bold text-[#0F766E]">
+                {item.ratingText}
+              </p>
+            ) : null}
+          </div>
         </div>
 
         {/* Clean Card Body */}
         <div className="p-5 sm:p-6">
-          <div className="flex items-center justify-between gap-2 text-[11px] font-semibold">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#99E2D8] bg-[#F0FDFA] px-2.5 py-0.5 text-[#0E8A7C]">
-              <FileSpreadsheet className="h-3 w-3" />
-              <span>{item.category || 'Daysheet.id'}</span>
-            </span>
-          </div>
-
-          <h3 className="mt-3 line-clamp-2 font-editorial text-xl font-bold leading-snug t-text">
-            {item.name}
-          </h3>
-
           {item.description ? (
-            <p className="mt-2 line-clamp-3 text-xs leading-relaxed t-text opacity-75 sm:text-[13px]">
+            <p className="line-clamp-3 text-xs leading-relaxed t-text opacity-75 sm:text-[13px]">
               {item.description}
             </p>
           ) : null}
@@ -190,7 +194,7 @@ export const DaysheetCatalogSection: React.FC = () => {
             {[0, 1, 2].map((skeleton) => (
               <div
                 key={skeleton}
-                className="h-[420px] animate-pulse rounded-3xl border border-[#99E2D8]/50 bg-[#F0FDFA]/60"
+                className="h-[340px] animate-pulse rounded-3xl border border-[#99E2D8]/50 bg-[#F0FDFA]/60"
               />
             ))}
           </div>
