@@ -21,6 +21,7 @@ import { FloatingWhatsApp } from '../components/FloatingWhatsApp';
 import { ScrollReveal, type RevealDirection } from '../components/ScrollReveal';
 import { DaySheetLogo } from '../components/DaySheetLogo';
 import { ExcelLoversLogo } from '../components/ExcelLoversLogo';
+import { HeroTypewriter } from '../components/HeroTypewriter';
 import { InstagramIcon, TikTokIcon, WhatsAppIcon } from '../components/SocialIcons';
 import { PaginationControls, paginateItems } from '../components/PaginationControls';
 import { SITE_BRAND, STOREFRONT_CONFIG } from '../config/siteConfig';
@@ -418,20 +419,18 @@ export const HomePage: React.FC<HomePageProps> = ({ data, entranceReady = true }
           <div className="mx-auto max-w-6xl px-4 pt-12 pb-14 sm:px-6 sm:pt-16 sm:pb-20">
             <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
               <div className="lg:col-span-7">
-                <ScrollReveal direction="left" ready={entranceReady} delayMs={60}>
-                  {settings.heroBadge ? (
+                {settings.heroBadge ? (
                   <p className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-wider t-accent-text">
                     <span className="h-[2px] w-6 rounded-full t-accent-bg" aria-hidden="true" />
                     <span>{settings.heroBadge}</span>
                   </p>
                 ) : null}
 
-                <h1 className="font-editorial text-4xl font-bold tracking-tight t-text sm:text-5xl lg:text-[3.4rem] lg:leading-[1.1]">
-                  {settings.heroTitlePrefix}{' '}
-                  <span className="italic font-semibold t-accent-text">
-                    {settings.heroTitleItalic}
-                  </span>
-                </h1>
+                <HeroTypewriter
+                  prefix={settings.heroTitlePrefix}
+                  italic={settings.heroTitleItalic}
+                  ready={entranceReady}
+                />
 
                 <p className="mt-5 max-w-xl text-[15px] leading-[1.7] t-text opacity-80 sm:text-[17px]">
                   {settings.heroDescription}
@@ -488,12 +487,10 @@ export const HomePage: React.FC<HomePageProps> = ({ data, entranceReady = true }
                     </span>
                   </div>
                 </div>
-                </ScrollReveal>
               </div>
 
               {/* Right Column: Custom Video (if configured) or Clean Featured Real Catalog Preview */}
               <div className="lg:col-span-5">
-                <ScrollReveal direction="right" ready={entranceReady} delayMs={220}>
                 {settings.heroVideoUrl?.trim() ? (
                   <div className="overflow-hidden rounded-2xl border t-border t-surface shadow-sm">
                     <video
@@ -589,7 +586,6 @@ export const HomePage: React.FC<HomePageProps> = ({ data, entranceReady = true }
                     </div>
                   </div>
                 ) : null}
-                </ScrollReveal>
               </div>
             </div>
           </div>

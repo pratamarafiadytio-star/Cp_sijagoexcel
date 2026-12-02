@@ -355,6 +355,28 @@
   will-change: auto;
 }
 
+@keyframes typewriterBlink {
+  0%,
+  45% {
+    opacity: 1;
+  }
+  55%,
+  100% {
+    opacity: 0;
+  }
+}
+
+.typewriter-cursor {
+  display: inline-block;
+  width: 3px;
+  height: 0.88em;
+  margin-left: 3px;
+  vertical-align: -0.08em;
+  border-radius: 999px;
+  background-color: var(--theme-accent);
+  animation: typewriterBlink 0.75s ease-in-out infinite;
+}
+
 .cv-auto {
   content-visibility: auto;
   contain-intrinsic-size: auto 560px;

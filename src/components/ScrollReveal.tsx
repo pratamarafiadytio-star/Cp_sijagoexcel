@@ -37,7 +37,9 @@ function getSharedRevealObserver(): IntersectionObserver | null {
           const enterPx = Math.min(elHeight * 0.14, 90);
           const exitPx = Math.min(elHeight * 0.11, 72);
 
-          if (!cfg.isVisible && entry.isIntersecting && visiblePx >= enterPx) {
+          const isAboveViewport = entry.boundingClientRect.bottom <= 60;
+
+          if (!cfg.isVisible && (isAboveViewport || (entry.isIntersecting && visiblePx >= enterPx))) {
             cfg.isVisible = true;
             cfg.onChange(true);
             if (cfg.once) {
@@ -45,8 +47,13 @@ function getSharedRevealObserver(): IntersectionObserver | null {
               sharedObserver?.unobserve(entry.target);
             }
           } else if (cfg.isVisible && !cfg.once && (!entry.isIntersecting || visiblePx < exitPx)) {
-            cfg.isVisible = false;
-            cfg.onChange(false);
+            // Only fade out when leaving the bottom of the viewport (scrolling up);
+            // elements already passed above stay calm & visible so scrolling up isn't distracting.
+            const isLeavingBottom = entry.boundingClientRect.top >= window.innerHeight * 0.45;
+            if (isLeavingBottom) {
+              cfg.isVisible = false;
+              cfg.onChange(false);
+            }
           }
         }
       },
@@ -101,23 +108,31 @@ export const ScrollReveal: React.FC<ScrollRevealProps> = ({
     const visibleBottom = Math.min(rect.bottom, window.innerHeight - 60);
     const visiblePx = Math.max(0, visibleBottom - visibleTop);
     const enterPx = Math.min((rect.height || 1) * 0.14, 90);
+    const alreadyPassedAbove = rect.bottom <= 60;
     const inViewNow = visiblePx >= enterPx;
+    const initiallyVisible = alreadyPassedAbove || inViewNow;
 
-    if (once && inViewNow) {
+    if (once && initiallyVisible) {
+      if (alreadyPassedAbove) {
+        setVisible(true);
+        return;
+      }
       const frame = window.requestAnimationFrame(() => setVisible(true));
       return () => window.cancelAnimationFrame(frame);
     }
 
     const cfg: ObserverEntryConfig = {
       once,
-      isVisible: inViewNow,
+      isVisible: initiallyVisible,
       onChange: (next) => setVisible(next),
     };
     revealConfigs.set(el, cfg);
     observer.observe(el);
 
     let frame = 0;
-    if (inViewNow) {
+    if (alreadyPassedAbove) {
+      setVisible(true);
+    } else if (inViewNow) {
       frame = window.requestAnimationFrame(() => setVisible(true));
     } else {
       setVisible(false);
