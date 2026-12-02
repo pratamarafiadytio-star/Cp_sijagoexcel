@@ -230,8 +230,8 @@ export const DaysheetCatalogSection: React.FC = () => {
           <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-3">
             {items.map((item, idx) => {
               const cardDirection: RevealDirection =
-                idx === 0 ? 'blur-left' : idx === 1 ? 'blur' : 'blur-right';
-              const cardDelay = idx === 1 ? 150 : idx === 2 ? 260 : 0;
+                idx === 0 ? 'left' : idx === 1 ? 'up' : 'right';
+              const cardDelay = idx === 1 ? 120 : idx === 2 ? 220 : 0;
               return (
                 <ScrollReveal key={item.id} direction={cardDirection} delayMs={cardDelay}>
                   <DaysheetProductCard item={item} />
