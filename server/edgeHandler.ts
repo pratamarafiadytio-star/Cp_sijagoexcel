@@ -17,8 +17,11 @@ import type { PainPoint, ProductDraft, PublicSitePayload, SiteSettings } from '.
 
 export interface EdgeEnv {
   SUPABASE_URL?: string;
+  VITE_SUPABASE_URL?: string;
   SUPABASE_REST_URL?: string;
   SUPABASE_SECRET_KEY?: string;
+  SUPABASE_SERVICE_ROLE_KEY?: string;
+  SUPABASE_SERVICE_KEY?: string;
   OWNER_NAME?: string;
   OWNER_PIN?: string;
   ADMIN_TOKEN_SECRET?: string;
@@ -72,13 +75,17 @@ function parseOptionalPrice(raw: unknown): number | null {
 function resolveRestUrl(env: EdgeEnv): string {
   const rest = (env.SUPABASE_REST_URL || '').trim().replace(/\/+$/, '');
   if (rest) return rest;
-  const base = (env.SUPABASE_URL || '').trim().replace(/\/+$/, '');
+  const base = (env.SUPABASE_URL || env.VITE_SUPABASE_URL || '').trim().replace(/\/+$/, '');
   return base ? `${base}/rest/v1` : '';
+}
+
+function resolveSecretKey(env: EdgeEnv): string {
+  return (env.SUPABASE_SECRET_KEY || env.SUPABASE_SERVICE_ROLE_KEY || env.SUPABASE_SERVICE_KEY || '').trim();
 }
 
 function createRepo(env: EdgeEnv): SupabaseRestRepository | null {
   const restUrl = resolveRestUrl(env);
-  const secretKey = (env.SUPABASE_SECRET_KEY || '').trim();
+  const secretKey = resolveSecretKey(env);
   if (!restUrl || !secretKey) return null;
 
   const ownerName = (env.OWNER_NAME || 'Admin').trim();
@@ -148,6 +155,15 @@ export async function handleEdgeApiRequest(request: Request, env: EdgeEnv): Prom
   if (!repo) {
     return jsonResponse(
       {
+        ok: false,
+        driver: 'supabase',
+        supabaseConfigured: false,
+        envStatus: {
+          hasSupabaseUrl: Boolean(resolveRestUrl(env)),
+          hasSupabaseSecretKey: Boolean(resolveSecretKey(env)),
+          hasOwnerPin: Boolean((env.OWNER_PIN || '').trim()),
+          hasAdminTokenSecret: Boolean((env.ADMIN_TOKEN_SECRET || '').trim()),
+        },
         error: 'Kredensial SUPABASE_REST_URL / SUPABASE_SECRET_KEY belum diatur di Cloudflare.',
       },
       500,
