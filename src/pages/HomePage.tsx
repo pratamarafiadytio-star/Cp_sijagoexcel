@@ -61,6 +61,9 @@ export const HomePage: React.FC<HomePageProps> = ({ data, entranceReady = true }
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [sortBy, setSortBy] = useState<SortOption>('default');
   const [currentPage, setCurrentPage] = useState<number>(1);
+  const [etalaseFadingOut, setEtalaseFadingOut] = useState(false);
+  const [etalaseAnimKey, setEtalaseAnimKey] = useState(0);
+  const etalaseFadeTimerRef = useRef<number | null>(null);
   const [categoryMenuOpen, setCategoryMenuOpen] = useState(false);
   const categoryMenuRef = useRef<HTMLDivElement | null>(null);
   const etalaseSectionRef = useRef<HTMLElement | null>(null);
@@ -269,6 +272,35 @@ export const HomePage: React.FC<HomePageProps> = ({ data, entranceReady = true }
   }, [visibleProducts, selectedCategory, searchQuery, sortBy, featuredHeroProducts]);
 
   useEffect(() => {
+    return () => {
+      if (etalaseFadeTimerRef.current !== null) {
+        window.clearTimeout(etalaseFadeTimerRef.current);
+      }
+    };
+  }, []);
+
+  const runEtalaseFadeTransition = useCallback(
+    (applyChange: () => void, scrollToTop = false) => {
+      if (etalaseFadeTimerRef.current !== null) {
+        window.clearTimeout(etalaseFadeTimerRef.current);
+      }
+      setEtalaseFadingOut(true);
+      etalaseFadeTimerRef.current = window.setTimeout(() => {
+        etalaseFadeTimerRef.current = null;
+        applyChange();
+        setEtalaseAnimKey((prev) => prev + 1);
+        if (scrollToTop) {
+          etalaseSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+        window.requestAnimationFrame(() => {
+          setEtalaseFadingOut(false);
+        });
+      }, 260);
+    },
+    [],
+  );
+
+  useEffect(() => {
     setCurrentPage(1);
   }, [selectedCategory, searchQuery, sortBy]);
 
@@ -278,8 +310,8 @@ export const HomePage: React.FC<HomePageProps> = ({ data, entranceReady = true }
   );
 
   const handlePageChange = (page: number) => {
-    setCurrentPage(page);
-    etalaseSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (page === safePage) return;
+    runEtalaseFadeTransition(() => setCurrentPage(page), true);
   };
 
   const tiktokHref = settings.tiktokUrl?.trim() ? normalizeExternalUrl(settings.tiktokUrl) : '';
@@ -386,7 +418,7 @@ export const HomePage: React.FC<HomePageProps> = ({ data, entranceReady = true }
           <div className="mx-auto max-w-6xl px-4 pt-12 pb-14 sm:px-6 sm:pt-16 sm:pb-20">
             <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
               <div className="lg:col-span-7">
-                <ScrollReveal direction="left" ready={entranceReady} delayMs={60}>
+                <ScrollReveal direction="left" ready={entranceReady} delayMs={60} once>
                   {settings.heroBadge ? (
                   <p className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-wider t-accent-text">
                     <span className="h-[2px] w-6 rounded-full t-accent-bg" aria-hidden="true" />
@@ -461,7 +493,7 @@ export const HomePage: React.FC<HomePageProps> = ({ data, entranceReady = true }
 
               {/* Right Column: Custom Video (if configured) or Clean Featured Real Catalog Preview */}
               <div className="lg:col-span-5">
-                <ScrollReveal direction="left" ready={entranceReady} delayMs={240}>
+                <ScrollReveal direction="left" ready={entranceReady} delayMs={240} once>
                 {settings.heroVideoUrl?.trim() ? (
                   <div className="overflow-hidden rounded-2xl border t-border t-surface shadow-sm">
                     <video
@@ -722,8 +754,12 @@ export const HomePage: React.FC<HomePageProps> = ({ data, entranceReady = true }
                               role="option"
                               aria-selected={active}
                               onClick={() => {
-                                setSelectedCategory(cat);
                                 setCategoryMenuOpen(false);
+                                if (cat === selectedCategory) return;
+                                runEtalaseFadeTransition(() => {
+                                  setSelectedCategory(cat);
+                                  setCurrentPage(1);
+                                });
                               }}
                               className={`flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-xs font-semibold transition-colors ${active
                                 ? 't-soft t-primary-text'
@@ -769,7 +805,14 @@ export const HomePage: React.FC<HomePageProps> = ({ data, entranceReady = true }
 
                     <select
                       value={sortBy}
-                      onChange={(e) => setSortBy(e.target.value as SortOption)}
+                      onChange={(e) => {
+                        const nextSort = e.target.value as SortOption;
+                        if (nextSort === sortBy) return;
+                        runEtalaseFadeTransition(() => {
+                          setSortBy(nextSort);
+                          setCurrentPage(1);
+                        });
+                      }}
                       aria-label="Urutkan produk"
                       className="rounded-full border t-border t-surface px-4 py-2 text-xs font-semibold t-text focus:border-[var(--theme-accent)] focus:outline-none cursor-pointer"
                     >
@@ -783,10 +826,16 @@ export const HomePage: React.FC<HomePageProps> = ({ data, entranceReady = true }
 
                 {filteredProducts.length > 0 ? (
                   <>
-                    <div className="mt-7 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+                    <div
+                      className={`mt-7 grid grid-cols-1 gap-6 transition-all duration-300 ease-out md:grid-cols-2 lg:grid-cols-3 ${
+                        etalaseFadingOut
+                          ? 'pointer-events-none opacity-0 -translate-x-6 scale-[0.985]'
+                          : 'opacity-100 translate-x-0 scale-100'
+                      }`}
+                    >
                       {paginatedProducts.map((product, idx) => (
                         <ScrollReveal
-                          key={product.id}
+                          key={`${etalaseAnimKey}-${product.id}`}
                           direction="left"
                           delayMs={Math.min(idx * 100, 320)}
                         >
@@ -815,9 +864,12 @@ export const HomePage: React.FC<HomePageProps> = ({ data, entranceReady = true }
                     <button
                       type="button"
                       onClick={() => {
-                        setSelectedCategory('Semua');
-                        setSearchQuery('');
-                        setSortBy('default');
+                        runEtalaseFadeTransition(() => {
+                          setSelectedCategory('Semua');
+                          setSearchQuery('');
+                          setSortBy('default');
+                          setCurrentPage(1);
+                        });
                       }}
                       className="mt-3 rounded-full t-primary-bg px-5 py-2 text-xs font-semibold text-white"
                     >

@@ -8,9 +8,16 @@ interface ScrollRevealProps {
   delayMs?: number;
   direction?: RevealDirection;
   ready?: boolean;
+  /** When false (default), smoothly fades out when leaving the viewport and glides back in on scroll. */
+  once?: boolean;
 }
 
-const revealCallbacks = new WeakMap<Element, () => void>();
+interface ObserverEntryConfig {
+  onChange: (isVisible: boolean) => void;
+  once: boolean;
+}
+
+const revealConfigs = new WeakMap<Element, ObserverEntryConfig>();
 let sharedObserver: IntersectionObserver | null = null;
 
 function getSharedRevealObserver(): IntersectionObserver | null {
@@ -21,17 +28,20 @@ function getSharedRevealObserver(): IntersectionObserver | null {
     sharedObserver = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
-          if (entry.isIntersecting || entry.boundingClientRect.top < window.innerHeight - 20) {
-            const cb = revealCallbacks.get(entry.target);
-            if (cb) {
-              revealCallbacks.delete(entry.target);
+          const cfg = revealConfigs.get(entry.target);
+          if (!cfg) continue;
+          if (entry.isIntersecting) {
+            cfg.onChange(true);
+            if (cfg.once) {
+              revealConfigs.delete(entry.target);
               sharedObserver?.unobserve(entry.target);
-              cb();
             }
+          } else if (!cfg.once) {
+            cfg.onChange(false);
           }
         }
       },
-      { threshold: 0.06, rootMargin: '0px 0px -36px 0px' },
+      { threshold: 0.06, rootMargin: '-44px 0px -44px 0px' },
     );
   }
   return sharedObserver;
@@ -44,8 +54,8 @@ const DIRECTION_CLASS: Record<RevealDirection, string> = {
 };
 
 /**
- * Smooth, unhurried scroll-triggered entrance wrapper backed by a single shared IntersectionObserver.
- * Defaults to a left-to-right glide so each section enters gracefully without rushing.
+ * Smooth, unhurried directional reveal with both fade-in (left-to-right default)
+ * and fade-out when leaving the viewport.
  */
 export const ScrollReveal: React.FC<ScrollRevealProps> = ({
   children,
@@ -53,6 +63,7 @@ export const ScrollReveal: React.FC<ScrollRevealProps> = ({
   delayMs = 0,
   direction = 'left',
   ready = true,
+  once = false,
 }) => {
   const ref = useRef<HTMLDivElement | null>(null);
   const [visible, setVisible] = useState<boolean>(() => {
@@ -62,13 +73,7 @@ export const ScrollReveal: React.FC<ScrollRevealProps> = ({
 
   useEffect(() => {
     const el = ref.current;
-    if (!el || visible || !ready) return;
-
-    const rect = el.getBoundingClientRect();
-    if (rect.top < window.innerHeight + 40) {
-      const frame = window.requestAnimationFrame(() => setVisible(true));
-      return () => window.cancelAnimationFrame(frame);
-    }
+    if (!el || !ready) return;
 
     const observer = getSharedRevealObserver();
     if (!observer) {
@@ -76,27 +81,41 @@ export const ScrollReveal: React.FC<ScrollRevealProps> = ({
       return;
     }
 
-    revealCallbacks.set(el, () => setVisible(true));
+    const rect = el.getBoundingClientRect();
+    const inViewNow = rect.top < window.innerHeight - 44 && rect.bottom > 44;
+
+    if (once && inViewNow) {
+      const frame = window.requestAnimationFrame(() => setVisible(true));
+      return () => window.cancelAnimationFrame(frame);
+    }
+
+    revealConfigs.set(el, {
+      once,
+      onChange: (next) => setVisible(next),
+    });
     observer.observe(el);
 
-    const safetyTimer = window.setTimeout(() => {
-      revealCallbacks.delete(el);
-      observer.unobserve(el);
-      setVisible(true);
-    }, 1600 + delayMs);
+    let frame = 0;
+    if (inViewNow) {
+      frame = window.requestAnimationFrame(() => setVisible(true));
+    }
 
     return () => {
-      revealCallbacks.delete(el);
+      if (frame) window.cancelAnimationFrame(frame);
+      revealConfigs.delete(el);
       observer.unobserve(el);
-      window.clearTimeout(safetyTimer);
     };
-  }, [delayMs, visible, ready]);
+  }, [ready, once]);
 
   return (
     <div
       ref={ref}
-      style={delayMs ? { transitionDelay: `${delayMs}ms` } : undefined}
-      className={`reveal-base ${DIRECTION_CLASS[direction]} ${visible ? 'reveal-visible' : ''} ${className}`}
+      style={{
+        transitionDelay: visible && delayMs ? `${delayMs}ms` : '0ms',
+      }}
+      className={`reveal-base ${DIRECTION_CLASS[direction]} ${
+        visible ? 'reveal-visible' : 'reveal-fade-out'
+      } ${className}`}
     >
       {children}
     </div>
