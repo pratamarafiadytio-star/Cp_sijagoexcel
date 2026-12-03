@@ -8,7 +8,7 @@ interface ScrollRevealProps {
   delayMs?: number;
   direction?: RevealDirection;
   ready?: boolean;
-  /** When false (default), smoothly fades out when leaving the viewport and glides back in on scroll. */
+  /** When true (default), animates in once per page load/refresh and stays visible while scrolling. */
   once?: boolean;
 }
 
@@ -76,8 +76,7 @@ const DIRECTION_CLASS: Record<RevealDirection, string> = {
 };
 
 /**
- * Smooth, unhurried directional reveal with both fade-in (left-to-right default)
- * and fade-out when leaving the viewport.
+ * Smooth, unhurried directional reveal that animates once on entrance and remains visible.
  */
 export const ScrollReveal: React.FC<ScrollRevealProps> = ({
   children,
@@ -85,7 +84,7 @@ export const ScrollReveal: React.FC<ScrollRevealProps> = ({
   delayMs = 0,
   direction = 'left',
   ready = true,
-  once = false,
+  once = true,
 }) => {
   const ref = useRef<HTMLDivElement | null>(null);
   const [visible, setVisible] = useState<boolean>(() => {

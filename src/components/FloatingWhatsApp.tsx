@@ -5,18 +5,22 @@ import { resolveWhatsAppUrl } from '../services/siteApi';
 
 interface FloatingWhatsAppProps {
   whatsappUrl?: string;
+  fallbackUrl?: string;
   label?: string;
   greeting?: string;
   brandName?: string;
   hidden?: boolean;
+  openTrigger?: number;
 }
 
 export const FloatingWhatsApp: React.FC<FloatingWhatsAppProps> = ({
   whatsappUrl,
+  fallbackUrl = '#masukan',
   label,
   greeting,
   brandName = 'Excel Lovers',
   hidden = false,
+  openTrigger = 0,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [hintDismissed, setHintDismissed] = useState(false);
@@ -31,6 +35,12 @@ export const FloatingWhatsApp: React.FC<FloatingWhatsAppProps> = ({
   useEffect(() => {
     setCustomText('');
   }, [whatsappUrl, greeting]);
+
+  useEffect(() => {
+    if (openTrigger > 0) {
+      setIsOpen(true);
+    }
+  }, [openTrigger]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -50,23 +60,32 @@ export const FloatingWhatsApp: React.FC<FloatingWhatsAppProps> = ({
     };
   }, [isOpen]);
 
-  if (!baseHref || hidden) return null;
+  if (hidden) return null;
 
+  const hasDirectWhatsApp = Boolean(baseHref);
   const buttonLabel = label?.trim() || 'WhatsApp Admin';
-  const sendMessageHref = resolveWhatsAppUrl(
-    whatsappUrl,
-    customText.trim() || defaultGreeting,
-  );
+  const sendMessageHref = hasDirectWhatsApp
+    ? resolveWhatsAppUrl(whatsappUrl, customText.trim() || defaultGreeting)
+    : '';
 
   const handleOpenChat = (e: React.FormEvent) => {
     e.preventDefault();
-    window.open(sendMessageHref, '_blank', 'noopener,noreferrer');
+    if (sendMessageHref) {
+      window.open(sendMessageHref, '_blank', 'noopener,noreferrer');
+      return;
+    }
+    setIsOpen(false);
+    if (fallbackUrl.startsWith('#')) {
+      document.getElementById(fallbackUrl.slice(1))?.scrollIntoView({ behavior: 'smooth' });
+    } else if (fallbackUrl) {
+      window.open(fallbackUrl, '_blank', 'noopener,noreferrer');
+    }
   };
 
   return (
     <div
       ref={containerRef}
-      className="fixed bottom-5 right-5 z-30 flex flex-col items-end gap-3 sm:bottom-7 sm:right-7"
+      className="fixed bottom-16 right-4 z-40 flex flex-col items-end gap-3 sm:right-7 md:bottom-[4.5rem]"
     >
       {/* Aesthetic Mini WhatsApp Chat Card */}
       {isOpen ? (
@@ -112,19 +131,25 @@ export const FloatingWhatsApp: React.FC<FloatingWhatsAppProps> = ({
 
           {/* Message Input + Send Button */}
           <form onSubmit={handleOpenChat} className="border-t border-slate-100 bg-white p-3 space-y-2.5">
-            <input
-              type="text"
-              value={customText}
-              onChange={(e) => setCustomText(e.target.value)}
-              placeholder="Tulis pesan atau langsung klik Kirim..."
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs text-slate-800 placeholder:text-slate-400 focus:border-[#25D366] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#25D366]/20"
-            />
+            {hasDirectWhatsApp ? (
+              <input
+                type="text"
+                value={customText}
+                onChange={(e) => setCustomText(e.target.value)}
+                placeholder="Tulis pesan atau langsung klik Kirim..."
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs text-slate-800 placeholder:text-slate-400 focus:border-[#25D366] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#25D366]/20"
+              />
+            ) : (
+              <p className="rounded-xl border border-emerald-100 bg-emerald-50/70 px-3 py-2 text-[11px] leading-relaxed text-emerald-900">
+                Nomor WhatsApp sedang disiapkan. Kamu bisa langsung konsultasi lewat kontak resmi kami di bawah.
+              </p>
+            )}
             <button
               type="submit"
               className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#25D366] to-[#128C7E] px-4 py-2.5 text-xs font-bold text-white shadow-sm transition-all hover:opacity-95 hover:shadow-md"
             >
               <WhatsAppIcon className="h-4 w-4 shrink-0" />
-              <span>Kirim ke WhatsApp</span>
+              <span>{hasDirectWhatsApp ? 'Kirim ke WhatsApp' : 'Hubungi Admin Sekarang'}</span>
               <Send className="h-3.5 w-3.5 shrink-0" />
             </button>
           </form>

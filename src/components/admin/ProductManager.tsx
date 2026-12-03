@@ -5,7 +5,6 @@ import {
   ArrowUpRight,
   Check,
   Copy,
-  DownloadCloud,
   Edit3,
   Eye,
   EyeOff,
@@ -38,9 +37,6 @@ import { PaginationControls, paginateItems } from '../PaginationControls';
 const ProductFormModal = lazy(() =>
   import('./ProductFormModal').then((mod) => ({ default: mod.ProductFormModal })),
 );
-const LynkPullModal = lazy(() =>
-  import('./LynkPullModal').then((mod) => ({ default: mod.LynkPullModal })),
-);
 
 interface ProductManagerProps {
   products: Product[];
@@ -70,7 +66,6 @@ export const ProductManager: React.FC<ProductManagerProps> = ({
   const [currentPage, setCurrentPage] = useState(1);
   const [modalOpen, setModalOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
-  const [pullModalOpen, setPullModalOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<Product | null>(null);
   const [checkoutDrafts, setCheckoutDrafts] = useState<Record<string, string>>({});
   const [savingCheckoutId, setSavingCheckoutId] = useState<string | null>(null);
@@ -412,15 +407,6 @@ export const ProductManager: React.FC<ProductManagerProps> = ({
           <div className="flex flex-wrap items-center gap-2.5">
             <button
               type="button"
-              onClick={() => setPullModalOpen(true)}
-              className="cute-pill inline-flex items-center gap-2 rounded-full border t-border t-soft px-4 py-2.5 text-xs font-semibold t-primary-text hover:opacity-85"
-            >
-              <DownloadCloud className="h-4 w-4" />
-              <span>Impor Produk</span>
-            </button>
-
-            <button
-              type="button"
               onClick={handleOpenCreate}
               className="cute-pill inline-flex items-center gap-2 rounded-full t-gradient-btn px-5 py-2.5 text-xs font-semibold shadow-md hover:opacity-95"
             >
@@ -658,7 +644,7 @@ export const ProductManager: React.FC<ProductManagerProps> = ({
             </p>
             <p className="mt-1 text-xs opacity-70">
               {products.length === 0
-                ? 'Klik "Tambah Produk" atau "Impor Produk" untuk mengisi halaman publik.'
+                ? 'Klik "Tambah Produk" untuk mengisi halaman publik.'
                 : 'Ubah filter atau kata kunci pencarianmu.'}
             </p>
           </div>
@@ -924,19 +910,6 @@ export const ProductManager: React.FC<ProductManagerProps> = ({
               setEditingProduct(null);
             }}
             onSubmit={handleSaveModal}
-          />
-        </Suspense>
-      ) : null}
-
-      {/* Lynk.id Pull & Bulk Import Modal (lazy loaded on open) */}
-      {pullModalOpen ? (
-        <Suspense fallback={null}>
-          <LynkPullModal
-            open={pullModalOpen}
-            defaultLynkUrl={defaultLynkUrl}
-            onClose={() => setPullModalOpen(false)}
-            onImported={onRefresh}
-            onNotify={onNotify}
           />
         </Suspense>
       ) : null}

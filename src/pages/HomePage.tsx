@@ -19,12 +19,12 @@ import type { Product, PublicSitePayload } from '../types/site';
 import { ProductCard } from '../components/ProductCard';
 import { FloatingWhatsApp } from '../components/FloatingWhatsApp';
 import { ScrollReveal, type RevealDirection } from '../components/ScrollReveal';
-import { DaySheetLogo } from '../components/DaySheetLogo';
-import { ExcelLoversLogo } from '../components/ExcelLoversLogo';
+import { BrandLockup } from '../components/BrandLockup';
 import { HeroTypewriter } from '../components/HeroTypewriter';
+import { PartnerCopyrightBar } from '../components/PartnerCopyrightBar';
 import { InstagramIcon, TikTokIcon, WhatsAppIcon } from '../components/SocialIcons';
 import { PaginationControls, paginateItems } from '../components/PaginationControls';
-import { SITE_BRAND, STOREFRONT_CONFIG } from '../config/siteConfig';
+import { STOREFRONT_CONFIG } from '../config/siteConfig';
 import {
   fetchFeedbackStatus,
   formatRupiah,
@@ -70,6 +70,7 @@ export const HomePage: React.FC<HomePageProps> = ({ data, entranceReady = true }
   const etalaseSectionRef = useRef<HTMLElement | null>(null);
   const [activeProduct, setActiveProduct] = useState<Product | null>(null);
   const [demoProduct, setDemoProduct] = useState<Product | null>(null);
+  const [waOpenTrigger, setWaOpenTrigger] = useState(0);
   const [feedbackName, setFeedbackName] = useState('');
   const [feedbackTopic, setFeedbackTopic] = useState<string>(STOREFRONT_CONFIG.feedbackTopics[0]);
   const [feedbackMessage, setFeedbackMessage] = useState('');
@@ -220,6 +221,15 @@ export const HomePage: React.FC<HomePageProps> = ({ data, entranceReady = true }
     return picked;
   }, [visibleProducts, settings.heroFeaturedIds]);
 
+  const popularMarqueeItems = useMemo(() => {
+    if (featuredHeroProducts.length === 0) return [];
+    const base =
+      featuredHeroProducts.length === 1
+        ? [featuredHeroProducts[0], featuredHeroProducts[0], featuredHeroProducts[0]]
+        : featuredHeroProducts;
+    return [...base, ...base];
+  }, [featuredHeroProducts]);
+
   const categoryCounts = useMemo(() => {
     const counts = new Map<string, number>();
     for (const p of visibleProducts) {
@@ -327,30 +337,13 @@ export const HomePage: React.FC<HomePageProps> = ({ data, entranceReady = true }
     : '';
   const primaryContactHref = whatsappHref || tiktokHref || instagramHref || '#tentang';
   const projectsLabel = settings.projectsCountLabel?.trim() || '150+';
-  const currentYear = new Date().getFullYear();
 
   return (
-    <div className="min-h-screen t-bg t-text flex flex-col overflow-x-clip">
+    <div className="min-h-screen md:h-screen md:overflow-hidden t-bg t-text flex flex-col">
       {/* Sticky Navbar */}
-      <header className="sticky top-0 z-40 border-b t-border bg-white/95 t-surface">
+      <header className="shrink-0 sticky top-0 z-40 border-b t-border bg-white/95 t-surface">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
-          <div className="flex items-center gap-2.5 min-w-0">
-            {/* Excel Lovers Logo (tidak ngelink) */}
-            <ExcelLoversLogo className="h-6 sm:h-7" />
-
-            <span className="text-xs font-bold t-accent-text select-none">×</span>
-
-            {/* Hanya logo & tulisan Daysheet. yang ngelink ke daysheet.id */}
-            <a
-              href={SITE_BRAND.partnerUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center transition-opacity hover:opacity-80"
-              title={`Kunjungi ${SITE_BRAND.partnerName}`}
-            >
-              <DaySheetLogo size="sm" />
-            </a>
-          </div>
+          <BrandLockup size="md" shimmer />
 
           <nav className="hidden lg:flex items-center gap-7 text-sm font-semibold t-text">
             <a href="#layanan" className="hover:opacity-75 transition-opacity">
@@ -413,12 +406,14 @@ export const HomePage: React.FC<HomePageProps> = ({ data, entranceReady = true }
         </div>
       </header>
 
-      <main className="flex-1">
+      {/* Scrollable Page Viewport (Sits cleanly above the bottom copyright strip on desktop) */}
+      <div className="flex-1 md:overflow-y-auto overflow-x-clip scroll-smooth">
+      <main>
         {/* 1. Hero Section — Clean Editorial Studio Layout */}
         <section className="t-bg excel-grid-bg">
           <div className="mx-auto max-w-6xl px-4 pt-12 pb-14 sm:px-6 sm:pt-16 sm:pb-20">
-            <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
-              <div className="lg:col-span-7">
+            <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-8">
+              <div className="lg:col-span-5">
                 {settings.heroBadge ? (
                   <p className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-wider t-accent-text">
                     <span className="h-[2px] w-6 rounded-full t-accent-bg" aria-hidden="true" />
@@ -489,8 +484,8 @@ export const HomePage: React.FC<HomePageProps> = ({ data, entranceReady = true }
                 </div>
               </div>
 
-              {/* Right Column: Custom Video (if configured) or Clean Featured Real Catalog Preview */}
-              <div className="lg:col-span-5">
+              {/* Right Column: Custom Video (if configured) or Enlarged Featured Real Catalog Preview */}
+              <div className="lg:col-span-7">
                 {settings.heroVideoUrl?.trim() ? (
                   <div className="overflow-hidden rounded-2xl border t-border t-surface shadow-sm">
                     <video
@@ -503,88 +498,137 @@ export const HomePage: React.FC<HomePageProps> = ({ data, entranceReady = true }
                     />
                   </div>
                 ) : featuredHeroProducts.length > 0 ? (
-                  <div className="cute-card overflow-hidden p-4 sm:p-5">
-                    <div className="flex items-center justify-between border-b t-border pb-3">
-                      <span className="text-xs font-bold uppercase tracking-wider t-primary-text">
-                        Pilihan Populer di Etalase
-                      </span>
-                      <a
-                        href="#etalase"
-                        className="inline-flex items-center gap-1 text-xs font-semibold t-accent-text hover:underline"
-                      >
-                        <span>Lihat semua ({visibleProducts.length})</span>
-                        <ArrowRight className="h-3 w-3" />
-                      </a>
-                    </div>
+                  <ScrollReveal direction="right" ready={entranceReady} delayMs={180}>
+                    <div className="cute-card overflow-hidden p-5 sm:p-7">
+                      <div className="flex items-center justify-between gap-2 border-b t-border pb-4">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="inline-flex shrink-0 items-center rounded-full t-primary-bg px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
+                            Top 3
+                          </span>
+                          <span className="truncate text-xs sm:text-sm font-bold uppercase tracking-wider t-primary-text">
+                            Pilihan Populer di Etalase
+                          </span>
+                        </div>
+                        <a
+                          href="#etalase"
+                          className="inline-flex shrink-0 items-center gap-1 text-xs sm:text-sm font-semibold t-accent-text hover:underline"
+                        >
+                          <span>Lihat semua ({visibleProducts.length})</span>
+                          <ArrowRight className="h-3.5 w-3.5" />
+                        </a>
+                      </div>
 
-                    <div className="mt-3 divide-y divide-[var(--theme-border)]/70">
-                      {featuredHeroProducts.map((item, idx) => {
-                        const cover = item.thumbnailUrl ? publicAssetUrl(item.thumbnailUrl) : '';
-                        const priceText = formatRupiah(item.price);
-                        return (
-                          <div
-                            key={item.id}
-                            className="flex items-center justify-between gap-3 py-3 first:pt-1 last:pb-1"
-                          >
-                            <button
-                              type="button"
-                              onClick={() => handleInspectProduct(item)}
-                              className="flex min-w-0 flex-1 items-center gap-3 text-left group"
-                            >
-                              {cover ? (
-                                <img
-                                  src={cover}
-                                  alt={item.name}
-                                  width={56}
-                                  height={56}
-                                  loading="eager"
-                                  fetchPriority={idx === 0 ? 'high' : undefined}
-                                  decoding="async"
-                                  className="h-14 w-14 shrink-0 rounded-xl border t-border bg-white object-contain p-1"
-                                />
-                              ) : (
-                                <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border t-border t-soft t-primary-text">
-                                  <FileSpreadsheet className="h-5 w-5" />
-                                </span>
-                              )}
+                      <div className="popular-marquee-viewport mt-5 -mx-1 px-1 py-1.5">
+                        <div className="popular-marquee-track gap-4 pr-4">
+                          {popularMarqueeItems.map((item, idx) => {
+                            const cover = item.thumbnailUrl ? publicAssetUrl(item.thumbnailUrl) : '';
+                            const priceText = formatRupiah(item.price);
+                            const isDuplicate = idx >= popularMarqueeItems.length / 2;
+                            const rankNumber = (idx % featuredHeroProducts.length) + 1;
+                            const hasDemoLink = Boolean(item.hasDemo || item.demoUrl?.trim());
+                            return (
+                              <div
+                                key={`${item.id}-${idx}`}
+                                aria-hidden={isDuplicate ? true : undefined}
+                                className="flex w-[285px] sm:w-[325px] shrink-0 flex-col justify-between rounded-2xl border t-border bg-white p-4 shadow-2xs transition-all duration-200 hover:border-[var(--theme-accent)]/55 hover:shadow-md"
+                              >
+                                <button
+                                  type="button"
+                                  tabIndex={isDuplicate ? -1 : undefined}
+                                  onClick={() => handleInspectProduct(item)}
+                                  className="flex flex-col text-left group"
+                                >
+                                  {/* Unobstructed, Cleanly Framed Product Cover */}
+                                  <div className="flex h-48 sm:h-52 w-full items-center justify-center overflow-hidden rounded-xl border border-slate-200/80 bg-gradient-to-b from-white to-slate-50/80 p-2">
+                                    {cover ? (
+                                      <img
+                                        src={cover}
+                                        alt={item.name}
+                                        width={280}
+                                        height={208}
+                                        loading="eager"
+                                        fetchPriority={idx === 0 ? 'high' : undefined}
+                                        decoding="async"
+                                        className="h-full w-full rounded-lg object-contain transition-transform duration-300 group-hover:scale-[1.03]"
+                                      />
+                                    ) : (
+                                      <FileSpreadsheet className="h-12 w-12 t-primary-text opacity-75" />
+                                    )}
+                                  </div>
 
-                              <div className="min-w-0">
-                                <span className="block truncate text-[10px] font-semibold uppercase tracking-wide t-accent-text">
-                                  {item.category}
-                                </span>
-                                <span className="block truncate font-editorial text-sm font-bold t-text group-hover:underline">
-                                  {item.name}
-                                </span>
-                                <span className="mt-0.5 block text-xs font-semibold t-primary-text">
-                                  {priceText || 'Konsultasi'}
-                                </span>
+                                  {/* Crisp Rank & Category Row Below Photo (Never Covers Image) */}
+                                  <div className="mt-3.5 flex items-center justify-between gap-2">
+                                    <div className="flex items-center gap-1.5 min-w-0">
+                                      <span className="inline-flex shrink-0 items-center rounded-md t-primary-bg px-1.5 py-0.5 text-[10px] font-extrabold tracking-wide text-white">
+                                        #{rankNumber}
+                                      </span>
+                                      <span className="truncate text-[11px] font-bold uppercase tracking-wider t-accent-text">
+                                        {item.category}
+                                      </span>
+                                    </div>
+                                    {hasDemoLink ? (
+                                      <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[#99E2D8] bg-[#F0FDFA] px-2 py-0.5 text-[10px] font-bold text-[#0E8A7C]">
+                                        <Play className="h-2.5 w-2.5 fill-current" />
+                                        <span>Demo</span>
+                                      </span>
+                                    ) : null}
+                                  </div>
+
+                                  {/* Bold, High-Contrast Product Title */}
+                                  <h3 className="mt-2 min-h-[2.75rem] line-clamp-2 text-[15px] sm:text-[17px] font-extrabold leading-[1.35] tracking-tight text-[#1E1018] transition-colors group-hover:text-[var(--theme-primary)]">
+                                    {item.name}
+                                  </h3>
+                                </button>
+
+                                <div className="mt-3.5 flex items-end justify-between gap-2 border-t t-border/80 pt-3">
+                                  <div className="min-w-0">
+                                    <span className="block text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                                      Harga
+                                    </span>
+                                    <span className="block truncate text-[15px] sm:text-[17px] font-extrabold tracking-tight t-primary-text">
+                                      {priceText || 'Konsultasi'}
+                                    </span>
+                                  </div>
+
+                                  {hasDemoLink ? (
+                                    <div className="flex shrink-0 items-center gap-1.5">
+                                      <button
+                                        type="button"
+                                        tabIndex={isDuplicate ? -1 : undefined}
+                                        onClick={() => handleInspectProduct(item)}
+                                        className="rounded-lg border t-border t-surface px-2.5 py-1.5 text-xs font-bold t-primary-text hover:t-soft"
+                                      >
+                                        Detail
+                                      </button>
+                                      <button
+                                        type="button"
+                                        tabIndex={isDuplicate ? -1 : undefined}
+                                        onClick={() => handleOpenDemo(item)}
+                                        className="inline-flex items-center gap-1.5 rounded-lg bg-[#0E8A7C] px-3 py-1.5 text-xs font-bold text-white shadow-xs transition-opacity hover:opacity-90"
+                                        title="Coba demo interaktif"
+                                      >
+                                        <Play className="h-3 w-3 fill-current" />
+                                        <span>Coba Demo</span>
+                                      </button>
+                                    </div>
+                                  ) : (
+                                    <button
+                                      type="button"
+                                      tabIndex={isDuplicate ? -1 : undefined}
+                                      onClick={() => handleInspectProduct(item)}
+                                      className="shrink-0 rounded-lg border t-border t-soft px-3.5 py-1.5 text-xs sm:text-[13px] font-bold t-primary-text transition-colors hover:t-primary-bg hover:text-white"
+                                    >
+                                      Detail
+                                    </button>
+                                  )}
+                                </div>
                               </div>
-                            </button>
-
-                            {item.hasDemo || item.demoUrl ? (
-                              <button
-                                type="button"
-                                onClick={() => handleOpenDemo(item)}
-                                className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-[#99E2D8] bg-[#F0FDFA] px-2.5 py-1.5 text-[11px] font-semibold text-[#0E8A7C] hover:bg-[#CCFBF1]"
-                                title="Coba demo sheet"
-                              >
-                                <Play className="h-3 w-3 fill-current" />
-                                <span>Demo</span>
-                              </button>
-                            ) : (
-                              <button
-                                type="button"
-                                onClick={() => handleInspectProduct(item)}
-                                className="shrink-0 rounded-lg border t-border t-surface px-2.5 py-1.5 text-[11px] font-semibold t-primary-text hover:t-soft"
-                              >
-                                Detail
-                              </button>
-                            )}
-                          </div>
-                        );
-                      })}
+                            );
+                          })}
+                        </div>
+                      </div>
                     </div>
-                  </div>
+                  </ScrollReveal>
                 ) : null}
               </div>
             </div>
@@ -1187,79 +1231,115 @@ export const HomePage: React.FC<HomePageProps> = ({ data, entranceReady = true }
         </section>
       </main>
 
-      {/* 5. Footer — Ultra Clean & Uncrowded (No Redundant Stacking) */}
-      <footer className="cv-auto border-t t-border t-surface">
-        <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
-          <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-center gap-3">
-              <a
-                href={SITE_BRAND.partnerUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex shrink-0 transition-opacity hover:opacity-80"
-                title={`Kunjungi ${SITE_BRAND.partnerName}`}
-              >
-                <DaySheetLogo size="md" />
-              </a>
-              <div>
-                <p className="text-xs font-bold t-text">
-                  Copyright &copy; {currentYear} by{' '}
-                  <a
-                    href={SITE_BRAND.partnerUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-[#0E8A7C] hover:underline"
-                  >
-                    {SITE_BRAND.partnerName}
-                  </a>
-                </p>
-              </div>
+      {/* 5. Footer — Clean Brand & Structured Contact Channels (IG, TikTok, WA) */}
+      <footer className="border-t t-border t-surface">
+        <div className="mx-auto max-w-6xl px-4 py-8 pb-10 sm:px-6">
+          <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+            <div className="space-y-1.5">
+              <BrandLockup size="md" shimmer />
+              <p className="text-xs leading-relaxed t-text opacity-70">
+                Template Spreadsheet &amp; Jasa Pembuatan Website siap pakai untuk usahamu.
+              </p>
             </div>
 
-            {/* Social Media & Contact Person Buttons (WA, TikTok, IG) */}
-            <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
-              {whatsappHref ? (
+            {/* Structured Contact Channels: Instagram, TikTok, WhatsApp */}
+            <div className="flex flex-col gap-2 sm:items-end">
+              <span className="text-[10px] font-bold uppercase tracking-widest t-primary-text opacity-70">
+                Kontak Resmi
+              </span>
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                {/* Instagram */}
                 <a
-                  href={whatsappHref}
+                  href={instagramHref || 'https://www.instagram.com/'}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-full border border-[#A7F3D0] bg-[#ECFDF5] px-3.5 py-1.5 text-[#047857] hover:bg-[#D1FAE5]"
-                  title="WhatsApp"
-                >
-                  <WhatsAppIcon className="h-3.5 w-3.5" />
-                  <span>{settings.whatsappLabel || 'WhatsApp'}</span>
-                </a>
-              ) : null}
-
-              {tiktokHref ? (
-                <a
-                  href={tiktokHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-full border t-border t-soft px-3.5 py-1.5 t-primary-text hover:opacity-85"
-                  title="TikTok"
-                >
-                  <TikTokIcon className="h-3.5 w-3.5" />
-                  <span>{settings.tiktokHandle || 'TikTok'}</span>
-                </a>
-              ) : null}
-
-              {instagramHref ? (
-                <a
-                  href={instagramHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-full border border-[#FBCFE8] bg-[#FDF2F8] px-3.5 py-1.5 text-[#BE185D] hover:bg-[#FCE7F3]"
+                  className="group flex items-center gap-2.5 rounded-2xl border t-border t-bg px-3.5 py-2.5 transition-all hover:-translate-y-0.5 hover:border-[#F472B6]/60 hover:bg-[#FDF2F8]/60"
                   title="Instagram"
                 >
-                  <InstagramIcon className="h-3.5 w-3.5" />
-                  <span>{settings.instagramHandle || 'Instagram'}</span>
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#FDF2F8] text-[#BE185D] border border-[#FBCFE8]">
+                    <InstagramIcon className="h-4 w-4" />
+                  </span>
+                  <div className="min-w-0 leading-tight">
+                    <span className="block text-[10px] font-semibold uppercase tracking-wide opacity-60">
+                      Instagram
+                    </span>
+                    <span className="block truncate text-xs font-bold t-text group-hover:text-[#BE185D]">
+                      {settings.instagramHandle || '@sijagoexcel'}
+                    </span>
+                  </div>
                 </a>
-              ) : null}
+
+                {/* TikTok */}
+                <a
+                  href={tiktokHref || 'https://www.tiktok.com/'}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="group flex items-center gap-2.5 rounded-2xl border t-border t-bg px-3.5 py-2.5 transition-all hover:-translate-y-0.5 hover:border-[var(--theme-accent)]/60 hover:t-soft"
+                  title="TikTok"
+                >
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl t-soft t-primary-text border t-border">
+                    <TikTokIcon className="h-4 w-4" />
+                  </span>
+                  <div className="min-w-0 leading-tight">
+                    <span className="block text-[10px] font-semibold uppercase tracking-wide opacity-60">
+                      TikTok
+                    </span>
+                    <span className="block truncate text-xs font-bold t-text group-hover:t-primary-text">
+                      {settings.tiktokHandle || '@rings016'}
+                    </span>
+                  </div>
+                </a>
+
+                {/* WhatsApp */}
+                {whatsappHref ? (
+                  <a
+                    href={whatsappHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="group flex items-center gap-2.5 rounded-2xl border t-border t-bg px-3.5 py-2.5 transition-all hover:-translate-y-0.5 hover:border-[#34D399]/70 hover:bg-[#ECFDF5]/60"
+                    title="WhatsApp"
+                  >
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#ECFDF5] text-[#047857] border border-[#A7F3D0]">
+                      <WhatsAppIcon className="h-4 w-4" />
+                    </span>
+                    <div className="min-w-0 leading-tight">
+                      <span className="block text-[10px] font-semibold uppercase tracking-wide opacity-60">
+                        WhatsApp
+                      </span>
+                      <span className="block truncate text-xs font-bold t-text group-hover:text-[#047857]">
+                        {settings.whatsappLabel || 'Chat Admin'}
+                      </span>
+                    </div>
+                  </a>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setWaOpenTrigger((prev) => prev + 1)}
+                    className="group flex items-center gap-2.5 rounded-2xl border t-border t-bg px-3.5 py-2.5 text-left transition-all hover:-translate-y-0.5 hover:border-[#34D399]/70 hover:bg-[#ECFDF5]/60"
+                    title="WhatsApp"
+                  >
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#ECFDF5] text-[#047857] border border-[#A7F3D0]">
+                      <WhatsAppIcon className="h-4 w-4" />
+                    </span>
+                    <div className="min-w-0 leading-tight">
+                      <span className="block text-[10px] font-semibold uppercase tracking-wide opacity-60">
+                        WhatsApp
+                      </span>
+                      <span className="block truncate text-xs font-bold t-text group-hover:text-[#047857]">
+                        {settings.whatsappLabel || 'Chat Admin'}
+                      </span>
+                    </div>
+                  </button>
+                )}
+              </div>
             </div>
           </div>
         </div>
       </footer>
+      </div>
+
+      {/* Dedicated Non-Overlapping Bottom Partner Copyright Strip */}
+      <PartnerCopyrightBar className="z-30" />
 
       {/* Product Detail & Photo Gallery Modal (lazy loaded when opened) */}
       {activeProduct ? (
@@ -1291,10 +1371,12 @@ export const HomePage: React.FC<HomePageProps> = ({ data, entranceReady = true }
       {/* Floating WhatsApp Chat Widget */}
       <FloatingWhatsApp
         whatsappUrl={settings.whatsappUrl}
+        fallbackUrl={tiktokHref || instagramHref || '#masukan'}
         label={settings.whatsappLabel}
         greeting={settings.whatsappGreeting}
         brandName={settings.brandName}
         hidden={Boolean(activeProduct || demoProduct)}
+        openTrigger={waOpenTrigger}
       />
     </div>
   );

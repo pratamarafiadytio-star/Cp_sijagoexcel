@@ -57,27 +57,27 @@ export const SplashLoader: React.FC<SplashLoaderProps> = ({ onFadeOutStart, onCo
       />
 
       <div className="relative flex flex-col items-center">
-        {/* Gleaming Logo Pedestal */}
-        <div className="splash-logo-stage relative flex items-center justify-center rounded-3xl border t-border bg-white/95 px-8 py-6 shadow-[0_24px_60px_-20px_rgba(153,50,90,0.28)]">
+        {/* Gleaming Logo (Clean, Transparent Stage) */}
+        <div className="splash-logo-stage relative flex items-center justify-center px-3 py-2">
           <span
             aria-hidden="true"
-            className="sparkle-dot sparkle-dot-1 pointer-events-none absolute -top-1.5 right-6 h-2 w-2 rounded-full bg-amber-300 shadow-[0_0_12px_3px_rgba(251,191,36,0.75)]"
+            className="sparkle-dot sparkle-dot-1 pointer-events-none absolute -top-1 right-1 h-2 w-2 rounded-full bg-amber-300 shadow-[0_0_12px_3px_rgba(251,191,36,0.75)]"
           />
           <span
             aria-hidden="true"
-            className="sparkle-dot sparkle-dot-2 pointer-events-none absolute bottom-2 left-5 h-1.5 w-1.5 rounded-full bg-rose-300 shadow-[0_0_10px_2px_rgba(244,114,182,0.7)]"
+            className="sparkle-dot sparkle-dot-2 pointer-events-none absolute bottom-0 left-1 h-1.5 w-1.5 rounded-full bg-rose-300 shadow-[0_0_10px_2px_rgba(244,114,182,0.7)]"
           />
-          <ExcelLoversLogo className="h-11 sm:h-14" shimmer luxury />
+          <ExcelLoversLogo className="h-12 sm:h-16" shimmer luxury />
         </div>
 
         {/* Collab Subtitle */}
         <div className="mt-4 flex items-center gap-2 text-xs font-semibold t-text opacity-75">
           <span>Collab with</span>
-          <DaySheetLogo size="sm" />
+          <DaySheetLogo size="sm" shimmer luxury />
         </div>
 
         {/* Silky Luxury Progress Bar */}
-        <div className="mt-5 h-1.5 w-48 overflow-hidden rounded-full border t-border bg-white/80">
+        <div className="mt-5 h-1.5 w-48 overflow-hidden rounded-full bg-transparent">
           <div className="splash-progress-bar h-full rounded-full t-gradient-btn" />
         </div>
       </div>

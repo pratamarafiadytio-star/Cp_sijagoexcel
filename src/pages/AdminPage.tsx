@@ -24,8 +24,8 @@ import {
   type StorageMode,
   verifyOwnerPin,
 } from '../services/siteApi';
-import { ExcelLoversLogo } from '../components/ExcelLoversLogo';
-import { DaySheetLogo } from '../components/DaySheetLogo';
+import { BrandLockup } from '../components/BrandLockup';
+import { PartnerCopyrightBar } from '../components/PartnerCopyrightBar';
 
 const DashboardTab = lazy(() =>
   import('../components/admin/DashboardTab').then((mod) => ({ default: mod.DashboardTab })),
@@ -189,7 +189,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
 
   if (!isUnlocked) {
     return (
-      <div className="relative min-h-screen t-bg t-text excel-grid-bg flex flex-col items-center justify-center overflow-hidden p-4">
+      <div className="relative h-screen overflow-hidden t-bg t-text excel-grid-bg flex flex-col">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -top-24 -left-24 h-72 w-72 rounded-full opacity-45 blur-3xl"
@@ -200,7 +200,8 @@ export const AdminPage: React.FC<AdminPageProps> = ({
           className="pointer-events-none absolute -bottom-24 -right-24 h-72 w-72 rounded-full opacity-35 blur-3xl"
           style={{ backgroundColor: 'var(--theme-border)' }}
         />
-        <div className="cute-card relative w-full max-w-md p-7 sm:p-8">
+        <div className="relative z-10 flex flex-1 flex-col items-center justify-center overflow-y-auto p-4 py-8">
+          <div className="cute-card relative w-full max-w-md p-7 sm:p-8">
           <button
             type="button"
             onClick={onNavigateHome}
@@ -210,10 +211,8 @@ export const AdminPage: React.FC<AdminPageProps> = ({
             Kembali ke Halaman Publik
           </button>
 
-          <div className="mt-6 flex items-center gap-2.5">
-            <ExcelLoversLogo className="h-6 sm:h-7" />
-            <span className="text-xs font-bold t-accent-text">×</span>
-            <DaySheetLogo size="sm" />
+          <div className="mt-6">
+            <BrandLockup size="md" shimmer />
           </div>
 
           <div className="mt-5 flex items-center gap-3">
@@ -269,13 +268,16 @@ export const AdminPage: React.FC<AdminPageProps> = ({
               {verifying ? 'Memeriksa PIN...' : 'Masuk ke Admin'}
             </button>
           </form>
+          </div>
         </div>
+
+        <PartnerCopyrightBar className="relative z-10" />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen t-bg t-text excel-grid-bg flex">
+    <div className="h-screen overflow-hidden t-bg t-text excel-grid-bg flex">
       {/* Mobile Sidebar Backdrop */}
       {mobileMenuOpen ? (
         <div
@@ -296,11 +298,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
       >
         {/* Sidebar Brand Header */}
         <div className="flex h-16 shrink-0 items-center justify-between border-b t-border px-5">
-          <div className="flex items-center gap-2 min-w-0">
-            <ExcelLoversLogo className="h-5 sm:h-6" />
-            <span className="text-xs font-bold t-accent-text select-none">×</span>
-            <DaySheetLogo size="sm" />
-          </div>
+          <BrandLockup size="sm" shimmer />
           <button
             type="button"
             onClick={() => setMobileMenuOpen(false)}
@@ -410,9 +408,9 @@ export const AdminPage: React.FC<AdminPageProps> = ({
       </aside>
 
       {/* Main Content Area */}
-      <div className="flex flex-1 flex-col min-w-0">
+      <div className="flex flex-1 flex-col min-w-0 h-screen overflow-hidden">
         {/* Clean Single-Row Top Header (No duplicate horizontal tabs!) */}
-        <header className="sticky top-0 z-30 border-b t-border t-surface">
+        <header className="shrink-0 z-30 border-b t-border t-surface">
           <div className="flex h-16 items-center justify-between gap-3 px-4 sm:px-6">
             <div className="flex items-center gap-3 min-w-0">
               <button
@@ -442,21 +440,6 @@ export const AdminPage: React.FC<AdminPageProps> = ({
             </div>
 
             <div className="flex items-center gap-2 shrink-0">
-              <span
-                className={`hidden md:inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold ${
-                  storageMode === 'api'
-                    ? 'border-[#99E2D8] bg-[#F0FDFA] text-[#0E8A7C]'
-                    : 'border-amber-200 bg-amber-50 text-amber-700'
-                }`}
-              >
-                <span
-                  className={`h-1.5 w-1.5 rounded-full ${
-                    storageMode === 'api' ? 'bg-[#10B981]' : 'bg-amber-500'
-                  }`}
-                />
-                {storageMode === 'api' ? 'Server Terhubung' : 'Mode Offline'}
-              </span>
-
               <button
                 type="button"
                 onClick={onNavigateHome}
@@ -479,8 +462,9 @@ export const AdminPage: React.FC<AdminPageProps> = ({
           </div>
         </header>
 
-        {/* Main Workspace Container */}
-        <main className="mx-auto w-full max-w-6xl min-w-0 flex-1 overflow-x-hidden px-3 py-4 sm:px-6 sm:py-6">
+        {/* Main Workspace Container (Scrolls strictly above the bottom copyright strip) */}
+        <main className="flex-1 overflow-y-auto overflow-x-hidden">
+          <div className="mx-auto w-full max-w-6xl min-w-0 px-3 py-4 pb-8 sm:px-6 sm:py-6 sm:pb-10">
           <Suspense
             fallback={
               <div className="cute-card flex items-center justify-center gap-3 px-6 py-12">
@@ -542,12 +526,15 @@ export const AdminPage: React.FC<AdminPageProps> = ({
               />
             ) : null}
           </Suspense>
+          </div>
         </main>
+
+        <PartnerCopyrightBar className="z-20" />
       </div>
 
       {/* Toast Notification */}
       {toast ? (
-        <div className="fixed bottom-5 right-5 z-50 max-w-sm">
+        <div className="fixed bottom-16 right-5 z-50 max-w-sm">
           <div
             className={`flex items-center gap-2.5 rounded-xl border px-4 py-3 text-xs font-semibold shadow-lg ${
               toast.type === 'error'
