@@ -243,41 +243,6 @@ export const PageContentEditor: React.FC<PageContentEditorProps> = ({
                 className={inputClass}
               />
             </div>
-            <div>
-              <label className="text-xs font-bold uppercase tracking-wide t-primary-text">
-                Label Grafik Ilustrasi
-              </label>
-              <input
-                type="text"
-                value={form.heroMetricLabel}
-                onChange={(e) => setForm({ ...form, heroMetricLabel: e.target.value })}
-                className={inputClass}
-              />
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="text-xs font-bold uppercase tracking-wide t-primary-text">
-                  Nominal Ilustrasi
-                </label>
-                <input
-                  type="text"
-                  value={form.heroMetricValue}
-                  onChange={(e) => setForm({ ...form, heroMetricValue: e.target.value })}
-                  className={inputClass}
-                />
-              </div>
-              <div>
-                <label className="text-xs font-bold uppercase tracking-wide t-primary-text">
-                  Persentase
-                </label>
-                <input
-                  type="text"
-                  value={form.heroMetricGrowth}
-                  onChange={(e) => setForm({ ...form, heroMetricGrowth: e.target.value })}
-                  className={inputClass}
-                />
-              </div>
-            </div>
             <div className="sm:col-span-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <label className="text-xs font-bold uppercase tracking-wide t-primary-text">

@@ -9,12 +9,10 @@ import {
   buildInteractiveDemoEmbedUrl,
   fetchGoogleSheetTabs,
   inspectGoogleSheetDemo,
-  parsePastedLynkContent,
-  pullProductsFromLynkUrl,
 } from './lynkParser.js';
 import { fetchDaysheetLynkCatalog } from './lynkApi.js';
 import { SupabaseRestRepository } from './supabaseRepo.js';
-import type { PainPoint, ProductDraft, PublicSitePayload, SiteSettings } from '../src/types/site.js';
+import type { PainPoint, PublicSitePayload, SiteSettings } from '../src/types/site.js';
 
 export interface EdgeEnv {
   SUPABASE_URL?: string;
@@ -460,36 +458,7 @@ export async function handleEdgeApiRequest(request: Request, env: EdgeEnv): Prom
       return jsonResponse({ urls }, 201, cors);
     }
 
-    // 11. Pull / parse Lynk.id products
-    if (pathname === '/api/lynk/pull' && request.method === 'POST') {
-      const site = await repo.getPublicPayload();
-      const defaultUrl = site.settings.lynkUrl || 'https://lynk.id';
-      const body = await readJsonBody<{ mode?: string; url?: string; rawText?: string }>(request);
-      const mode = body.mode === 'paste' ? 'paste' : 'remote';
-
-      if (mode === 'paste') {
-        const items = parsePastedLynkContent(body.rawText || '', defaultUrl);
-        return jsonResponse(
-          {
-            ok: items.length > 0,
-            source: 'paste',
-            message:
-              items.length > 0
-                ? `Berhasil membaca ${items.length} produk dari teks yang ditempel.`
-                : 'Tidak menemukan daftar produk dari teks tersebut.',
-            items,
-          },
-          200,
-          cors,
-        );
-      }
-
-      const targetUrl = typeof body.url === 'string' && body.url.trim() ? body.url.trim() : defaultUrl;
-      const pulled = await pullProductsFromLynkUrl(targetUrl, defaultUrl);
-      return jsonResponse(pulled, 200, cors);
-    }
-
-    // 12. Create product
+    // 11. Create product
     if (pathname === '/api/products' && request.method === 'POST') {
       const body = await readJsonBody<Record<string, unknown>>(request);
       const name = typeof body.name === 'string' ? body.name.trim() : '';
@@ -514,16 +483,7 @@ export async function handleEdgeApiRequest(request: Request, env: EdgeEnv): Prom
       return jsonResponse(created, 201, cors);
     }
 
-    // 13. Bulk create products
-    if (pathname === '/api/products/bulk' && request.method === 'POST') {
-      const body = await readJsonBody<{ items?: ProductDraft[]; skipDuplicates?: boolean }>(request);
-      const result = await repo.bulkCreateProducts(Array.isArray(body.items) ? body.items : [], {
-        skipDuplicates: body.skipDuplicates !== false,
-      });
-      return jsonResponse(result, 201, cors);
-    }
-
-    // 14. Reorder products
+    // 12. Reorder products
     if (pathname === '/api/products/reorder' && request.method === 'PUT') {
       const body = await readJsonBody<{ orderedIds?: string[] }>(request);
       const products = await repo.reorderProducts(Array.isArray(body.orderedIds) ? body.orderedIds : []);

@@ -115,15 +115,6 @@ export type PublicSitePayload = Omit<SiteDatabase, 'admin'> & {
   ownerName: string;
 };
 
-export interface LynkPullResult {
-  ok: boolean;
-  blocked?: boolean;
-  status?: number;
-  source: 'remote' | 'paste';
-  message: string;
-  items: ProductDraft[];
-}
-
 export interface DemoSheetTab {
   name: string;
   gid: string;

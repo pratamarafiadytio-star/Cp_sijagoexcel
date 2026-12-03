@@ -10,8 +10,6 @@ import {
   buildInteractiveDemoEmbedUrl,
   fetchGoogleSheetTabs,
   inspectGoogleSheetDemo,
-  parsePastedLynkContent,
-  pullProductsFromLynkUrl,
 } from './lynkParser.js';
 import { fetchDaysheetLynkCatalog } from './lynkApi.js';
 
@@ -481,65 +479,6 @@ app.delete('/api/uploads/:filename', requireAdmin, async (req, res) => {
     return res.json({ ok: true });
   } catch (error) {
     return res.status(500).json({ error: String(error) });
-  }
-});
-
-// Pull or parse products from Lynk.id URL or pasted storefront content
-app.post('/api/lynk/pull', requireAdmin, async (req, res) => {
-  try {
-    const site = await dbRepo.getPublicPayload();
-    const defaultUrl = site.settings.lynkUrl || 'https://lynk.id';
-    const mode = req.body?.mode === 'paste' ? 'paste' : 'remote';
-
-    if (mode === 'paste') {
-      const rawText = typeof req.body?.rawText === 'string' ? req.body.rawText : '';
-      const items = parsePastedLynkContent(rawText, defaultUrl);
-      return res.json({
-        ok: items.length > 0,
-        source: 'paste',
-        message:
-          items.length > 0
-            ? `Berhasil membaca ${items.length} produk dari teks yang ditempel.`
-            : 'Belum ada produk yang terbaca. Pastikan setiap baris berisi nama produk atau tautan Lynk.id.',
-        items,
-      });
-    }
-
-    const url = typeof req.body?.url === 'string' && req.body.url.trim() ? req.body.url : defaultUrl;
-    const result = await pullProductsFromLynkUrl(url, defaultUrl);
-    return res.json(result);
-  } catch (error) {
-    return res.status(500).json({ error: 'Gagal memproses data Lynk.id', detail: String(error) });
-  }
-});
-
-// Bulk import products (from Lynk.id pull/paste)
-app.post('/api/products/bulk', requireAdmin, async (req, res) => {
-  try {
-    const rawItems = Array.isArray(req.body?.items) ? req.body.items : [];
-    const skipDuplicates = req.body?.skipDuplicates !== false;
-    const sanitized = rawItems
-      .filter((item: unknown): item is Record<string, unknown> => Boolean(item && typeof item === 'object'))
-      .map((item: Record<string, unknown>) => ({
-        name: String(item.name ?? ''),
-        description: String(item.description ?? ''),
-        price: parseOptionalPrice(item.price),
-        lynkUrl: String(item.lynkUrl ?? ''),
-        checkoutUrl: item.checkoutUrl ? String(item.checkoutUrl) : undefined,
-        demoUrl: item.demoUrl ? String(item.demoUrl) : undefined,
-        category: item.category ? String(item.category) : 'Template Excel',
-        badge: item.badge ? String(item.badge) : '',
-        formulaTag: item.formulaTag ? String(item.formulaTag) : '',
-        fileFormat: item.fileFormat ? String(item.fileFormat) : 'Excel (.xlsx)',
-        thumbnailUrl: item.thumbnailUrl ? String(item.thumbnailUrl) : undefined,
-        galleryUrls: Array.isArray(item.galleryUrls) ? item.galleryUrls.map(String) : [],
-        isVisible: item.isVisible !== undefined ? Boolean(item.isVisible) : true,
-      }));
-
-    const result = await dbRepo.bulkCreateProducts(sanitized, { skipDuplicates });
-    return res.status(201).json(result);
-  } catch (error) {
-    return res.status(500).json({ error: 'Gagal mengimpor produk', detail: String(error) });
   }
 });
 

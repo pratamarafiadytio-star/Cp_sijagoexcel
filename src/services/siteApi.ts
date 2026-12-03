@@ -4,9 +4,7 @@ import type {
   DaysheetCatalogResponse,
   DemoAccessMode,
   DemoInspectResult,
-  DemoSheetTab,
   FeedbackSubmitResult,
-  LynkPullResult,
   PainPoint,
   Product,
   ProductDraft,
@@ -600,27 +598,6 @@ export async function uploadProductImages(files: File[]): Promise<string[]> {
   }
 }
 
-export async function bulkImportProducts(
-  items: ProductDraft[],
-  skipDuplicates = true,
-): Promise<{ added: Product[]; skipped: number }> {
-  return apiFetch<{ added: Product[]; skipped: number }>('/api/products/bulk', {
-    method: 'POST',
-    body: JSON.stringify({ items, skipDuplicates }),
-  });
-}
-
-export async function pullLynkProducts(params: {
-  mode: 'remote' | 'paste';
-  url?: string;
-  rawText?: string;
-}): Promise<LynkPullResult> {
-  return apiFetch<LynkPullResult>('/api/lynk/pull', {
-    method: 'POST',
-    body: JSON.stringify(params),
-  });
-}
-
 export async function updateProduct(
   id: string,
   patch: Partial<Omit<Product, 'id' | 'createdAt'>>,
@@ -892,126 +869,6 @@ export async function inspectAdminDemoUrl(demoUrl: string): Promise<DemoInspectR
         : 'Format tautan belum valid',
     };
   }
-}
-
-export async function fetchDemoSheets(productId: string): Promise<DemoSheetTab[]> {
-  const cached = demoInfoCache.get(productId);
-  if (cached && cached.expiresAt > Date.now() && cached.result.sheets.length > 0) {
-    return cached.result.sheets;
-  }
-  if (!shouldTryBackendApi()) return [];
-  try {
-    const res = await fetch(apiUrl(`/api/demo/${encodeURIComponent(productId)}/sheets`), {
-      cache: 'no-store',
-    });
-    const contentType = res.headers.get('content-type') || '';
-    if (!res.ok || !contentType.includes('application/json')) return [];
-    const data = (await res.json()) as { sheets?: DemoSheetTab[] };
-    return Array.isArray(data.sheets) ? data.sheets : [];
-  } catch {
-    return [];
-  }
-}
-
-export async function resolveDemoEmbedUrl(productId: string, gid?: string): Promise<string> {
-  const info = await resolveDemoInfo(productId, gid);
-  return info.embedUrl;
-}
-
-export async function exportDatabase(): Promise<PublicSitePayload> {
-  try {
-    return await apiFetch<PublicSitePayload>('/api/db/export');
-  } catch (err) {
-    if (!(err instanceof ApiUnavailableError)) throw err;
-    return getOfflineDb();
-  }
-}
-
-export async function importDatabase(payload: Partial<PublicSitePayload>): Promise<PublicSitePayload> {
-  try {
-    return await apiFetch<PublicSitePayload>('/api/db/import', {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    });
-  } catch (err) {
-    if (!(err instanceof ApiUnavailableError)) throw err;
-    const current = getOfflineDb();
-    const next: PublicSitePayload = {
-      ...current,
-      settings: payload.settings ? { ...current.settings, ...payload.settings } : current.settings,
-      painPoints: Array.isArray(payload.painPoints) ? payload.painPoints : current.painPoints,
-      products: Array.isArray(payload.products) ? payload.products : current.products,
-    };
-    saveCache(next);
-    return next;
-  }
-}
-
-export async function resetDatabase(): Promise<PublicSitePayload> {
-  try {
-    return await apiFetch<PublicSitePayload>('/api/db/reset', {
-      method: 'POST',
-    });
-  } catch (err) {
-    if (!(err instanceof ApiUnavailableError)) throw err;
-    saveCache(FALLBACK_PAYLOAD);
-    return FALLBACK_PAYLOAD;
-  }
-}
-
-export interface DatabaseHealthStatus {
-  ok: boolean;
-  driver: string;
-  supabaseConfigured?: boolean;
-  schemaReady: boolean;
-  storage: string;
-  message?: string;
-}
-
-export async function fetchDatabaseHealth(): Promise<DatabaseHealthStatus> {
-  try {
-    return await apiFetch<DatabaseHealthStatus>('/api/health');
-  } catch (err) {
-    if (!(err instanceof ApiUnavailableError)) throw err;
-    if (isSupabaseClientConfigured()) {
-      try {
-        await supabaseRpc('get_public_site');
-        return {
-          ok: true,
-          driver: 'supabase',
-          supabaseConfigured: true,
-          schemaReady: true,
-          storage: 'Supabase Cloud (Serverless RPC)',
-        };
-      } catch (rpcErr) {
-        return {
-          ok: false,
-          driver: 'supabase',
-          supabaseConfigured: true,
-          schemaReady: false,
-          storage: 'Supabase Cloud',
-          message: rpcErr instanceof Error ? rpcErr.message : 'Skema SQL Supabase belum dijalankan',
-        };
-      }
-    }
-    return {
-      ok: true,
-      driver: 'offline-cache',
-      supabaseConfigured: false,
-      schemaReady: false,
-      storage: 'Browser LocalStorage (GitHub Pages)',
-    };
-  }
-}
-
-export async function fetchSqlSchema(): Promise<{ sql: string }> {
-  return apiFetch<{ sql: string }>('/api/db/schema');
-}
-
-export async function syncLocalToSupabase(): Promise<{ ok: boolean; message: string }> {
-  return apiFetch<{ ok: boolean; message: string }>('/api/db/sync-supabase', {
-    method: 'POST',
-  });
 }
 
 const SESSION_ANALYTICS_PREFIX = 'si_jago_excel_tracked_';
