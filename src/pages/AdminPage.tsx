@@ -14,6 +14,7 @@ import {
   Menu,
   Palette,
   ShoppingBag,
+  Smartphone,
   User,
   X,
 } from 'lucide-react';
@@ -27,6 +28,7 @@ import {
 import { BrandLockup } from '../components/BrandLockup';
 import { PartnerCopyrightBar } from '../components/PartnerCopyrightBar';
 
+const NadiReleases = lazy(() => import('../components/admin/NadiReleases'));
 const DashboardTab = lazy(() =>
   import('../components/admin/DashboardTab').then((mod) => ({ default: mod.DashboardTab })),
 );
@@ -55,7 +57,7 @@ interface AdminPageProps {
   onNavigateHome: () => void;
 }
 
-type AdminTab = 'dashboard' | 'products' | 'content' | 'theme' | 'database';
+type AdminTab = 'nadi' | 'dashboard' | 'products' | 'content' | 'theme' | 'database';
 
 export const AdminPage: React.FC<AdminPageProps> = ({
   data,
@@ -69,7 +71,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
   const [showPin, setShowPin] = useState(false);
   const [pinError, setPinError] = useState('');
   const [verifying, setVerifying] = useState(false);
-  const [activeTab, setActiveTab] = useState<AdminTab>('dashboard');
+  const [activeTab, setActiveTab] = useState<AdminTab>(window.location.hash === '#nadi' ? 'nadi' : 'dashboard');
   const [sidebarOpen, setSidebarOpen] = useState<boolean>(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false);
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
@@ -131,6 +133,12 @@ export const AdminPage: React.FC<AdminPageProps> = ({
           label: 'Dashboard',
           desc: 'Analitik IP unik, top produk & ceklis',
           icon: <BarChart3 className="h-4 w-4" />,
+        },
+        {
+          id: 'nadi',
+          label: 'Rilis Nadi',
+          desc: 'Tarik APK GitHub & terbitkan versi',
+          icon: <Smartphone className="h-4 w-4" />,
         },
         {
           id: 'products',
@@ -486,6 +494,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
               />
             ) : null}
 
+            {activeTab === 'nadi' && <NadiReleases onExpired={handleAuthExpired} />}
             {activeTab === 'products' ? (
               <ProductManager
                 products={data.products}
