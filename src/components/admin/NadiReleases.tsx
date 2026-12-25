@@ -3,7 +3,7 @@ import { Download, RefreshCw, Rocket } from 'lucide-react';
 import { getStoredAdminToken } from '../../services/siteApi';
 
 type Release = {version:string;build:number;url:string;size_bytes:number;sha256:string;changelog:string[]};
-const api = 'https://nadi.kitakerja.biz.id/api/admin/releases';
+const api = 'https://nadi-web-apk.ravenzacreative.workers.dev/api/admin/releases';
 
 export default function NadiReleases({onExpired}:{onExpired:()=>void}){
  const [active,setActive]=useState<Release|null>(null);
@@ -31,7 +31,7 @@ export default function NadiReleases({onExpired}:{onExpired:()=>void}){
   <div className="rounded-3xl bg-slate-900 p-6 text-white">
    <p className="text-xs font-bold uppercase tracking-widest text-rose-200">Nadi · Android</p>
    <h2 className="mt-2 text-2xl font-bold">{active?'Aktif v'+active.version+' · build '+active.build:'Belum ada rilis aktif'}</h2>
-   <a className="mt-3 inline-block text-sm text-rose-200 underline" href="https://nadi.kitakerja.biz.id/" target="_blank" rel="noreferrer">Buka situs unduhan</a>
+   <a className="mt-3 inline-block text-sm text-rose-200 underline" href="https://nadi-web-apk.ravenzacreative.workers.dev/" target="_blank" rel="noreferrer">Buka situs unduhan</a>
   </div>
   <div className="flex flex-wrap items-center justify-between gap-3">
    <h3 className="text-lg font-bold">Kandidat rilis</h3>
